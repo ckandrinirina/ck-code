@@ -12,22 +12,22 @@
 
 Whether you're building a new project from scratch or adding a feature to an existing codebase, ck-code keeps the architecture, plan, and implementation in lock-step — so AI-generated code stays grounded in your real design.
 
-## One source of truth, and nothing to commit but the work (v7)
+## One source of truth, and nothing to commit but the work (v8)
 
 A story's state lives in **one** place: the YAML frontmatter of its story file
 (`id, title, epic, status, size, blocked_by, files, issue, pr, delivery, prior_status`).
 A plan's own state (its integration level, branch, PR and issue) lives in the frontmatter
 of its `OVERVIEW.md`. Everything else is derived.
 
-`STORIES_INDEX.md` and `EPICS_INDEX.md` are **generated views**, and in v7 they are never
-committed. `tasks/.gitignore` keeps them out of git. The session-start hook regenerates
+`STORIES_INDEX.md` and `EPICS_INDEX.md` are **generated views**, and in v8 they are never
+committed. `_ck-code/tasks/.gitignore` keeps them out of git. The session-start hook regenerates
 them from frontmatter, and so does every reader that finds one missing or older than the
 stories it projects. Your history holds the work and its state changes, not a
 "regenerate indexes" commit after every story: on a real 12-epic project those made up
 113 of 277 commits.
 
-The version stamp is stable too. `tasks/VERSION.md` says `layout: v7` and
-`requires: ck-code >= 7.0.0`, and nothing rewrites it except a migration, so updating the
+The version stamp is stable too. `_ck-code/tasks/VERSION.md` says `layout: v8` and
+`requires: ck-code >= 7.36.0`, and nothing rewrites it except a migration, so updating the
 plugin never leaves your tree dirty.
 
 ## Done is not shipped
@@ -43,7 +43,7 @@ So a story can be `done` with no PR (**Ready to Ship**), `done` with an open PR
 `ck-project sync` asks GitHub what became of it and updates `delivery` — which is why a
 PR merged in the browser, with nothing running locally, still lands correctly on the next
 sync. It works with or without a GitHub Projects board, and it makes no network call at
-all when no recorded PR can still change. Set `trunk_branch:` in `tasks/SETTINGS.md` when your integration branch is not the
+all when no recorded PR can still change. Set `trunk_branch:` in `_ck-code/tasks/SETTINGS.md` when your integration branch is not the
 repo default.
 
 **Skipped the PR entirely?** Merge a finished story into `main` yourself and push, and
@@ -71,7 +71,7 @@ merged work.
 ## One id, one story
 
 **Epic numbers are unique across every plan in your project**, so a story id (`EE-SS`)
-names exactly one story anywhere in `tasks/`. Point at work directly and nothing has to
+names exactly one story anywhere in `_ck-code/tasks/`. Point at work directly and nothing has to
 ask you which plan you meant:
 
 ```bash
@@ -117,9 +117,9 @@ issues stay valid.
 
 - **Spec-driven development workflow** — single source of truth from specification to merged PR
 - **Frontmatter-driven story state** — one writable location per story and one record per plan; the views are generated, never hand-maintained, and never committed
-- **Deterministic work runs in scripts, not in the model** — the progress dashboards, the next-story pick, the project-state routing and the dependency/file-conflict wave plan are rendered by `ck-view`; a story state change goes through `ck-story`, which writes the frontmatter *and* regenerates the views *and* syncs the board in one call; a plan's record goes through `ck-plan`; new epic and story numbers go through `ck-epic`, which reserves them on the git remote; a manual-test checklist and its session go through `ck-checklist`; QA commands go through `ck-qa`, which runs each one once per code state, runs independent checks concurrently, and runs the suites in the background. Test scope is computed by `ck-affected`, never by the model: a story's background run covers only the tests its diff can reach — a changed service's test, the test of the controller that uses it, and on up the import chain, for any runner. The backstop runs every test of each **area** the diff reaches (a workspace package, or an area declared in `.ck-test-areas` such as a backoffice and a client inside one app), never an area it does not reach, once per wave in parallel builds and on a single-story build for the story that completes its epic; the whole suite runs only for repo-root config, migrations, fixtures or env files. A re-run after a failure reaches back to the last commit that passed; the v6 → v7 conversion is `ck-migrate`. None of it costs model tokens, one shared library holds every rule the scripts share, and `tests/smoke.sh` drives all of it, the GitHub side included, through a fake `gh`
-- **Automatic architecture documentation** — split markdown docs in `docs/architecture/` (overview, folder structure, tech stack, configuration, dev guide, `_shared.md`, plus a self-contained `features/<slug>/index.md` per feature)
-- **Epic and story planning** — S/M-sized stories with dependency graphs in `tasks/`
+- **Deterministic work runs in scripts, not in the model** — the progress dashboards, the next-story pick, the project-state routing and the dependency/file-conflict wave plan are rendered by `ck-view`; a story state change goes through `ck-story`, which writes the frontmatter *and* regenerates the views *and* syncs the board in one call; a plan's record goes through `ck-plan`; new epic and story numbers go through `ck-epic`, which reserves them on the git remote; a manual-test checklist and its session go through `ck-checklist`; QA commands go through `ck-qa`, which runs each one once per code state, runs independent checks concurrently, and runs the suites in the background. Test scope is computed by `ck-affected`, never by the model: a story's background run covers only the tests its diff can reach — a changed service's test, the test of the controller that uses it, and on up the import chain, for any runner. The backstop runs every test of each **area** the diff reaches (a workspace package, or an area declared in `.ck-test-areas` such as a backoffice and a client inside one app), never an area it does not reach, once per wave in parallel builds and on a single-story build for the story that completes its epic; the whole suite runs only for repo-root config, migrations, fixtures or env files. A re-run after a failure reaches back to the last commit that passed; the v6 → v8 conversion is `ck-migrate`. None of it costs model tokens, one shared library holds every rule the scripts share, and `tests/smoke.sh` drives all of it, the GitHub side included, through a fake `gh`
+- **Automatic architecture documentation** — split markdown docs in `_ck-code/docs/architecture/` (overview, folder structure, tech stack, configuration, dev guide, `_shared.md`, plus a self-contained `features/<slug>/index.md` per feature)
+- **Epic and story planning** — S/M-sized stories with dependency graphs in `_ck-code/tasks/`
 - **GitHub Issues integration** — `plan --publish` pushes the plan, its epics or its stories to GitHub Issues in one `ck-issues` call (rate-limit pacing, `issue:` write-back, epic→story relinking, and native **sub-issue** links that give each epic a progress bar); the created issue number is stored in each story's `issue:` frontmatter, so `ship` links by number (never by fragile title matching). Re-running finishes an interrupted publish — nothing is ever created twice. Starting a story assigns its linked issue to whoever runs `build` (an `--epic NN` run claims the epic issue too), so GitHub shows who owns the work in flight — additive, so an existing assignee is never removed
 - **GitHub Projects board sync** — the board is a *generated view* of story frontmatter, like the indexes: `ck-project sync` computes the column each card belongs in from `status` **and** `delivery`, and pushes only the differences, so it can't drift and is safe to re-run. Each sync re-asks GitHub what happened to every recorded PR, so a merge you clicked in the browser lands on the board with nothing running locally — and a story you merged straight to the trunk with no PR at all is detected from git and moved to Done, instead of sitting in Ready to Ship forever. ck-code adapts to whatever columns your board already has (an unmapped role is skipped, never an error) or provisions a seven-column board — Blocked · Todo · In Progress · Ready to Ship · In Review · Bugs · Done — for a new project. `/ck-code:config board` sets it up; `build` and `ship` keep it current, and `/ck-code:doctor --fix` repairs any drift
 - **Test-Driven Development (TDD) enforcement** — red/green one behaviour at a time, then refactor; no production code without a failing test first, and never the whole suite written up front
@@ -130,7 +130,7 @@ issues stay valid.
 - **Design first with Claude Design** — a UI project is offered a design-first step once, before anything is built: `/ck-code:spec` (or `/ck-code:design` when there is no spec) writes a **design brief**, a complete prompt with real screens, real content, every empty, loading and error state, and output conventions ck-code extracts cleanly. It is copied to your clipboard, ready to paste into [claude.ai/design](https://claude.ai/design); when the system is ready, hand its URL back with `/ck-code:design ds <url>` (a `claude.ai/design` link, or the `claude.ai/artifact` link a project has once it moved to claude.ai) — a design system, a regular design project (each page a screen card, its CSS variables the tokens), or both paired — from any session, days later, since the pending link lives on disk and is surfaced at session start. ck-code then caches its tokens and component sources into the repo, generates a `guide-design-system` skill that auto-loads on UI stories, and builds components exactly against it — each screen's card first, then every component's, with no value rounded to a token, no library default and nothing added or dropped. After GREEN every UI story screenshots the card and the built screen at the same viewport, diffs them and fixes what differs (up to 3 passes); a difference left over fails QA. A build that reaches a UI story while the link is still pending asks once: paste the URL to link now, build without it, or stop. Fully offline after one sync, and entirely absent from projects that never opt in
 - **Figma, imported exactly** — `/ck-code:design ds <figma.com URL>` links a Figma frame, page or file into the same cache. With a personal access token (saved once to `~/.config/ck/figma-token`, or `FIGMA_TOKEN`) every frame gets Figma's own 1× render as the fidelity reference, its raw layer tree, every layer's CSS derived by fixed rules (auto-layout → flex, exact px, gradients, strokes, shadows), a static HTML rebuild checked against the render, SVG icons and image fills, and named styles as tokens — nothing estimated, no icon swapped. Without a token the official Figma plugin gives the MCP tier. `/ck-code:spec` offers **Design first in Figma**, and `/ck-code:design ds figma` draws the brief in a new Figma file through that plugin, then links it
 - **Design preview** — `/ck-code:design ds preview` serves the cached design on `127.0.0.1`: tokens as swatches, every card, each Figma frame beside its rebuild, and the last build's design · app · diff with an overlay slider and a difference blend
-- **Replicate an existing app** — `/ck-code:design replicate <source>` captures software you want copied — a website or web app (sign-in included via `ck-replicate login`), an Electron app's real DOM, a native macOS app's UI tree, strings and named colors, Android and iOS Simulator screens, a CLI's whole `--help` tree, a source tree or plain screenshots — with nothing but Node ≥ 22 and an installed Chrome. It writes `docs/replica/<slug>/REPLICA.md` (screens with reference screenshots, flows, captured tokens, components, data, and the states it could not see) and designs from it; someone else's product is replicated as reference only, never its logo, name, imagery or copy. `plan` gives every screen a story, and each such story shoots the running app, diffs it against the reference and fixes what differs, once
+- **Replicate an existing app** — `/ck-code:design replicate <source>` captures software you want copied — a website or web app (sign-in included via `ck-replicate login`), an Electron app's real DOM, a native macOS app's UI tree, strings and named colors, Android and iOS Simulator screens, a CLI's whole `--help` tree, a source tree or plain screenshots — with nothing but Node ≥ 22 and an installed Chrome. It writes `_ck-code/docs/replica/<slug>/REPLICA.md` (screens with reference screenshots, flows, captured tokens, components, data, and the states it could not see) and designs from it; someone else's product is replicated as reference only, never its logo, name, imagery or copy. `plan` gives every screen a story, and each such story shoots the running app, diffs it against the reference and fixes what differs, once
 - **Parallel multi-story builds** — implement multiple unblocked stories at once in isolated git worktrees (native isolation, structured returns, resumable agents) with conflict analysis before merge. A wave that narrows to a single story drops the worktree and runs one agent straight on the target branch — same delegation, none of the isolation overhead. Each builder agent reads only the lean story cycle (`story-cycle.md`), never the orchestrator's skill, so its context stays small on every turn. `--auto` runs a whole epic unattended: every question takes its recommended answer, clean QA-passed branches merge without a prompt, and the manual test is deferred to one checklist that hands off to `/ck-code:verify`
 - **Quick builds for cosmetic stories** — a size `S` story whose whole change is a label, copy, a style or token, an icon or a constant takes the **QUICK** route on its own, announced in one line: its builder (on the fast tier) skips the expert skills, the SOLID write-up and the refactor scans, and the orchestrator verifies QA with one `ck-qa --reuse` line instead of a second QA agent. The checks stay: a test asserting the old value is updated first and seen failing, the affected tests, lint, typecheck and build all run, and the manual gate is one or two steps. The builder steps back to LEAN by itself the moment the diff passes three files or 40 lines or needs a behaviour test. `--full` forces the normal route; `--quick` asks for QUICK but still checks the story qualifies
 - **You never wait for a test run** — a builder runs only its own story's tests, its changed-file lint and one typecheck. The suite, full lint, typecheck and build run **once, in the background** (`ck-qa start`), on the committed code in a checkout of its own (the *lane*, `~/.ck-qa/lanes`, with copy-on-write `node_modules`), while the review, the manual test and the next wave go on — one wave ahead at most. You are told when it ends, and a red run is fixed forward. A failure that was already there before the work is reported as `BASELINE`, and a test that timed out on a busy machine runs once more when it is calm. The only place that waits is `/ck-code:ship`: nothing is pushed or promoted without `ck-qa gate` green. A `.ck-qa-lane` file adds a `setup:` command, or `off` to run in your checkout
@@ -168,8 +168,8 @@ Then restart your Claude Code session for the updated commands to take effect.
 
 ## ck-code is required in a ck-code project
 
-Once a project is planned with ck-code, its state lives in `tasks/` and
-`docs/architecture/` in a shape only the `/ck-code:*` commands maintain. Open that repo on
+Once a project is planned with ck-code, its state lives in `_ck-code/tasks/` and
+`_ck-code/docs/architecture/` in a shape only the `/ck-code:*` commands maintain. Open that repo on
 a laptop that never installed the plugin and none of those commands exist — and nothing in
 ck-code can point that out, because ck-code is exactly what is absent.
 
@@ -182,16 +182,16 @@ ck-bootstrap install
 That writes `.claude/ck-code-required.sh` (~1 KB) and wires it as the project's own
 `SessionStart` hook in `.claude/settings.json`, which it also opts into the plugin.
 **Commit both.** You rarely run this by hand: the plugin's own session-start hook installs
-it the first time a session opens a project carrying `tasks/VERSION.md`, and says so.
+it the first time a session opens a project carrying `_ck-code/tasks/VERSION.md`, and says so.
 
-The guard reads `tasks/VERSION.md` and looks for ck-code on `PATH`, in the plugin cache and
+The guard reads `_ck-code/tasks/VERSION.md` and looks for ck-code on `PATH`, in the plugin cache and
 in `installed_plugins.json`. Where it finds it, it prints nothing at all. Where it does not,
 the session opens with:
 
 ```
 ⛔ ck-code is REQUIRED in this project and is not installed. … STOP before doing
-   anything else here: do not plan, implement, commit, edit tasks/ or
-   docs/architecture/, and never improvise a stand-in for a /ck-code:* command.
+   anything else here: do not plan, implement, commit, edit _ck-code/tasks/ or
+   _ck-code/docs/architecture/, and never improvise a stand-in for a /ck-code:* command.
    /plugin marketplace add ckandrinirina/ck-code
    /plugin install ck-code@ck-marketplace
    /reload-plugins
@@ -229,20 +229,26 @@ committed.
 > `/plugin install ck-code@ck-marketplace`. `doctor` and the session-start hook both
 > flag it until you do.
 
-## Upgrading to v7
+## Upgrading to v8
 
-A project created by ck-code 6.x upgrades in one step:
+v8 keeps everything ck-code writes under one visible folder, `_ck-code/` (`_ck-code/tasks/`,
+`_ck-code/docs/architecture/`, `_ck-code/docs/specs/`, …), so its docs never collide with your
+own `docs/` or `tasks/`. The underscore, unlike a dot, keeps it visible to search.
+`docs/RELEASE.md` and the root dotfiles (`.ck-heavy-tests`, `.ck-test-areas`, `.ck-qa-lane`)
+stay where they are. A project created by ck-code 7.35 or earlier upgrades in one step:
 
 ```bash
 /ck-code:migrate
 ```
 
-`migrate` shows you exactly what will change (`ck-migrate v7 --dry-run`), asks once, and
+`migrate` shows you exactly what will change (`ck-migrate v8 --dry-run`), asks once, and
 lands the whole conversion in a single revertable commit. The conversion is a tested
-script, not prose the model re-derives, and on a real 12-epic project it came to 16 lines
-added and 104 removed:
+script, not prose the model re-derives:
 
-- each plan's `PROJECT_OVERVIEW.md` or `FEATURE_OVERVIEW.md` becomes `OVERVIEW.md`, with a
+- `tasks/`, `docs/architecture/`, `docs/specs/`, `docs/replica/` and `docs/design-brief.md`
+  move into `_ck-code/` with `git mv`, so history follows, and the paths written inside them
+  follow too. A v7 project needs nothing more;
+- for a 6.x project, each plan's `PROJECT_OVERVIEW.md` or `FEATURE_OVERVIEW.md` becomes `OVERVIEW.md`, with a
   frontmatter record of the plan's integration level (the widest its epics used), its
   branch and its PR. An existing `feat/…` branch is kept, not renamed;
 - every `EPIC.md` loses `integration:`, which is a plan property now, and keeps its
@@ -250,18 +256,18 @@ added and 104 removed:
 - the views leave git, and `FEATURE_INDEX.md` is regenerated as `EPICS_INDEX.md`;
 - `pre-spec.md` becomes `spec.md`, and the design-system metadata moves into
   `manifest.json`;
-- `tasks/VERSION.md` becomes `layout: v7` and `requires: ck-code >= 7.0.0`.
+- `_ck-code/tasks/VERSION.md` becomes `layout: v8` and `requires: ck-code >= 7.36.0`.
 
 It refuses a dirty tree, keeps each file's own formatting, and a second run does nothing.
-Every change-producing skill blocks a v6 project until it is migrated, and the session
+Every change-producing skill blocks an older project until it is migrated, and the session
 start says so.
 
 **Older layouts (v3, v4, v5) upgrade with the same command.** `migrate` first brings them
-to v6 (frontmatter state, flat team-skill folders, unique epic numbers), then to v7, and
+to v6 (frontmatter state, flat team-skill folders, unique epic numbers), then to v8, and
 folds both into one commit.
 
-**A teammate still on 6.x** opening your migrated project is told to update the plugin,
-never to migrate: the stamp's `requires:` line is what a 6.x session sees first. A layout
+**A teammate on an older ck-code** opening your migrated project is told to update the plugin,
+never to migrate: the stamp's `requires:` line is what an older session sees first. A layout
 newer than the plugin can never be converted down.
 
 ## Moving up from ck-code-lite
@@ -274,9 +280,13 @@ run it inside that project:
 /ck-code:migrate
 ```
 
-It converts the flat `tasks/PLAN.md` into epics and stories (proposing a grouping you
-confirm before anything is written), splits `docs/ARCHITECTURE.md` into `docs/architecture/`,
-writes the v7 plan record, and marks the lite artifacts superseded rather than deleting them. Status, acceptance
+A project from before ck-code-lite 1.28.0 (`tasks/PLAN.md` at the root) works the same way, and
+so does a `/ck-oneshot:shot` run that stopped before its hand-over (`.ck-oneshot/PLAN.md`): its
+files are gathered first, and the one-shot run ends there.
+
+It converts the flat `_ck-code-lite/tasks/PLAN.md` into epics and stories (proposing a grouping you
+confirm before anything is written), splits `_ck-code-lite/docs/ARCHITECTURE.md` into `_ck-code/docs/architecture/`,
+writes the v8 plan record, and marks the lite artifacts superseded rather than deleting them. Status, acceptance
 criteria and ticked checkboxes are carried over, so finished work stays finished; task IDs
 change from `T-NN` to `EE-SS` and the report prints the full map. Feature docs are written
 as stubs — run `/ck-code:design` afterwards to fill them in.
@@ -339,7 +349,7 @@ the session's `PATH` (so a session begun before a plugin update still finds a ne
 `ck-*` command), reloads generated skills, regenerates the views, checks the layout stamp in both directions (an older project is sent to
 `migrate`, a newer one or an unmet `requires:` asks you to update the plugin), names
 expert or guide skills a stack change made stale, injects the one-line workflow summary,
-and — only in a project already stamped `tasks/VERSION.md` —
+and — only in a project already stamped `_ck-code/tasks/VERSION.md` —
 may run `ck-bootstrap install` when the committed guard is missing or stale. That writes
 `.claude/ck-code-required.sh` and adds its `SessionStart` entry to `.claude/settings.json`;
 it never touches an unstamped project, so cloning ck-code itself does not trigger it. It
@@ -348,7 +358,7 @@ never rewrites a tracked file. See
 
 **Prompt router** (the mod's `prompt.submit` hook, [The ck-code mod](#the-ck-code-mod)) makes the workflow the
 default for every prompt, not only for the ones typed as `/ck-code:*`. In an adopted project
-(one with `docs/architecture/`, `docs/specs/`, `tasks/VERSION.md` or a `tasks/*/epics`
+(one with `_ck-code/docs/architecture/`, `_ck-code/docs/specs/`, `_ck-code/tasks/VERSION.md` or a `_ck-code/tasks/*/epics`
 folder) it injects [`references/prompt-routing.md`](references/prompt-routing.md) — a
 one-screen intent → skill table — as context for each free-text prompt, so "the login form
 crashes on submit" runs `/ck-code:fix`, "ship it" runs `/ck-code:ship`, and a one-off edit
@@ -378,9 +388,9 @@ afterward, not a permission the tool layer enforces for them.
 **Nothing leaves the machine** except the `git` and `gh` calls each skill's `allowed-tools`
 already names — no telemetry, no other network call, from any skill or hook.
 
-**One plan tree per repo.** `tasks/` must sit at the git root; ck-code does not support more
-than one `tasks/` directory in the same repository (a multi-repo project with code and
-`tasks/` in different repos is fine — see [Status bar](#status-bar-opt-in-zero-tokens)).
+**One plan tree per repo.** `_ck-code/tasks/` must sit at the git root; ck-code does not support more
+than one `_ck-code/tasks/` directory in the same repository (a multi-repo project with code and
+`_ck-code/tasks/` in different repos is fine — see [Status bar](#status-bar-opt-in-zero-tokens)).
 
 ## Troubleshooting
 
@@ -406,7 +416,7 @@ than one `tasks/` directory in the same repository (a multi-repo project with co
   already started, `/ck-code:doctor` keeps it as an `ids in flight` warning; once both plans
   are on one branch, `/ck-code:migrate` renumbers it.
 - **The project is on an older layout.** Run `/ck-code:migrate` — every change-producing
-  skill blocks until the project is v7.
+  skill blocks until the project is v8.
 - **"This project requires ck-code >= …" or "uses a newer ck-code layout".** A teammate
   migrated it with a newer plugin. Run `/plugin update ck-code@ck-marketplace` and
   restart; never migrate it.
@@ -432,9 +442,9 @@ or `disableAllHooks`, or on an older Claude Code, every skill still does the who
 | **Cheers** | toast | A toast when a story is done (`✦ 02-05 done — 43/60 (71%)`), and a bigger one when every story is (`★ Plan complete — 60/60 stories done!`) |
 | **The ck look** | terminal | In a ck-code project, flat one-cell glyphs replace the default tool rows: `⌕` searches (Grep, Glob, WebSearch), `≡` reads, `✎` writes, `±` edits, `❯` shell, `⇣` fetches, `◈` agents, `✦` skills, `☐`/`▣` tasks, `⌁` MCP, each with what it is about and its state (`◌` running, `✓` done, `✗` failed). A folded run of reads and searches is one line (`✓ ≡ 3 · ⌕ 2 (ctrl+o)`); ctrl+o and `--verbose` still unfold it. The spinner and the turn's last line use workflow words (*Test-driving…*, *Shipped for 12s*). Desktop keeps its own rows. The `theme` setting turns it off |
 | **Task board** | band | A story builder's own `TaskCreate`/`TaskUpdate` list lives in its sub-agent and never reached the session's task list. The mod mirrors it: one band line per running builder, `◈ Build 03-02 ▰▰▱▱ 2/4 ▸ Running the failing test`, gone once the builder ends |
-| **Commands with no model turn** | everywhere | `/ck-status`, `/ck-next`, `/ck-progress` (`[tasks/<plan>]`), `/ck-waves <NN>`, `/ck-check` (`ck-doctor --quiet`): the script's output, printed at once — even mid-turn — at zero tokens of model output |
+| **Commands with no model turn** | everywhere | `/ck-status`, `/ck-next`, `/ck-progress` (`[_ck-code/tasks/<plan>]`), `/ck-waves <NN>`, `/ck-check` (`ck-doctor --quiet`): the script's output, printed at once — even mid-turn — at zero tokens of model output |
 | **Agents pane** | terminal, Desktop | A progress header (`2 running · 3 done ▰▰▰▰▰▰▱▱▱▱`), then a live row per ck-code agent (build · qa · merge) with its elapsed time: a turning `◐` while it runs, a green `✓` or a red `✗` once it ends, and a builder's [progress](#per-agent-progress) (`5/8 63% · +214/-18`). Opens by itself when two story builders run at once in the fullscreen layout on a wide terminal (≥ 144 columns), never again once you close it, and never by itself on the main screen (`/tui default`), where it would sit inline above the prompt; `/ck-agents` opens it, or prints the rows where nothing draws. A status-line entry counts running and done agents |
-| **Verify pane** | terminal, Desktop | `/ck-verify-pane [tasks/<plan>]`: the next three checklist items with **Pass**, **Skip**, **Steps** (shows the item's steps) and **Fail…** (fills `/ck-code:verify … failed:` so the skill takes your words and the fix hand-off). It opens with the keyboard on it: Tab walks the buttons, and **p**/**s**/**f**/**t** press the first item's Pass/Skip/Fail…/Steps, so it works with no click in `/tui default`. Records through `ck-checklist.sh`; commit with `/ck-code:verify` or `/ck-code:ship` |
+| **Verify pane** | terminal, Desktop | `/ck-verify-pane [_ck-code/tasks/<plan>]`: the next three checklist items with **Pass**, **Skip**, **Steps** (shows the item's steps) and **Fail…** (fills `/ck-code:verify … failed:` so the skill takes your words and the fix hand-off). It opens with the keyboard on it: Tab walks the buttons, and **p**/**s**/**f**/**t** press the first item's Pass/Skip/Fail…/Steps, so it works with no click in `/tui default`. Records through `ck-checklist.sh`; commit with `/ck-code:verify` or `/ck-code:ship` |
 | **Profile** | everywhere | `/ck-profile`: per ck-code skill, turns, wall time, tool calls, agents dispatched, the main loop's tokens (output and cache read) and the agents' tokens, over this project's last 200 turns. `/ck-profile reset` clears it |
 | **Cost guard** | every project | Caps every model request and every subagent dispatch at `high` effort (`xhigh`/`max` become `high`); refuses a `fable` dispatch until you approve it in an `AskUserQuestion`; gives an `Explore` or `claude-code-guide` dispatch with no `model:` `haiku`, and a `general-purpose` one `sonnet`, instead of your session model. Registered agents keep their own tier. The only part active outside a ck-code project — it is a spending rule, not a workflow rule |
 | **Guards** | everywhere | Refuses a hand edit of `STORIES_INDEX.md`/`EPICS_INDEX.md` (generated views) and a model-run `git clean -x`/`-X` (it deletes `.env` and every gitignored file; `ck-reclaim` frees a worktree's build output safely). `! git clean …` typed by you is never refused. Fails open |
@@ -506,7 +516,7 @@ level is already carried by position — so the eye learns the line once instead
 segment, and the only thing that interrupts a scan is a real status.
 
 **The branch picks the plan, never the directory alone.** A multi-repo project, whose
-code repo sits under the repo that owns `tasks/`, may check out a code repo carrying a
+code repo sits under the repo that owns `_ck-code/tasks/`, may check out a code repo carrying a
 stale plan of its own. Every
 ancestor holding a plan is a candidate; the one the branch confirms (matching epic slug, or
 a story id backed by the branch slug) wins, and all counts are then scoped to it. A branch
@@ -535,7 +545,7 @@ code** — the failure `build` P5 otherwise only catches after the agent claims 
 
 The row resolves its story the same way the status bar does: the agent's own branch slug
 decides which plan's `02-01` is meant, and plans above the worktree are searched too, so a
-multi-repo layout (or a stale `tasks/` beside the code) cannot substitute another plan's
+multi-repo layout (or a stale `_ck-code/tasks/` beside the code) cannot substitute another plan's
 story — and with it, another plan's progress.
 
 A percentage can only ever mean "boxes ticked": criteria are the sole progress signal with
@@ -594,9 +604,9 @@ Each step offers the next one as a single question, so after `spec` you normally
 ```
 
 `init` writes no spec. It checks the tools ck-code needs (installing none of them), stamps
-`tasks/VERSION.md` and installs the committed guard. It then inventories the project's own
+`_ck-code/tasks/VERSION.md` and installs the committed guard. It then inventories the project's own
 docs (README, `docs/`, ADRs, OpenAPI files, schemas), confirms a feature list with you, and
-writes `docs/architecture/` as built, one feature doc per feature, in parallel from three
+writes `_ck-code/docs/architecture/` as built, one feature doc per feature, in parallel from three
 features up. Those docs carry `design: built`, so `plan` never re-plans code that already
 exists. On a repo with no code yet, `init` only sets up the dependencies and hands off to
 `spec`. `init --deps-only` re-checks the dependencies on any project.
@@ -614,23 +624,23 @@ exists. On a repo with no code yet, `init` only sets up the dependencies and han
 
 | Skill | Purpose | Input | Output |
 | --- | --- | --- | --- |
-| `/ck-code:init` | Bring ck-code into a project: check its tool dependencies, stamp the layout, install the committed guard; on an existing codebase, inventory the project's docs and write the architecture docs as built (`design: built`, no spec) | optional `--deps-only` | `tasks/VERSION.md`, `.claude/`, `docs/architecture/` |
-| `/ck-code:spec` | Generate a stakeholder-ready feature spec for review (descriptive, no code/jargon); CREATE + ADJUST modes; offers design-first on a UI project and writes the Claude Design brief | feature description or notes file | `docs/specs/<date>_<slug>/spec.md` and/or GitHub issue |
-| `/ck-code:design` | Refine a spec into feature-scoped architecture docs (one self-contained doc per feature + `_shared.md`); with no argument it picks up the spec marked ready for design; also `sync`/`optimize` maintenance modes, `ds [url]` to link a Claude Design project or Figma file (`ds figma` to draw the brief in Figma, `ds preview` to browse the cache), and `replicate <url|app|cli cmd|path>` to copy an existing app into a `REPLICA.md` spec and design from it. In New Project Mode it offers design-first and writes the Claude Design brief when no spec did. A tech-stack change hands off to `team --refresh` | spec file (optional) | `docs/architecture/` |
-| `/ck-code:team` | Derive per-project expert + guide skills from the architecture (depth `--basic`/`--standard`/`--max`); offers house-rules capture inline (`--conventions` re-runs it alone); `--refresh` regenerates only the skills a stack change made stale — in the docs, or in the code (package migration, major bump) — after one approval, `--regenerate` all of them; `--workflow` runs the big fan-outs as resumable scripted workflows; never overwrites protected skills or `MANUAL` blocks | `docs/architecture/` | `.claude/skills/expert-*/`, `.claude/skills/guide-*/` |
-| `/ck-code:plan` | Create epics ordered demo-first (the first epic makes the app runnable over fixture seams, every later epic is demoable on merge), single-dispatch S/M stories a human verifies through the surface, a mandatory final Integration & E2E epic, and a roadmap. Asks the plan's **integration level** once — a PR per story, per epic, or one for the plan. `--quick [brief] [--epic NN]` adds one small story and hands it to `build`; `--publish [--mode plan\|epics\|stories]` pushes the plan to GitHub Issues and stores every issue number in frontmatter | spec or feature doc (optional) | `tasks/YYYY-MM-DD_<slug>/` with an `OVERVIEW.md` record |
+| `/ck-code:init` | Bring ck-code into a project: check its tool dependencies, stamp the layout, install the committed guard; on an existing codebase, inventory the project's docs and write the architecture docs as built (`design: built`, no spec) | optional `--deps-only` | `_ck-code/tasks/VERSION.md`, `.claude/`, `_ck-code/docs/architecture/` |
+| `/ck-code:spec` | Generate a stakeholder-ready feature spec for review (descriptive, no code/jargon); CREATE + ADJUST modes; offers design-first on a UI project and writes the Claude Design brief | feature description or notes file | `_ck-code/docs/specs/<date>_<slug>/spec.md` and/or GitHub issue |
+| `/ck-code:design` | Refine a spec into feature-scoped architecture docs (one self-contained doc per feature + `_shared.md`); with no argument it picks up the spec marked ready for design; also `sync`/`optimize` maintenance modes, `ds [url]` to link a Claude Design project or Figma file (`ds figma` to draw the brief in Figma, `ds preview` to browse the cache), and `replicate <url|app|cli cmd|path>` to copy an existing app into a `REPLICA.md` spec and design from it. In New Project Mode it offers design-first and writes the Claude Design brief when no spec did. A tech-stack change hands off to `team --refresh` | spec file (optional) | `_ck-code/docs/architecture/` |
+| `/ck-code:team` | Derive per-project expert + guide skills from the architecture (depth `--basic`/`--standard`/`--max`); offers house-rules capture inline (`--conventions` re-runs it alone); `--refresh` regenerates only the skills a stack change made stale — in the docs, or in the code (package migration, major bump) — after one approval, `--regenerate` all of them; `--workflow` runs the big fan-outs as resumable scripted workflows; never overwrites protected skills or `MANUAL` blocks | `_ck-code/docs/architecture/` | `.claude/skills/expert-*/`, `.claude/skills/guide-*/` |
+| `/ck-code:plan` | Create epics ordered demo-first (the first epic makes the app runnable over fixture seams, every later epic is demoable on merge), single-dispatch S/M stories a human verifies through the surface, a mandatory final Integration & E2E epic, and a roadmap. Asks the plan's **integration level** once — a PR per story, per epic, or one for the plan. `--quick [brief] [--epic NN]` adds one small story and hands it to `build`; `--publish [--mode plan\|epics\|stories]` pushes the plan to GitHub Issues and stores every issue number in frontmatter | spec or feature doc (optional) | `_ck-code/tasks/YYYY-MM-DD_<slug>/` with an `OVERVIEW.md` record |
 | `/ck-code:build` | Implement stories (TDD + QA), each built by a sub-agent so the main context stays small: one on its own branch, several at once in parallel worktrees (story IDs), or a whole epic in dependency-ordered waves (`--epic NN`), unattended with `--auto`; a cosmetic `S` story takes the lighter **QUICK** route (`--full` refuses it); a `bug`-status story runs in **Bug-Fix Mode**. No e2e run ever opens a window in front of you. Derives the base branch from the plan's integration level and shows it before cutting, records every file a story touched in its `files:`, and hands a finished parallel epic to `ship --promote` | story file (optional `--quick`/`--full`) / story IDs / `--epic NN`, optional `--auto` | source code + tests; story frontmatter; in PARALLEL MODE a branch per story plus a conflict report for waves of ≥ 2 |
 | `/ck-code:fix` | Diagnose a bug tied to a story, write a failing test + Fix Plan, flip it to `bug` — then auto-run `build` for an easy fix or hand off when complex. Never writes the source fix itself | story file (optional) | failing test + Bug Report + `bug` status → `build` |
-| `/ck-code:verify` | Whole-feature manual testing: builds one checklist from every story's human check plus the feature doc's cross-story flows, walks you through it a few items at a time, and records each result. A pass ticks the story's human-check box; an issue is recorded in your words and handed to `fix` with the right story. The checklist is optional and lives beside the stories, each item a file with YAML frontmatter written only by `ck-checklist`, grouped in a folder per epic like the stories; the session is saved, so re-running — even in a new chat — resumes at the next item; `--all` retests every item, passed ones included; `--recheck` resets the whole checklist (passes inherited from ticked story checks too) so you retest from step 1, previous results kept as history; and `ship --promote` warns while items are open | `[tasks/<plan>]` / `--epic NN` / `<feature name>`, plus `--all` or `--recheck` | `tasks/<plan>/CHECKLIST.md` + `checklist/` (committed), ticked human checks |
+| `/ck-code:verify` | Whole-feature manual testing: builds one checklist from every story's human check plus the feature doc's cross-story flows, walks you through it a few items at a time, and records each result. A pass ticks the story's human-check box; an issue is recorded in your words and handed to `fix` with the right story. The checklist is optional and lives beside the stories, each item a file with YAML frontmatter written only by `ck-checklist`, grouped in a folder per epic like the stories; the session is saved, so re-running — even in a new chat — resumes at the next item; `--all` retests every item, passed ones included; `--recheck` resets the whole checklist (passes inherited from ticked story checks too) so you retest from step 1, previous results kept as history; and `ship --promote` warns while items are open | `[_ck-code/tasks/<plan>]` / `--epic NN` / `<feature name>`, plus `--all` or `--recheck` | `_ck-code/tasks/<plan>/CHECKLIST.md` + `checklist/` (committed), ticked human checks |
 | `/ck-code:ship` | Commit, PR, update GitHub Issues, after one confirmation that shows the files, the message and the PR target together (likely secrets are never staged). Honours the plan's integration level — a PR per story, per epic, or one for the plan — and `--promote` opens the epic or plan PR when a rollup completes (a plan PR stays a draft until every epic is merged). Reconciles merged PRs before staging and generates the `Closes` footer from frontmatter | story file (optional) | commit + PR + issue updates |
 | `/ck-code:release` | Publish a new version the way the project does it: follows `docs/RELEASE.md` (drafted from the project's facts on the first run), bumps every version file and the changelog in a release PR, asks you to merge it (it never merges a PR itself), tags the merge commit, starts the build where it really runs (on the tag, or a dispatch in a public build repo) and watches it in the background. Lessons from other projects on this machine (`~/.claude/ck-lessons.md`) are applied when they match | `X.Y.Z` or `patch`/`minor`/`major` (optional) | release PR + tag + verified release |
 | `/ck-code:track` | Progress dashboard + `next` ready-story finder (reads the generated indexes) | — | status, next story, completion % |
 | `/ck-code:guide` | Router: no arg → next step from state; free text → best-fit skill; `--command <name>` → syntax (read-only, recommends only) | plain-language task / `--command` | recommended command + prerequisite + next step |
-| `/ck-code:migrate` | Upgrade a v6, older (v3–v5) **or ck-code-lite** project to the v7 layout: previews the tested `ck-migrate` conversion, asks once, lands one revertable commit | — | converted project (one commit) |
+| `/ck-code:migrate` | Upgrade a v6, older (v3–v5) **or ck-code-lite** project to the v8 layout: previews the tested `ck-migrate` conversion, asks once, lands one revertable commit | — | converted project (one commit) |
 | `/ck-code:explain` | Explain what was just implemented + manual verification steps; a free-text feature request explains that feature and gives a full manual test guide; `--epic NN` explains that epic's goal and the goal of every story in it | `[file-or-concept]` / `<feature description>` / `--epic NN` | walkthrough + verification steps, feature + test guide, or epic + story goals |
 | `/ck-code:report` | Report a bug in ck-code itself — a skill, script, hook or the band doing the wrong thing. Drafts a GitHub issue on this repo with home paths, project names, emails and tokens scrubbed, finds an existing report first, and files only after your one yes (`gh` not signed in → a saved draft and a prefilled link). A crash in ck-code's own scripts is spotted by a `PostToolUse` hook and handed to it automatically (`--auto <signature>`) | what you saw (optional) | a GitHub issue, or a comment on the existing one |
-| `/ck-code:doctor` | Health report — layout stamp (older, newer, or an unmet `requires:`), story frontmatter that will not parse, committed or stale views, unresolvable `blocked_by` ids, feature-doc slug drift, stale or invalid team skills, orphan epic branches, board mapping, the ck-code-required guard. `--fix` reconciles delivery, the board and GitHub Issues in one pass (with or without a board), confirms any unproven direct merge, and commits the story files | `[tasks/<slug>] [--quiet] [--fix]` | findings + fixes; with `--fix`, one bookkeeping commit |
-| `/ck-code:config` | Project settings in `tasks/SETTINGS.md` — GitHub issue tracking on or off, the trunk branch every PR targets, the GitHub Projects board (create, adopt, re-map, reorder), a plan's integration level, and whether build asks about expert skills | `show` / `board` / `trunk <branch>` / `integration <plan> <level>` / `experts ask\|none` / `on` / `off` | `tasks/SETTINGS.md`, the plan record, board mapping |
+| `/ck-code:doctor` | Health report — layout stamp (older, newer, or an unmet `requires:`), story frontmatter that will not parse, committed or stale views, unresolvable `blocked_by` ids, feature-doc slug drift, stale or invalid team skills, orphan epic branches, board mapping, the ck-code-required guard. `--fix` reconciles delivery, the board and GitHub Issues in one pass (with or without a board), confirms any unproven direct merge, and commits the story files | `[_ck-code/tasks/<slug>] [--quiet] [--fix]` | findings + fixes; with `--fix`, one bookkeeping commit |
+| `/ck-code:config` | Project settings in `_ck-code/tasks/SETTINGS.md` — GitHub issue tracking on or off, the trunk branch every PR targets, the GitHub Projects board (create, adopt, re-map, reorder), a plan's integration level, and whether build asks about expert skills | `show` / `board` / `trunk <branch>` / `integration <plan> <level>` / `experts ask\|none` / `on` / `off` | `_ck-code/tasks/SETTINGS.md`, the plan record, board mapping |
 
 ### Releases that follow the project's own process
 
@@ -659,11 +669,11 @@ Every arrow in the diagram above is a **hand-off**, and every hand-off asks you 
 once. You decide whether it happens; what you don't do is retype the command.
 
 Before, saying yes to "next, run build" meant reading the path out of the output and typing
-`/ck-code:build tasks/2026-07-11_auth/stories/03-login.md` by hand — then approving a
+`/ck-code:build _ck-code/tasks/2026-07-11_auth/stories/03-login.md` by hand — then approving a
 permission prompt on top. Now it is a single question with the path already filled in:
 
 ```
-→ [fix → build] /ck-code:build tasks/2026-07-11_auth/stories/03-login.md
+→ [fix → build] /ck-code:build _ck-code/tasks/2026-07-11_auth/stories/03-login.md
   reason: fix plan recorded, story at status: bug
 
   Run it            takes the reproduction test RED → GREEN per the recorded Fix Plan
@@ -685,7 +695,7 @@ Three things this guarantees:
 The biggest win is the version gate. An older project used to cost *two* retypes — type
 `/ck-code:migrate`, then retype your original command from memory once it finished. It now
 offers migration once and resumes what you were doing, with the arguments you already gave.
-A ck-code-lite project (`tasks/PLAN.md`, no stamp) is the exception: that usually means
+A ck-code-lite project (`_ck-code-lite/tasks/PLAN.md`, no stamp) is the exception: that usually means
 the wrong plugin was typed, so a ck-code skill with a lite counterpart runs it for you
 (`/ck-code:build T-03` → `/ck-code-lite:build T-03`, `ship` → `ship`, `spec`/`plan`/`init`/`fix`
 → `start`, `design ds <url>` → `design <url>`) and never offers migration. The rest
@@ -760,7 +770,7 @@ ck-code/
 │   ├── ck-worktree.sh             # lift Claude Code's agent lock, sweep merged agent worktrees, fill submodules
 │   ├── ck-report.sh               # bug reporter: crash hook, scrub, dedupe, file (identical in all three plugins)
 │   ├── ck-team.sh                 # the team-skill refresh contract (SOURCES digest)
-│   ├── ck-migrate.sh              # deterministic v6 → v7 conversion
+│   ├── ck-migrate.sh              # deterministic v6 → v8 conversion
 │   ├── ck-bootstrap.sh            # the committed ck-code-required guard
 │   ├── session-start.sh           # SessionStart hook (reload skills, views, layout check, status)
 │   ├── format.sh                  # PostToolUse auto-format (config-gated)
@@ -779,10 +789,10 @@ ck-code/
 │   ├── ship/                      # commit + PR + Issue updates (+ --promote)
 │   ├── track/                     # progress dashboard
 │   ├── guide/                     # state/intent/command router
-│   ├── migrate/                   # v6, older and ck-code-lite projects → v7
+│   ├── migrate/                   # v6, older and ck-code-lite projects → v8
 │   ├── doctor/                    # project health report (+ --fix reconciliation)
 │   ├── report/                    # report a ck-code bug as a scrubbed GitHub issue
-│   ├── config/                    # tasks/SETTINGS.md, board, integration level
+│   ├── config/                    # _ck-code/tasks/SETTINGS.md, board, integration level
 │   └── explain/                   # post-implementation walkthrough
 ├── tests/                         # smoke.sh (scripts, CI) + evals.sh (skill routing, local)
 └── README.md
@@ -793,11 +803,11 @@ Each skill folder is self-contained: the main `SKILL.md` is the entry point, and
 ## Per-feature spec folder
 
 ```
-docs/specs/YYYY-MM-DD_<slug>/
+_ck-code/docs/specs/YYYY-MM-DD_<slug>/
 ├── spec.md                # Stakeholder-friendly spec (from /ck-code:spec)
 ├── design-brief.md        # Optional — paste into claude.ai/design to build the design system
 └── .metadata.json         # Canonical: eleven keys, fixed order, closed set
-                           # (linkedDesign points at docs/architecture/features/<slug>/ after a design pass;
+                           # (linkedDesign points at _ck-code/docs/architecture/features/<slug>/ after a design pass;
                            #  designSystem tracks the Claude Design link across sessions)
 ```
 
@@ -808,14 +818,14 @@ file that has drifted from it.
 
 ## Compatibility
 
-> **v7 — breaking (layout).** The generated views leave git and regenerate from
+> **v8 — breaking (layout).** The generated views leave git and regenerate from
 > frontmatter; `FEATURE_INDEX.md` is now `EPICS_INDEX.md`. Each plan carries an
 > `OVERVIEW.md` record holding its integration level (`story`, `epic` or `plan`, which
-> replaces `feature`), branch, PR and issue. `tasks/VERSION.md` is stable
-> (`layout: v7`, `requires: ck-code >= 7.0.0`). `/ck-code:sync` became
+> replaces `feature`), branch, PR and issue. `_ck-code/tasks/VERSION.md` is stable
+> (`layout: v8`, `requires: ck-code >= 7.36.0`). `/ck-code:sync` became
 > `/ck-code:doctor --fix`, `ship --to-issues` became `plan --publish`, and
 > `ship --integration` became `config integration`. `/ck-code:migrate` converts a v6
-> project in one commit (see [Upgrading to v7](#upgrading-to-v7)).
+> project in one commit (see [Upgrading to v8](#upgrading-to-v8)).
 >
 > Earlier breaking releases, all still converted by the same `/ck-code:migrate`: **v6**
 > made epic numbers unique across plans; **v5** moved team skills to top-level
