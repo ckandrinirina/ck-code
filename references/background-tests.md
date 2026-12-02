@@ -14,7 +14,7 @@ taking focus, is the only acceptable kind.
    without asking**, in one commit, `test(e2e): run e2e suites in the background`, ahead of the
    story's first commit. A single story's builder makes it when its dispatch prompt carries a
    `Background:` line. In PARALLEL MODE, one conversion agent makes it on `$TARGET` before the
-   first wave ([agent-prompts.md § Background conversion](../skills/build/references/agent-prompts.md#background-conversion-p1)).
+   first wave ([parallel-mode.md § Background conversion](../skills/build/references/parallel-mode.md#background-conversion-p1-agent)).
 3. **Every new e2e test is written background-first**, with the recipes below. A headed
    launch is a QA failure, never a style note.
 4. **Opt-out is the user's.** A line carrying `ck-headless: allow` is skipped by the detector.

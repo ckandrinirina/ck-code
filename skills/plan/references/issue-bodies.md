@@ -1,6 +1,6 @@
 # `--publish` — what `ck-issues` publishes
 
-Reference for PUBLISH MODE (SKILL.md P2–P5). **You do not build these bodies** —
+Reference for PUBLISH MODE (PHASE P below, P2–P5). **You do not build these bodies** —
 `ck-issues` assembles them from the plan files and posts them. This file documents what
 it emits, so you can describe it before the run and verify it after, plus the summary
 shape for P5.
@@ -104,3 +104,115 @@ Build it from the script's own output lines — never by re-reading the plan.
 When the script exited `1`, add the failing titles from its stderr and the exact re-run
 command underneath — a partial publish is finished by re-running, not by hand-creating
 the missing issues.
+
+---
+
+# Procedure — PHASE P
+
+Read when `$ARGUMENTS` contains `--publish`; the SKILL.md routing (1.1) sent you here.
+
+## PHASE P: PUBLISH MODE (`--publish`)
+
+Publishes an existing `_ck-code/tasks/<plan>/` to GitHub Issues at the chosen granularity, then
+**writes each new issue number back into frontmatter** (`issue:`) so `/ck-code:ship` later
+resolves issues by number. (Phase 0 already gated.) What each mode's issues contain, and
+the P5 summary shape: [issue-bodies.md](issue-bodies.md).
+
+**Resolve the plan path.** A `_ck-code/tasks/<plan>/` path given → use it. Else the plan this run
+just wrote (the NEXT hand-off passes it). Else `find _ck-code/tasks -mindepth 2 -maxdepth 2 -name
+OVERVIEW.md`: one → use it and say so; several → ask which; none → tell the user to run
+`/ck-code:plan` first.
+
+| Mode | Issues created | Frontmatter write-back |
+|---|---|---|
+| `plan` | **1** issue for the whole plan (epics + stories as nested checklists) | plan issue → `OVERVIEW.md` `issue:` |
+| `epics` | **1 per epic** (stories are an in-body checklist) | epic issue → each `EPIC.md` `issue:` |
+| `stories` | epic issues **+** 1 per story, linked as native sub-issues | epic issue → `EPIC.md` `issue:`; story issue → story `issue:` |
+
+### P1. Validate environment
+
+```bash
+gh auth status
+gh repo view --json nameWithOwner -q .nameWithOwner
+```
+
+If either fails, stop and tell the user what to fix. The publish needs no `project` scope:
+the board is `/ck-code:config board`'s job, never this mode's.
+
+### P2. Preview the plan
+
+`ck-issues` parses the plan — **never read the epic and story files yourself**. One dry run
+reports everything the confirm prompt needs and creates nothing:
+
+```bash
+ck-issues _ck-code/tasks/<plan> --mode stories --dry-run
+```
+
+- the header line gives `N epics / M stories`, which is the issue count for **every**
+  mode (`plan`=1, `epics`=N, `stories`=N+M);
+- each `would create:` line is the exact title and label set;
+- each `reused` line is a plan file whose frontmatter already carries an `issue:` — it
+  will never be published twice, so a re-run after a partial publish is safe.
+
+Only when `reused` lines are absent but the repo already holds `plan`/`epic`/`story` issues
+(a publish whose write-back was lost) check for strays:
+`gh issue list --state all --limit 200 --json number,title,labels`.
+
+### P3. Select mode & confirm (ONE call)
+
+Ask in a **single** `AskUserQuestion` call:
+
+1. **Mode** — only when `--mode` was not passed: "How to publish this plan?" **plan**
+   (1 issue), **epics** (1 per epic), **stories** (epics + one per story), each labelled
+   with its count from P2.
+2. **Confirm** — the repo, the plan, and the issue count: **Create** / **Abort**. Fold a
+   **Skip duplicates / Proceed anyway** choice into this same call when P2 found strays.
+
+Never a second round-trip.
+
+### P4. Publish
+
+One call does labels, issue creation, `issue:` write-back, the epic→story relink, native
+sub-issue links and the `ck-index` regeneration:
+
+```bash
+ck-issues _ck-code/tasks/<plan> --mode <mode>
+```
+
+Options: `--repo OWNER/REPO` (default: current repo), `--pace N` (seconds between `gh`
+calls, default `1`), `--no-index`.
+
+Exit `0` = every issue created. Exit `1` = at least one `gh` call failed; the failing
+titles are on stderr and everything else still published. **Re-run the identical command
+to finish a partial publish** — entries with an `issue:` are reused, and epic bodies are
+relinked from the current numbers on every run, so an interrupted run repairs itself.
+
+Relay any `ck-issues: WARN` or `ck-index: WARN` line to the user — a warned story is
+skipped by the publisher *and* invisible in every generated view.
+
+### P4.1 Turn issue tracking on
+
+The plan now has issues, so the project tracks them. When `_ck-code/tasks/SETTINGS.md` is absent or
+does not read `github_issues: true`, write it: create the file with a frontmatter fence if
+it is absent, else edit only that key. Every other key stays as it is. This is what lets
+`ship` and `ck-project reconcile` close and tick these issues as work is delivered.
+
+The published files (`OVERVIEW.md`, `EPIC.md`, story files, `_ck-code/tasks/SETTINGS.md`) are real
+state: they travel with the next commit — `ship`'s, or a plain `chore(plan): record issue
+numbers` commit when the user asks for one. The views `ck-issues` regenerated are never
+staged.
+
+### P4.2 Board
+
+No board here. When `ck-project show` names no configured project, close with one line:
+`Track these issues on a GitHub Projects board with /ck-code:config board.` — never a
+question, never a board call. With a board already configured, run `ck-project sync
+_ck-code/tasks/<plan>` once so the new cards land in the column each story's `status:` calls for;
+a board failure never fails the publish.
+
+### P5. Summary
+
+Fill the summary shape from [issue-bodies.md](issue-bodies.md) for the mode
+that ran, using the script's own output lines (`plan #X created → path`, `epic NN #X
+created → path`, `story EE-SS #X created → path`) — they already name every issue number
+and every file that received an `issue:`. Never re-read the plan to build the summary.

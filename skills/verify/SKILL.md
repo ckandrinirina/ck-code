@@ -71,10 +71,6 @@ state before it passes.
 `--all` or `--recheck` combines with any row above. Each changes only which items the session
 walks (3.1), never how the checklist is built. Both together mean `--recheck`.
 
-**Older layouts.** When `CHECKLIST.md` holds `### C-NN` headings and no `format: 2`, or any
-`ck-checklist` command says the items are ungrouped, run `ck-checklist import _ck-code/tasks/<plan>` first, relay its WARN lines, and commit the conversion
-(`git add` the paths it prints) as `chore(tasks): convert the checklist of <plan> to format 2`.
-
 `--epic` without a two-digit number is an error. Say so and stop. Never guess a plan.
 
 ## PHASE 2: BUILD OR REFRESH THE CHECKLIST

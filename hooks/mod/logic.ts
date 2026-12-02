@@ -150,32 +150,94 @@ export function generatedViewReason(path: string): string | undefined {
 // build cache. Freeing a kept worktree's build output is ck-reclaim's job, which deletes
 // only directories it proves rebuildable.
 export function gitCleanReason(command: string): string | undefined {
+  return cleanCandidates(command, 0).some(cleansIgnored)
+    ? "ck-code: `git clean -x/-X` deletes gitignored files (.env, local config, build caches). " +
+        "To free the build output of a kept worktree, run `ck-reclaim <worktree-path>`; " +
+        "to remove untracked files only, drop the x flag. The person can still run it as `! git clean …`."
+    : undefined;
+}
+
+// The text of every command a shell line runs besides itself: the body of `sh -c '…'`
+// (also bash, zsh, dash, ksh) and of `$(…)` / backticks, which run inside double quotes
+// too. A heredoc body is data (a commit message) unless a shell runs it: `bash <<EOF`,
+// `eval`, `source`, or `… <<EOF | sh`. Those bodies are scanned, the others dropped.
+const SHELL_WORD = /^(?:\S*\/)?(?:(?:ba|z|da|k)?sh|eval|source|\.)$/;
+function cleanCandidates(command: string, depth: number): string[] {
+  const bodies: string[] = [];
+  const text = command.replace(
+    /<<-?[ \t]*(['"]?)(\w+)\1([^\n]*\n)([\s\S]*?)\n[ \t]*\2[ \t]*(?=\n|$)/g,
+    (_m, _q, _w, rest: string, body: string, offset: number, all: string) => {
+      const owner = all.slice(0, offset).split(/[;&|(\n]/).pop() ?? "";
+      const piped = /\|\s*(?:sudo\s+)?(?:\S*\/)?(?:ba|z|da|k)?sh\b/.test(rest);
+      if (piped || owner.trim().split(/\s+/).some((w) => SHELL_WORD.test(w)))
+        bodies.push(body);
+      return rest;
+    },
+  );
+  const out = [text];
+  if (depth >= 4) return out;
+  for (const b of bodies) out.push(...cleanCandidates(b, depth + 1));
+  for (const m of text.matchAll(
+    /(?:^|[\s;&|(])(?:(?:ba|z|da|k)?sh\s+(?:-[A-Za-z-]+\s+)*?-[A-Za-z]*c[A-Za-z]*|eval)\s+(?:'([^']*)'|"((?:\\.|[^"\\])*)")/g,
+  )) {
+    out.push(...cleanCandidates(m[1] ?? m[2] ?? "", depth + 1));
+  }
+  const noSingle = text.replace(/'[^']*'/g, "''");
+  for (let i = 0; i < noSingle.length; i++) {
+    if (noSingle[i] === "`") {
+      const end = noSingle.indexOf("`", i + 1);
+      if (end < 0) break;
+      out.push(...cleanCandidates(noSingle.slice(i + 1, end), depth + 1));
+      i = end;
+    } else if (noSingle[i] === "$" && noSingle[i + 1] === "(") {
+      let level = 1;
+      let j = i + 2;
+      for (; j < noSingle.length && level > 0; j++) {
+        if (noSingle[j] === "(") level++;
+        else if (noSingle[j] === ")") level--;
+      }
+      out.push(...cleanCandidates(noSingle.slice(i + 2, j - 1), depth + 1));
+      i += 1;
+    }
+  }
+  return out;
+}
+
+function cleansIgnored(command: string): boolean {
   // Quoted text is an argument, never a command: `git commit -m "a; git clean -x"` passes.
   const bare = command.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, "''");
   for (const segment of bare.split(/&&|\|\||[;|\n]/)) {
-    const words = segment.replace(/[()]/g, " ").trim().split(/\s+/);
-    // The command word, after any `sudo`, `command`, `env` and `VAR=value` before it.
+    const words = segment
+      .replace(/[()]/g, " ")
+      .trim()
+      .split(/\s+/)
+      .map((w) => w.replace(/^\\/, ""));
+    // The command word, after any wrapper (`sudo`, `time`, `nohup`, `nice`, `exec`, `xargs`,
+    // `eval`…), shell keyword or brace, their options and numbers, and `VAR=value`.
     const git = words.findIndex(
       (w) =>
-        !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w) && !/^(sudo|command|env)$/.test(w),
+        !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w) &&
+        !/^(sudo|command|env|time|nohup|nice|exec|xargs|eval|builtin|timeout|if|then|else|elif|do|while|until|!|\{|\}|fi|done)$/.test(w) &&
+        !/^-/.test(w) &&
+        !/^\d+$/.test(w),
     );
     if (git < 0 || words[git] !== "git") continue;
-    // Skip git's own options (`-C <dir>`, `-c k=v`) to reach the subcommand.
+    // Skip git's own options (`-C <dir>`, `-c k=v`, `--git-dir X`, `--work-tree Y`) to
+    // reach the subcommand.
     let i = git + 1;
     while (i < words.length && words[i]!.startsWith("-")) {
-      i += words[i] === "-C" || words[i] === "-c" ? 2 : 1;
+      i +=
+        /^(-C|-c|--git-dir|--work-tree|--namespace|--super-prefix|--config-env)$/.test(
+          words[i]!,
+        )
+          ? 2
+          : 1;
     }
     if (words[i] !== "clean") continue;
     const flags = words.slice(i + 1).filter((w) => /^-[A-Za-z]+$/.test(w));
-    if (flags.some((f) => /[xX]/.test(f))) {
-      return (
-        "ck-code: `git clean -x/-X` deletes gitignored files (.env, local config, build caches). " +
-        "To free the build output of a kept worktree, run `ck-reclaim <worktree-path>`; " +
-        "to remove untracked files only, drop the x flag. The person can still run it as `! git clean …`."
-      );
-    }
+    if (flags.some((f) => /[xX]/.test(f))) return true;
   }
-  return undefined;
+  return false;
 }
 
 // ---- stories index -> autocomplete --------------------------------------------------

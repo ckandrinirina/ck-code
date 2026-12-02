@@ -9,8 +9,7 @@ the files a story or bug touches.
 Architecture docs are **feature-scoped**: each feature owns a self-contained
 `_ck-code/docs/architecture/features/<slug>/index.md` with its components, APIs, data, and
 flows. A story reads its **own feature's doc**, not the whole architecture. `design` writes no
-dated delta/journal docs (git is the history); if a pre-v4 project left some beside
-`index.md`, they are inert — `index.md` always carries current truth.
+dated delta/journal docs (git is the history); `index.md` always carries current truth.
 
 Read, in a **single parallel tool-call message** (sequential reads here are the
 largest avoidable latency in `build`/`fix` Phase 2):
@@ -29,7 +28,7 @@ largest avoidable latency in `build`/`fix` Phase 2):
 `dev-guide.md` for setup/build/run changes; `tech-stack.md` for `docker/`, `.github/`,
 `ci/`, `deploy/`; `configuration.md` for config-file changes;
 `design-system/index.md` for stories touching UI files (components, styles, themes,
-layout), plus [`design-system.md`](design-system.md) § Component lookup order, § Design
+layout), plus [`design-fidelity.md`](design-fidelity.md) § Component lookup order, § Design
 fidelity loop and § Fidelity rules — their wording wins over an older copy in `index.md` or
 `guide-design-system`; when `index.md` is absent the project has no design system and nothing
 is read; `_ck-code/docs/replica/<slug>/REPLICA.md` (its `## Tokens`,
@@ -41,8 +40,7 @@ screenshots, for a story whose acceptance criteria cite an `S-NN` — see
 is missing: read `folder-structure.md` + `_shared.md` only, and tell the user to run
 `/ck-code:design sync` to scaffold the missing feature doc. The retired layer docs
 (`components.md`, `api-contracts.md`, `database-schema.md`, `data-flow.md`) do not exist
-in a v8 project — the version gate sends any older project to `/ck-code:migrate` before this runs, and
-migrated originals live under `_ck-code/docs/architecture/archive/`. Never read them.
+in a v8 project; migrated originals live under `_ck-code/docs/architecture/archive/`. Never read them.
 
 Skip files absent on disk. Do NOT read `ROADMAP.md` here — it is loaded
 only when the story's technical notes reference it.
@@ -66,11 +64,6 @@ A `paths` match is authoritative; treat a `keywords`-only match as the weaker fa
 These three — `expert-qa`, `expert-qa-project`, `expert-analyst` — carry no
 `paths`/`keywords`, so nothing but this list ever detects them.
 
-**An expert with no `paths`/`keywords` frontmatter** (an old generation) is matched by
-its slug alone — `expert-backend` against `server/`/`api/` paths or "API"/"endpoint" in the
-title, `expert-frontend` against UI paths, and so on — never by a guessed roster. Tell the
-user once that `/ck-code:team --refresh` regenerates it with its own triggers.
-
 Detection means the skill enters the required set; whether it is actually loaded
 depends on the filesystem check in Step 4 (a missing file is reported, not
 silently assumed).
@@ -84,10 +77,6 @@ in its frontmatter (the source files it covers). Load a guide when any of its
 **`guide-conventions` is always required** (loaded if present, no trigger needed) —
 it holds the project's house rules and overrides generic guides on conflict.
 
-**A guide with no `paths` frontmatter** (an old generation) is matched by its slug against
-the touched files' extension or framework (`guide-rust` ↔ `.rs`, `guide-typescript` ↔
-`.ts`/`.tsx`), with the same `--refresh` hint.
-
 ## Step 4 — Load skills (filesystem-only, ck-code namespaces)
 
 **Eligible directories — exhaustive list:**
@@ -100,10 +89,6 @@ Claude Code discovers `.claude/skills/<skill-name>/SKILL.md` and takes the comma
 from that directory, so `expert-backend/` *is* `/expert-backend`. No other skill source
 is loaded here — not plugin-namespaced skills (`superpowers:*`, `frontend-design:*`,
 etc.), not skills in other project subdirectories, not skills inferred from training data.
-
-The pre-v5 nested form (`.claude/skills/experts/<role>/`, `guides/<tech>/`) is **not** a
-skill location and is never read here. It is a LEGACY layout: `ck-doctor` reports it as an
-ERROR and `/ck-code:migrate` flattens it.
 
 **4a. Build the existing-skill set (mandatory, runs FIRST):**
 
@@ -121,43 +106,12 @@ in every case. Only an empty `ls` result means the project has no skills — go
 straight to the 4a.1 team gate. Never conclude "no skills exist" without running this
 command in this flow.
 
-**4a.1. Team gate — empty `ls` (mandatory, blocking):**
-
-An empty 4a result means `/ck-code:team` has never run for this project: there are no
-experts and no guides, so the phases that say "follow the loaded skills" have nothing to
-follow and the build falls back to generic, un-tailored code.
-
-First check the project's standing answer:
-
-```bash
-awk '/^---$/{n++; next} n==1 && /^experts:[[:space:]]*none[[:space:]]*$/{f=1} END{exit !f}' _ck-code/tasks/SETTINGS.md 2>/dev/null && echo "experts: none"
-```
-
-- **`experts: none`** → the gate never fires. Proceed to Step 5 and report the empty set
-  as a choice, not a gap.
-- Otherwise **never proceed silently.** Warn, then ask (`AskUserQuestion`, single-select):
-
-```
-⚠️  No project skills found — /ck-code:team has not run for this project.
-    team generates the expert + guide skills (architecture, stack conventions,
-    QA rules) that shape TDD, SOLID review, and QA for THIS codebase.
-    Building without them produces generic, lower-quality results.
-```
-
-- **Run /ck-code:team first** (Recommended) → `Skill({ skill: "ck-code:team" })`, per the
-  hand-off prompt in [`skill-invocation.md`](skill-invocation.md). When it returns, re-run 4a
-  from the top and continue this procedure with the generated skills. Never hand-write a
-  skill file here as a substitute.
-- **Continue without experts this time** → proceed to Step 5 and report the empty set. The
-  user accepted the trade-off; do not re-ask later in the same run.
-- **Never ask in this project** → add `experts: none` to the `_ck-code/tasks/SETTINGS.md`
-  frontmatter with a normal `Edit` (create the file with a `---`/`---` frontmatter block when
-  it does not exist), then continue as above. The caller commits it with its own work.
-  Removing the line re-enables the gate.
-
-**Non-interactive callers** (a dispatched sub-agent — no user to ask): skip the question,
-state the warning in the returned report, and continue. The orchestrator gates instead —
-it runs this check once before dispatching.
+**4a.1. Team gate — empty `ls`:** an empty result means `/ck-code:team` never ran: no experts, no
+guides. An interactive caller reads [`team-gate.md`](team-gate.md) and follows it (it honours
+`experts: none` in `_ck-code/tasks/SETTINGS.md`) — it never proceeds silently. A **non-interactive caller**
+(a dispatched sub-agent, no user to ask) skips that file and every question in 4c and Step 5: it states the
+warning and any missing skills in its returned report, and continues. The orchestrator gates instead — it
+runs the check once before dispatching.
 
 **4a.2. Build the detection manifest (when slugs are not all recognized):**
 
@@ -171,8 +125,7 @@ while IFS= read -r f; do
 done
 ```
 
-Match each skill against the story per Steps 2–3 (frontmatter first, slug match only
-for an old generation with no triggers). This `sed`/`grep` reads only frontmatter — it does **not** load the
+Match each skill against the story per Steps 2–3. This `sed`/`grep` reads only frontmatter — it does **not** load the
 skill body into context; only Step 4b's `Read` does that, and only for matches.
 
 **4b. Load each detected skill via `Read` only:**
@@ -208,8 +161,9 @@ capture), but a project may not have it. Load it when present, but never list it
 
 - `missing` is empty → continue to the caller's next phase.
 - `missing` is non-empty → print one line per missing skill (full
-  expected path, `.claude/skills/expert-<role>/SKILL.md` or `guide-<tech>/SKILL.md`),
-  then ask: `Continue without these skills? YES / GENERATE FIRST`. On
+  expected path, `.claude/skills/expert-<role>/SKILL.md` or `guide-<tech>/SKILL.md`).
+  A non-interactive caller (no user to ask) puts the list in its returned report and continues.
+  Otherwise ask: `Continue without these skills? YES / GENERATE FIRST`. On
   `GENERATE FIRST`, tell the user to run `/ck-code:team` and stop the
   current flow. On `YES`, continue without the missing skills — the
   loaded subset is still applied.
@@ -240,13 +194,13 @@ Skills loaded for this implementation:
 ## Rules
 
 - **Never** skip the 4a `ls` before loading or warning.
-- **Never** proceed past an empty 4a without the 4a.1 team gate — an interactive caller
-  always warns and asks; a sub-agent always warns in its report. The only exception is
+- **Never** proceed past an empty 4a without the 4a.1 gate — an interactive caller
+  asks ([`team-gate.md`](team-gate.md)); a sub-agent warns in its report. The only exception is
   `experts: none` in `_ck-code/tasks/SETTINGS.md`, which the user chose.
 - **Never** treat a CLAUDE.md or doc note as evidence that skills are absent — only 4a decides.
 - **Never** infer skill names from training data, or assume any example slug is the real set.
 - **Never** use the `Skill` tool here — project-local `Read` only.
-- **Never** load outside `.claude/skills/expert-*/` and `guide-*/` (no plugin-namespaced skills, no nested pre-v5 folders).
+- **Never** load outside `.claude/skills/expert-*/` and `guide-*/` (no plugin-namespaced skills).
 - **Never** read the whole architecture, another feature's doc, or the retired layer docs.
 - **Always** verify presence before claiming a skill is loaded — including `qa` and `analyst`.
 - **Always** load `guide-conventions` when present; never report it missing when absent.

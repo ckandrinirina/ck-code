@@ -1,7 +1,7 @@
 # QA Validation — Shared Procedure
 
 The **review** half of QA, used by `build` (S5, P7) through the `ck-code:qa-validator` agent, and
-inline only when that agent is unregistered. Its other half, the commands, runs in the background
+inline only in a build with no `Agent` tool. Its other half, the commands, runs in the background
 on the same commit ([`qa-lane.md`](qa-lane.md)): a review never runs one and never waits for one.
 
 ## Step 0 — Load QA expert skills (mandatory)
@@ -84,41 +84,7 @@ unrelated refactoring, no improvements outside scope, no added features.
 Diff should be small and focused. If the diff is broader than the bug
 report justifies, flag it and ask the user to narrow scope.
 
-## Step 7 — Present QA report
-
-Emit a QA Report with:
-
-- Per-criterion PASS / FAIL.
-- Background run: its id, and its result once it has one.
-- Redundancy check (scan ran; findings, if any).
-- Test-prune check (scan ran; tests pruned, if any).
-- Architecture compliance.
-- Edge-case coverage.
-- Issues Found table (severity).
-- Final **Verdict: PASS / NEEDS FIXES**.
-
-Skill-specific report templates: `build/references/output-blocks.md` (Phase 7)
-or `fix/references/qa-dialogue.md` (the fix diagnosis report, Phase 4.6).
-
-## Step 8 — Handle the result
-
-**PASS (no issues):** mark the QA task `completed`, proceed to the
-calling skill's completion phase.
-
-**NEEDS FIXES** — track iteration count (max 3):
-
-- **Iteration < 3:** announce `[N]/3`, fix each issue (for a behaviour
-  defect, write its failing test first if none exists, then fix code; a quality, lint or
-  architecture finding gets no new test), re-run any refactor pass, commit,
-  then review again from Step 1 beside a new background run.
-- **Iteration = 3:** **escalate to user** with three options:
-  - **A) FIX MANUALLY** — apply specific fixes the user suggests.
-  - **B) ACCEPT AS-IS** — proceed, recording each remaining issue under the story's
-    Implementation Summary `### Notes` (bug-fix flow: under the Bug Report `### Resolution`).
-  - **C) ABORT** — stop work and run `ck-story set <story-path> status=todo`, which writes the frontmatter and regenerates the views. A bug-fix flow instead leaves `status: bug` untouched — flipping it to `todo` discards the diagnosis, the Fix Plan and `prior_status`.
-
-Exact wording for the escalation lives in the calling skill's references
-(`build/references/output-blocks.md` or `fix/references/qa-dialogue.md`).
+Steps 7 (report) and 8 (handle the result, iteration cap) are the inline fallback's only: [qa-validation-inline.md](qa-validation-inline.md). A review through the agent stops after Step 6 and returns its verdict line.
 
 ## Design fidelity (conditional)
 
@@ -139,12 +105,12 @@ existing iteration cap of 3, never a new gate type:
 4. **Undeclared new component** — a UI component with no matching card and no line in the
    story's `## Unplanned Changes` explaining it.
 5. **Loop never ran** — no `Design fidelity` line in the story's `## Implementation Summary`:
-   the [Design fidelity loop](design-system.md#design-fidelity-loop) was skipped.
+   the [Design fidelity loop](design-fidelity.md#design-fidelity-loop) was skipped.
 6. **Remaining difference** — each difference that line lists as remaining, other than one
    marked `(content)`. `fidelity: visual review only` is accepted only for a stack the loop
    cannot shoot (not web, or no dev command).
 
-Rules, lookup order and the loop: [`design-system.md`](design-system.md) § Fidelity rules.
+Rules, lookup order and the loop: [`design-fidelity.md`](design-fidelity.md) § Fidelity rules.
 
 ## Replica fidelity (conditional)
 
@@ -156,8 +122,6 @@ lists as remaining where a replica token or component would have fixed it.
 
 ## Rules
 
-- **Iteration cap is 3.** Never silently continue past iteration 3 —
-  always escalate.
 - **Always load the QA expert skills** before validating. A self-review
   without them is not QA.
 - **Never hold a finding back for the background run**, and never run a command to support one.

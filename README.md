@@ -101,7 +101,7 @@ custom refs, `plan` still numbers from every fetched branch and prints a warning
 never blocks. `/ck-code:doctor` reports any number already clashing with another branch
 (`ids in flight`).
 
-**And if a clash still happens, it fixes itself.** A plan made offline, or before 7.9.0, can
+**And if a clash still happens, it fixes itself.** A plan made offline can
 still collide. `plan`, `build` and `doctor --fix` first run `ck-epic resolve`, which settles each clash
 the same way on every machine: the plan holding the remote reservation keeps the number,
 else the one already on the trunk, else the one with work started, else the older plan.
@@ -144,7 +144,7 @@ issues stay valid.
 - **Tests leave no disk behind** — `ck-qa` prunes its own logs and records after 7 days (`CK_QA_KEEP_DAYS`), and after each run removes the Docker containers its test commands created in this checkout once they have stopped, with the volumes only they used (`CK_QA_DOCKER=0` turns that off). A container still running is only listed. Removing or parking a worktree goes through `ck-reclaim`, which also removes that worktree's containers and its own compose volumes, so a worktree's test database never outlives it in the Docker VM. `/ck-code:doctor` warns on containers whose worktree is gone. For a machine-wide cleanup, use ck-tools' `/ck-tools:disk-clean`
 - **Parallel runs clean up after themselves** — a merged worktree is removed even while Claude Code's session-long `claude agent` lock is on it (`ck-worktree unlock` lifts that lock only when its session is gone or is this one). Agent worktrees earlier runs left behind, merged and clean, are offered for retirement in one question (retired by default under `--auto`), and the wait loops an agent wrote by hand are stopped at the end of a run (`ck-qa reap`). Fresh worktrees fill their submodules from the main checkout instead of cloning them again
 - **Bugs in ck-code get reported** — a crash in ck-code's own scripts is spotted by a hook and turned into a GitHub issue draft; `/ck-code:report` does the same for anything you notice. Private paths, names and tokens are scrubbed, duplicates are found first, and nothing is filed without your yes
-- **RTK-aware command forms (optional)** — [RTK](https://github.com/ckandrinirina/rtk) is a third-party `PreToolUse` hook that filters command output before it reaches context, returning a full test suite as its failures alone. ck-code writes the command forms its hook recognizes (`npm run test`, never the unfilterable `npm test` alias) so the savings need no setup, never hardcodes an `rtk` prefix, and never requires the tool. `/ck-code:doctor` reports whether it is installed and wired. Slow commands (suite, lint, typecheck, e2e) run once per code state into a `$TMPDIR` log that is read instead of re-run. RTK still filters that form, while QA runs through `ck-qa` are capped by its 40-line failure tail instead. See `references/rtk.md`
+- **RTK-aware command forms (optional)** — [RTK](https://github.com/ckandrinirina/rtk) is a third-party `PreToolUse` hook that filters command output before it reaches context, returning a full test suite as its failures alone. ck-code writes the command forms its hook recognizes (`npm run test`, never the unfilterable `npm test` alias) so the savings need no setup, never hardcodes an `rtk` prefix, and never requires the tool. `/ck-code:doctor` reports whether it is installed and wired. Suites, lint, typecheck and e2e run through `ck-qa`, once per code state, capped by its 40-line failure tail. See `references/rtk.md`
 
 ## Install
 
@@ -226,8 +226,7 @@ committed.
 > ran and every `/ck-code:*` command appeared twice, one of them frozen at whatever version
 > was vendored. If your project still has that folder, delete it along with the
 > `ck-code@skills-dir` key in `.claude/settings.json`, then
-> `/plugin install ck-code@ck-marketplace`. `doctor` and the session-start hook both
-> flag it until you do.
+> `/plugin install ck-code@ck-marketplace`.
 
 ## Upgrading to v8
 
@@ -262,9 +261,8 @@ It refuses a dirty tree, keeps each file's own formatting, and a second run does
 Every change-producing skill blocks an older project until it is migrated, and the session
 start says so.
 
-**Older layouts (v3, v4, v5) upgrade with the same command.** `migrate` first brings them
-to v6 (frontmatter state, flat team-skill folders, unique epic numbers), then to v8, and
-folds both into one commit.
+**A v6-or-older project is refused.** Install ck-code 7.36.x, run `/ck-code:migrate` there, then
+update to ck-code 8.
 
 **A teammate on an older ck-code** opening your migrated project is told to update the plugin,
 never to migrate: the stamp's `requires:` line is what an older session sees first. A layout
@@ -410,8 +408,7 @@ than one `_ck-code/tasks/` directory in the same repository (a multi-repo projec
   cards and closes delivered issues, with or without a Projects board.
 - **`gh` is unauthenticated.** GitHub calls are skipped with a warning; the local,
   commit-only half of `build`, `ship` and `doctor --fix` still completes.
-- **Two plans got the same epic number (e.g. two `37`s).** One was planned before
-  ck-code 7.9.0, or offline. The next `plan`, `build` or `doctor --fix` renumbers the losing
+- **Two plans got the same epic number (e.g. two `37`s).** One was planned offline. The next `plan`, `build` or `doctor --fix` renumbers the losing
   side automatically (`ck-epic resolve`) while its epic is unstarted. If work on it has
   already started, `/ck-code:doctor` keeps it as an `ids in flight` warning; once both plans
   are on one branch, `/ck-code:migrate` renumbers it.
@@ -636,7 +633,7 @@ exists. On a repo with no code yet, `init` only sets up the dependencies and han
 | `/ck-code:release` | Publish a new version the way the project does it: follows `docs/RELEASE.md` (drafted from the project's facts on the first run), bumps every version file and the changelog in a release PR, asks you to merge it (it never merges a PR itself), tags the merge commit, starts the build where it really runs (on the tag, or a dispatch in a public build repo) and watches it in the background. Lessons from other projects on this machine (`~/.claude/ck-lessons.md`) are applied when they match | `X.Y.Z` or `patch`/`minor`/`major` (optional) | release PR + tag + verified release |
 | `/ck-code:track` | Progress dashboard + `next` ready-story finder (reads the generated indexes) | — | status, next story, completion % |
 | `/ck-code:guide` | Router: no arg → next step from state; free text → best-fit skill; `--command <name>` → syntax (read-only, recommends only) | plain-language task / `--command` | recommended command + prerequisite + next step |
-| `/ck-code:migrate` | Upgrade a v6, older (v3–v5) **or ck-code-lite** project to the v8 layout: previews the tested `ck-migrate` conversion, asks once, lands one revertable commit | — | converted project (one commit) |
+| `/ck-code:migrate` | Upgrade a v7 **or ck-code-lite** project to the v8 layout: previews the tested `ck-migrate` conversion, asks once, lands one revertable commit | — | converted project (one commit) |
 | `/ck-code:explain` | Explain what was just implemented + manual verification steps; a free-text feature request explains that feature and gives a full manual test guide; `--epic NN` explains that epic's goal and the goal of every story in it | `[file-or-concept]` / `<feature description>` / `--epic NN` | walkthrough + verification steps, feature + test guide, or epic + story goals |
 | `/ck-code:report` | Report a bug in ck-code itself — a skill, script, hook or the band doing the wrong thing. Drafts a GitHub issue on this repo with home paths, project names, emails and tokens scrubbed, finds an existing report first, and files only after your one yes (`gh` not signed in → a saved draft and a prefilled link). A crash in ck-code's own scripts is spotted by a `PostToolUse` hook and handed to it automatically (`--auto <signature>`) | what you saw (optional) | a GitHub issue, or a comment on the existing one |
 | `/ck-code:doctor` | Health report — layout stamp (older, newer, or an unmet `requires:`), story frontmatter that will not parse, committed or stale views, unresolvable `blocked_by` ids, feature-doc slug drift, stale or invalid team skills, orphan epic branches, board mapping, the ck-code-required guard. `--fix` reconciles delivery, the board and GitHub Issues in one pass (with or without a board), confirms any unproven direct merge, and commits the story files | `[_ck-code/tasks/<slug>] [--quiet] [--fix]` | findings + fixes; with `--fix`, one bookkeeping commit |
@@ -770,7 +767,7 @@ ck-code/
 │   ├── ck-worktree.sh             # lift Claude Code's agent lock, sweep merged agent worktrees, fill submodules
 │   ├── ck-report.sh               # bug reporter: crash hook, scrub, dedupe, file (identical in all three plugins)
 │   ├── ck-team.sh                 # the team-skill refresh contract (SOURCES digest)
-│   ├── ck-migrate.sh              # deterministic v6 → v8 conversion
+│   ├── ck-migrate.sh              # deterministic v7 → v8 conversion
 │   ├── ck-bootstrap.sh            # the committed ck-code-required guard
 │   ├── session-start.sh           # SessionStart hook (reload skills, views, layout check, status)
 │   ├── format.sh                  # PostToolUse auto-format (config-gated)
@@ -789,7 +786,7 @@ ck-code/
 │   ├── ship/                      # commit + PR + Issue updates (+ --promote)
 │   ├── track/                     # progress dashboard
 │   ├── guide/                     # state/intent/command router
-│   ├── migrate/                   # v6, older and ck-code-lite projects → v8
+│   ├── migrate/                   # v7 and ck-code-lite projects → v8
 │   ├── doctor/                    # project health report (+ --fix reconciliation)
 │   ├── report/                    # report a ck-code bug as a scrubbed GitHub issue
 │   ├── config/                    # _ck-code/tasks/SETTINGS.md, board, integration level
@@ -824,13 +821,10 @@ file that has drifted from it.
 > replaces `feature`), branch, PR and issue. `_ck-code/tasks/VERSION.md` is stable
 > (`layout: v8`, `requires: ck-code >= 7.36.0`). `/ck-code:sync` became
 > `/ck-code:doctor --fix`, `ship --to-issues` became `plan --publish`, and
-> `ship --integration` became `config integration`. `/ck-code:migrate` converts a v6
+> `ship --integration` became `config integration`. `/ck-code:migrate` converts a v7
 > project in one commit (see [Upgrading to v8](#upgrading-to-v8)).
 >
-> Earlier breaking releases, all still converted by the same `/ck-code:migrate`: **v6**
-> made epic numbers unique across plans; **v5** moved team skills to top-level
-> `.claude/skills/expert-*/` and `guide-*/` folders; **v4** moved story state into
-> frontmatter. The details are in `CHANGELOG.md`.
+> Earlier breaking releases (v6 and older) are converted only by ck-code 7.36.x. The details are in `CHANGELOG.md`.
 
 - **Claude Code** — required (CLI, IDE extension, or desktop app). **ck-code 7.35.0 is built
   and tested against Claude Code 2.1.330** (checked 2026-11-25; its mod tests also pass on 2.1.323). Its newest version-gated

@@ -1015,7 +1015,7 @@ assert_contains "sandbox start: runs in the foreground" "$(SBQ start S-02 test='
 assert_contains "sandbox start: its result is there at once" "$(SBQ wait S-02 --end)" "ck-qa: PASS"
 assert_eq "sandbox start: in the checkout, no lane worktree" "1" "$(git -C "$LN/repo" worktree list | wc -l | tr -d ' ')"
 # an uncommitted plan or doc is not code, as for the gate
-mkdir -p "$LN/repo/docs" && echo arch >"$LN/repo/docs/notes.txt" && echo notes >"$LN/repo/NOTES.md"
+mkdir -p "$LN/repo/_ck-code/docs" && echo arch >"$LN/repo/_ck-code/docs/notes.txt" && echo notes >"$LN/repo/NOTES.md"
 SBQ start S-03 test='true' >/dev/null
 assert_contains "sandbox start: untracked docs and .md files are not a moved checkout" "$(SBQ wait S-03 --end)" "ck-qa: PASS"
 mkdir -p "$LN/repo/src" && echo code >"$LN/repo/src/new.ts"
@@ -1296,57 +1296,40 @@ else
 fi
 
 echo
-echo "=== ck-migrate v8: a v6 project at the root moves into _ck-code/ and converts in one commit ==="
+echo "=== ck-migrate v8: a v7 project at the root moves into _ck-code/ in one commit; v6 is refused ==="
 V6="$(mktemp -d)"
 (
   cd "$V6" || exit 1
-  mkdir -p tasks/2026-03-03_feature-billing/epics/01_invoices/stories tasks/2026-03-03_feature-billing/epics/02_refunds/stories
-  printf 'ck-code: 6.17.1\nlayout: v6\n' > tasks/VERSION.md
-  printf '# Feature Overview: Billing\n\n## Vision\n\nBill people.\n' > tasks/2026-03-03_feature-billing/FEATURE_OVERVIEW.md
+  mkdir -p tasks/2026-03-03_billing/epics/01_invoices/stories tasks/2026-03-03_billing/epics/02_refunds/stories
+  printf 'layout: v7\nrequires: ck-code >= 7.0.0\n' > tasks/VERSION.md
+  printf -- '---\nslug: billing\ntitle: Billing\nintegration: plan\nbranch: plan/billing\nissue:\npr: 42\ndelivery: pr\n---\n\n# Billing\n' > tasks/2026-03-03_billing/OVERVIEW.md
   for e in 01_invoices 02_refunds; do
     n=${e%%_*}
-    printf -- '---\nepic: %s\nslug: %s\ntitle: T\ndescription: D\nissue:\npr: 42\ndelivery: pr\nintegration: feature\n---\n\n# Epic\n\n## Dependencies\n\n- **Depends on:** None\n\n## Acceptance Criteria\n\n- [ ] ok\n' "$n" "${e#*_}" > "tasks/2026-03-03_feature-billing/epics/$e/EPIC.md"
-    printf -- '---\nid: %s-01\ntitle: S\nepic: %s\nstatus: todo\nsize: S\nblocked_by: []\nfiles: []\nissue:\npr:\ndelivery:\nprior_status:\n---\n\n# S\n' "$n" "$n" > "tasks/2026-03-03_feature-billing/epics/$e/stories/01_s.md"
+    printf -- '---\nepic: %s\nslug: %s\ntitle: T\ndescription: D\nissue:\npr:\ndelivery:\n---\n\n# Epic\n\n## Acceptance Criteria\n\n- [ ] ok\n' "$n" "${e#*_}" > "tasks/2026-03-03_billing/epics/$e/EPIC.md"
+    printf -- '---\nid: %s-01\ntitle: S\nepic: %s\nstatus: todo\nsize: S\nblocked_by: []\nfiles: []\nissue:\npr:\ndelivery:\nprior_status:\n---\n\n# S\n' "$n" "$n" > "tasks/2026-03-03_billing/epics/$e/stories/01_s.md"
   done
-  printf 'See docs/architecture/overview.md and tasks/EPICS_INDEX.md; code in src/tasks/run.ts.\n' >> tasks/2026-03-03_feature-billing/epics/01_invoices/stories/01_s.md
-  printf '# Stories Index\n' > tasks/2026-03-03_feature-billing/STORIES_INDEX.md
-  printf '# Feature Index\n' > tasks/FEATURE_INDEX.md
+  printf 'See docs/architecture/overview.md and tasks/EPICS_INDEX.md and tasks/2026-03-03_billing/OVERVIEW.md; code in src/tasks/run.ts; run tasks/build.sh and tasks/foo/bar.\n' >> tasks/2026-03-03_billing/epics/01_invoices/stories/01_s.md
   mkdir -p docs/specs/2026-03-01_billing docs/architecture/design-system
-  printf '# Spec\n' > docs/specs/2026-03-01_billing/pre-spec.md
-  printf '{\n  "slug": "billing",\n  "status": "draft",\n  "stage": "spec",\n  "tags": []\n}\n' > docs/specs/2026-03-01_billing/.metadata.json
-  printf -- '---\nproject_id: p1\nproject_name: DS\nproject_updated_at: 2026-03-01T00:00:00Z\nsynced_at: 2026-03-01\ntokens_path: pending\n---\n\n# Design System\n' > docs/architecture/design-system/index.md
-  printf '{\n  "projectId": "p1",\n  "cards": []\n}\n' > docs/architecture/design-system/manifest.json
+  printf '# Spec\n' > docs/specs/2026-03-01_billing/spec.md
+  printf '# Design System\n' > docs/architecture/design-system/index.md
   git init -q . && git symbolic-ref HEAD refs/heads/main
   git config user.email smoke@ck-code.test && git config user.name smoke
-  git add -A && git commit -qm "v6 project"
-  git branch -q feat/2026-03-03_feature-billing
+  git add -A && git commit -qm "v7 project"
 )
+V6D="$(mktemp -d)"; cp -R "$V6/." "$V6D/"
 MIG_OUT=$(cd "$V6" && ck-migrate v8 --commit 2>&1); MIG_RC=$?
 assert_exit "ck-migrate: exits 0" 0 "$MIG_RC"
-OV="$V6/_ck-code/tasks/2026-03-03_feature-billing/OVERVIEW.md"
-assert_true "ck-migrate: FEATURE_OVERVIEW.md became OVERVIEW.md" "$([ -f "$OV" ] && [ ! -f "$V6/_ck-code/tasks/2026-03-03_feature-billing/FEATURE_OVERVIEW.md" ]; echo $?)"
-assert_eq "ck-migrate: feature level became plan" "plan" "$(ck_fm "$OV" integration)"
-assert_eq "ck-migrate: the existing feat/ branch is kept" "feat/2026-03-03_feature-billing" "$(ck_fm "$OV" branch)"
-assert_eq "ck-migrate: the plan PR moved to the record" "42" "$(ck_fm "$OV" pr)"
-assert_eq "ck-migrate: the title lost the template prefix" "Billing" "$(ck_fm "$OV" title)"
-assert_eq "ck-migrate: slug drops the date and feature- prefix" "billing" "$(ck_fm "$OV" slug)"
-EP1="$V6/_ck-code/tasks/2026-03-03_feature-billing/epics/01_invoices/EPIC.md"
-assert_eq "ck-migrate: EPIC.md loses integration:" "" "$(grep '^integration:' "$EP1")"
-assert_eq "ck-migrate: EPIC.md loses the copied plan PR" "" "$(ck_fm "$EP1" pr)"
-assert_contains "ck-migrate: EPIC.md keeps its Dependencies prose" "$(cat "$EP1")" "## Dependencies"
-assert_eq "ck-migrate: views untracked" "" "$(git -C "$V6" ls-files '_ck-code/tasks/*INDEX.md')"
+OV="$V6/_ck-code/tasks/2026-03-03_billing/OVERVIEW.md"
+assert_eq "ck-migrate: the plan record is untouched" "42" "$(ck_fm "$OV" pr)"
 assert_true "ck-migrate: EPICS_INDEX.md regenerated" "$([ -f "$V6/_ck-code/tasks/EPICS_INDEX.md" ]; echo $?)"
-assert_true "ck-migrate: pre-spec.md became spec.md" "$([ -f "$V6/_ck-code/docs/specs/2026-03-01_billing/spec.md" ]; echo $?)"
-assert_not_contains "ck-migrate: spec metadata drops stage" "$(cat "$V6/_ck-code/docs/specs/2026-03-01_billing/.metadata.json")" '"stage"'
-assert_true "ck-migrate: spec metadata is still valid JSON" "$(python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$V6/_ck-code/docs/specs/2026-03-01_billing/.metadata.json"; echo $?)"
-assert_contains "ck-migrate: tokensPath moved into manifest.json" "$(cat "$V6/_ck-code/docs/architecture/design-system/manifest.json")" '"tokensPath": "pending"'
-assert_eq "ck-migrate: index.md frontmatter removed" "# Design System" "$(head -1 "$V6/_ck-code/docs/architecture/design-system/index.md")"
+assert_true "ck-migrate: the spec moved" "$([ -f "$V6/_ck-code/docs/specs/2026-03-01_billing/spec.md" ]; echo $?)"
 assert_eq "ck-migrate: stamp is v8" "v8" "$(cd "$V6" && ck_stamp layout)"
 assert_true "ck-migrate: nothing left at the root" "$([ ! -e "$V6/tasks" ] && [ ! -e "$V6/docs" ]; echo $?)"
 assert_contains "ck-migrate: history follows the move" "$(git -C "$V6" show -M --summary --format= HEAD)" "rename {tasks => _ck-code/tasks}"
-S1="$V6/_ck-code/tasks/2026-03-03_feature-billing/epics/01_invoices/stories/01_s.md"
-assert_contains "ck-migrate: paths inside moved files follow" "$(cat "$S1")" "_ck-code/docs/architecture/overview.md and _ck-code/tasks/EPICS_INDEX.md"
+S1="$V6/_ck-code/tasks/2026-03-03_billing/epics/01_invoices/stories/01_s.md"
+assert_contains "ck-migrate: paths inside moved files follow" "$(cat "$S1")" "_ck-code/docs/architecture/overview.md and _ck-code/tasks/EPICS_INDEX.md and _ck-code/tasks/2026-03-03_billing/OVERVIEW.md"
 assert_contains "ck-migrate: a code path is never rewritten" "$(cat "$S1")" "code in src/tasks/run.ts"
+assert_contains "ck-migrate: a tasks/ path ck-code never wrote is never rewritten" "$(cat "$S1")" "run tasks/build.sh and tasks/foo/bar"
 assert_eq "ck-migrate: tree clean after the commit" "" "$(git -C "$V6" status --porcelain)"
 assert_contains "ck-migrate: a second run is a no-op" "$(cd "$V6" && ck-migrate v8 2>&1)" "already v8"
 printf 'layout: v9\n' > "$V6/_ck-code/tasks/VERSION.md"
@@ -1354,6 +1337,21 @@ NEWER_MIG=$(cd "$V6" && ck-migrate v8 2>&1); NEWER_MIG_RC=$?
 assert_exit "ck-migrate: refuses a newer layout" 1 "$NEWER_MIG_RC"
 assert_contains "ck-migrate: says to update the plugin" "$NEWER_MIG" "update the plugin"
 rm -rf "$V6"
+# v6 and older: refused with the install-7.36 message, nothing moved
+printf 'ck-code: 6.17.1\nlayout: v6\n' > "$V6D/tasks/VERSION.md"; git -C "$V6D" commit -qam "stamp v6"
+V6_OUT=$(cd "$V6D" && ck-migrate v8 2>&1); V6_RC=$?
+assert_exit "ck-migrate: a v6 project is refused" 1 "$V6_RC"
+assert_contains "ck-migrate: the v6 refusal names the 7.36 route" "$V6_OUT" "Install ck-code 7.36.x, run /ck-code:migrate there, then update to ck-code 8"
+assert_true "ck-migrate: a refused v6 project is left where it is" "$([ -d "$V6D/tasks" ] && [ ! -e "$V6D/_ck-code" ]; echo $?)"
+rm -rf "$V6D"
+# an ordinary tasks/ folder is not a ck-code layout
+ORD="$(mktemp -d)"; mkdir -p "$ORD/tasks"; printf 'todo\n' > "$ORD/tasks/todo.md"
+( cd "$ORD" && git init -q . && git config user.email s@t && git config user.name s && git add -A && git commit -qm x )
+ORD_OUT=$(cd "$ORD" && ck-migrate v8 2>&1); ORD_RC=$?
+assert_exit "ck-migrate: an ordinary tasks/ folder is refused" 1 "$ORD_RC"
+assert_contains "ck-migrate: and said not to be a ck-code project" "$ORD_OUT" "no ck-code project here"
+assert_true "ck-migrate: an ordinary tasks/ folder is not moved" "$([ -f "$ORD/tasks/todo.md" ]; echo $?)"
+rm -rf "$ORD"
 
 echo
 echo "=== ck-migrate v8 / lite: a v7 root project moves; lite sources gather ==="
@@ -1539,15 +1537,6 @@ CL="$(mktemp -d)"
   echo "rnext=$(ck-checklist next "$P" -n 5 | sed 1d | cut -f1,2 | tr '\t\n' ': ')"
   echo "rwas=$(grep -h '^was:' "$P"/checklist/*/C-04_*.md)"
   ck-checklist set "$P" 2 status=pass >/dev/null 2>&1; echo "setstatus=$?"
-  mv "$P"/checklist/*/C-*.md "$P/checklist/"
-  ck-checklist list "$P" >/dev/null 2>&1; echo "flatguard=$?"
-  ck-checklist import "$P" >/dev/null 2>&1
-  echo "regrouped=$(cd "$P/checklist" && find . -name 'C-*.md' | sort | tr '\n' ' ')"
-  printf -- '---\nplan: v1\nupdated: 2026-09-01\n---\n\n## Before you test\n\n1. run\n\n## Epic 41 — S\n\n### C-01 · fail · 41-02 — Old\n- **Source:** 41-02 human check\n- **Steps:** outline\n- **Result:** fail 2026-09-01 — no counter → fix 41-02\n' > _ck-code/tasks/v1.md
-  mkdir -p _ck-code/tasks/2026-01-01_v1/epics && mv _ck-code/tasks/v1.md _ck-code/tasks/2026-01-01_v1/CHECKLIST.md
-  ck-checklist next _ck-code/tasks/2026-01-01_v1 >/dev/null 2>&1; echo "v1guard=$?"
-  ck-checklist import _ck-code/tasks/2026-01-01_v1 >/dev/null 2>&1
-  echo "v1=$(grep -hE '^(format|fix|result):' _ck-code/tasks/2026-01-01_v1/CHECKLIST.md _ck-code/tasks/2026-01-01_v1/checklist/*/C-01_*.md | tr '\n' '|')"
 ) > "$CL/out" 2>&1
 CLO="$(cat "$CL/out")"; rm -rf "$CL"
 assert_contains "ck-checklist count: 0 when the plan has no checklist (it is optional)" "$CLO" "count0=0"
@@ -1556,8 +1545,6 @@ assert_contains "ck-checklist next: C-NN order, two at a time" "$CLO" "next1=C-0
 assert_contains "ck-checklist new: items grouped in epic folders, journeys apart" "$CLO" "files=./41_stake/C-01_counter.md ./42_ui/C-02_button.md ./journeys/C-03_journey.md "
 assert_contains "ck-checklist list: a heading per epic, journeys last" "$CLO" "heads=## Epic 41 — stake|## Epic 42 — ui|## Journeys|"
 assert_contains "ck-checklist next: epic by epic, journeys last" "$CLO" "order=C-01 C-02 C-03 "
-assert_contains "ck-checklist: flat 7.4.0 items are refused until imported" "$CLO" "flatguard=1"
-assert_contains "ck-checklist import: flat items move into their epic folders" "$CLO" "regrouped=./41_stake/C-01_counter.md ./41_stake/C-04_recorded.md ./42_ui/C-02_button.md ./journeys/C-03_journey.md "
 assert_contains "ck-checklist record: fail needs the tester's words" "$CLO" "nowords=1"
 assert_contains "ck-checklist record pass: ticks the story's human-check line" "$CLO" "tick=1"
 assert_contains "ck-checklist record: quotes survive as an escaped YAML scalar" "$CLO" 'result: "fail 2026-09-30 — saw \"x\""'
@@ -1570,8 +1557,6 @@ assert_contains "ck-checklist start --recheck: recorded and passed items back to
 assert_contains "ck-checklist start --recheck: every reset item walks again from step 1" "$CLO" "rnext=C-01:todo C-04:todo C-03:todo "
 assert_contains "ck-checklist start --recheck: the inherited pass is kept as was" "$CLO" 'rwas=was: "pass (recorded in story)"'
 assert_contains "ck-checklist set: refuses status (answers go through record)" "$CLO" "setstatus=1"
-assert_contains "ck-checklist: a format-1 checklist is refused until imported" "$CLO" "v1guard=1"
-assert_contains "ck-checklist import: format 2, result and fix split out" "$CLO" 'format: 2|result: "fail 2026-09-01 — no counter"|fix: 41-02|'
 
 echo
 echo "=== ck-epic: numbers unique across branches and clones ==="
@@ -2041,6 +2026,166 @@ if command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(
 else
   log_skip "node >= 22 not on PATH — skipping ck-replicate checks"
 fi
+
+echo
+echo "=== 8.0.0 stability fixes ==="
+cd "$FIXTURE" || exit 1
+mkgit() { git init -q . && git symbolic-ref HEAD refs/heads/main && git config user.email smoke@ck-code.test && git config user.name smoke; }
+mkstory() { # path id epic title status
+  mkdir -p "$(dirname "$1")"
+  printf -- '---\nid: %s\ntitle: %s\nepic: %s\nstatus: %s\nsize: S\nblocked_by: []\nfiles: []\nissue:\npr:\ndelivery:\nprior_status:\n---\n\n# S\n' "$2" "$4" "$3" "${5:-todo}" > "$1"
+}
+mkepic() { # path epic slug description
+  mkdir -p "$(dirname "$1")"
+  printf -- '---\nepic: %s\nslug: %s\ntitle: T\ndescription: %s\nissue:\npr:\ndelivery:\n---\n\n# E\n' "$2" "$3" "$4" > "$1"
+}
+
+# 1 + 2: a deleted story makes the view stale; the plan folder is never an epic folder
+SB="$(mktemp -d)"
+(
+  cd "$SB" && mkgit
+  P=_ck-code/tasks/01_plan
+  mkdir -p _ck-code/tasks
+  printf -- '---\nslug: plan\ntitle: P\nintegration: story\nbranch:\nissue:\npr:\ndelivery:\n---\n\n# P\n' > $P.ov; mkdir -p $P; mv $P.ov $P/OVERVIEW.md
+  mkepic $P/epics/01_zeta/EPIC.md 01 zeta "ONE-DESC"
+  mkepic $P/epics/02_alpha/EPIC.md 02 alpha "TWO-DESC"
+  mkstory $P/epics/01_zeta/stories/01_a.md 01-01 01 A
+  mkstory $P/epics/01_zeta/stories/02_b.md 01-02 01 B
+  mkstory $P/epics/02_alpha/stories/01_c.md 02-01 02 C
+  ck-index >/dev/null 2>&1
+  sleep 1; rm $P/epics/01_zeta/stories/02_b.md
+  . "$PLUGIN_ROOT/scripts/lib/ck-common.sh"
+  ck_view_fresh $P; echo "fresh-after-delete=$?"
+  ck-index >/dev/null 2>&1; ck_view_fresh $P; echo "fresh-after-index=$?"
+  grep -E '^\| 01 ' _ck-code/tasks/EPICS_INDEX.md | head -1 | sed 's/^/idx01=/'
+  grep -E '^\| 02 ' _ck-code/tasks/EPICS_INDEX.md | head -1 | sed 's/^/idx02=/'
+) > "$SB/out" 2>&1
+SBO="$(cat "$SB/out")"; rm -rf "$SB"
+assert_contains "ck_view_fresh: a deleted story makes the view stale" "$SBO" "fresh-after-delete=1"
+assert_contains "ck_view_fresh: regenerating makes it fresh again" "$SBO" "fresh-after-index=0"
+assert_contains "ck-index: epic 01 of plan 01_plan reads its own EPIC.md, not the plan folder's first match" "$SBO" "ONE-DESC"
+assert_not_contains "ck-index: epic 01's row never carries epic 02's description" "$(printf '%s\n' "$SBO" | grep '^idx01=')" "TWO-DESC"
+
+# 3 + 7: renumbering keeps the separator after an id; epic numbers stop at 99; next-story validates
+EP="$(mktemp -d)"
+(
+  cd "$EP" && mkgit
+  for pl in 2026-01-01_a 2026-02-01_b; do
+    mkdir -p _ck-code/tasks/$pl
+    printf -- '---\nslug: x\ntitle: P\nintegration: story\nbranch:\nissue:\npr:\ndelivery:\n---\n\n# P\n' > _ck-code/tasks/$pl/OVERVIEW.md
+    mkepic _ck-code/tasks/$pl/epics/01_x/EPIC.md 01 x D
+    mkstory _ck-code/tasks/$pl/epics/01_x/stories/01_s.md 01-01 01 S
+  done
+  printf 'order: 01-01 01-02 01-03 and 01-04, then (01-05)\n' > _ck-code/tasks/2026-02-01_b/ROADMAP.md
+  CK_EPIC_OFFLINE=1 ck-epic resolve >/dev/null 2>&1
+  echo "roadmap=$(cat _ck-code/tasks/2026-02-01_b/ROADMAP.md)"
+  ck-epic next-story abc >/dev/null 2>&1; echo "nextstory-bad=$?"
+  mkdir -p _ck-code/tasks/2026-01-01_a/epics/99_last
+  CK_EPIC_OFFLINE=1 ck-epic next 2>&1; echo "next100=$?"
+  CK_EPIC_OFFLINE=1 ck-epic reserve 1 _ck-code/tasks/2026-01-01_a 2>&1; echo "reserve100=$?"
+) > "$EP/out" 2>&1
+EPO="$(cat "$EP/out")"; rm -rf "$EP"
+assert_contains "ck-epic resolve: a renumber keeps the separators between ids" "$EPO" "roadmap=order: 02-01 02-02 02-03 and 02-04, then (02-05)"
+assert_contains "ck-epic next-story: a non-numeric epic is refused" "$EPO" "nextstory-bad=1"
+assert_contains "ck-epic next: refuses to mint epic 100" "$EPO" "epic numbers stop at 99"
+assert_contains "ck-epic next: exits 1 at epic 100" "$EPO" "next100=1"
+assert_contains "ck-epic reserve: exits 1 at epic 100" "$EPO" "reserve100=1"
+
+# 4: a session started in a subfolder sees the project
+SS="$(mktemp -d)"
+(
+  cd "$SS" && mkgit
+  mkdir -p _ck-code/tasks/2026-01-01_a/epics/01_x/stories sub/dir
+  printf 'layout: v7\n' > _ck-code/tasks/VERSION.md
+  cd sub/dir && bash "$PLUGIN_ROOT/scripts/session-start.sh"
+) > "$SS/out" 2>&1
+SSO="$(cat "$SS/out")"; rm -rf "$SS"
+assert_contains "session-start: from a subfolder it still sees the layout and names the migrate" "$SSO" "/ck-code:migrate"
+
+# 5 + 6: files: block lists are merged, commas refused, modes kept
+FB="$(mktemp -d)"
+(
+  cd "$FB" && mkgit
+  S=_ck-code/tasks/p/epics/01_x/stories/01_s.md
+  mkdir -p "$(dirname $S)"
+  printf -- '---\nid: 01-01\ntitle: S\nepic: 01\nstatus: todo\nsize: S\nblocked_by: []\nfiles:\n  - old/a.ts\n  - "old/b.ts"\nissue:\npr:\n---\n\n# S\n' > $S
+  ck-story files $S new/c.ts >/dev/null 2>&1
+  echo "files=$(ck_fm_dump $S | tr '\n' '|')"
+  ck-story files $S 'a,b.ts' >/dev/null 2>&1; echo "comma=$?"
+  printf 'x\n' > m.txt; chmod 644 m.txt
+  printf 'y\n' | ck_write_atomic m.txt; echo "mode-existing=$(stat -f '%Lp' m.txt 2>/dev/null || stat -c '%a' m.txt)"
+  printf 'y\n' | ck_write_atomic n.txt; echo "mode-new=$(stat -f '%Lp' n.txt 2>/dev/null || stat -c '%a' n.txt)"
+) > "$FB/out" 2>&1
+FBO="$(cat "$FB/out")"; rm -rf "$FB"
+assert_contains "ck-story files: a YAML block list is merged into one inline list" "$FBO" "files: [new/c.ts, old/a.ts, old/b.ts]|"
+assert_not_contains "ck-story files: no orphan list line is left behind" "$FBO" "  - "
+assert_contains "ck-story files: a path with a comma is refused" "$FBO" "comma=1"
+assert_contains "ck_write_atomic: an existing file keeps its mode" "$FBO" "mode-existing=644"
+assert_contains "ck_write_atomic: a new file is 644" "$FBO" "mode-new=644"
+
+# 8: the committed guard hook carries a timeout
+GB="$(mktemp -d)"
+( cd "$GB" && mkgit && mkdir -p _ck-code/tasks && printf 'layout: v8\n' > _ck-code/tasks/VERSION.md && ck-bootstrap install >/dev/null 2>&1 )
+assert_contains "ck-bootstrap: the SessionStart guard hook has a timeout" "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hooks"]["SessionStart"][0]["hooks"][0].get("timeout"))' "$GB/.claude/settings.json" 2>&1)" "120"
+rm -rf "$GB"
+
+# 9: ck-heavy says when ck-affected crashes, and falls back to the linked files
+HV="$(mktemp -d)"
+(
+  cd "$HV" && mkgit
+  cp "$PLUGIN_ROOT/scripts/ck-heavy.sh" ./ck-heavy.sh
+  printf '#!/usr/bin/env bash\necho boom >&2\nexit 3\n' > ck-affected.sh
+  printf 'db: tests/*.e2e.ts | echo {files}\n' > .ck-heavy-tests
+  mkdir tests; printf '// ck-heavy: 01-01\n' > tests/a.e2e.ts
+  git add -A && git commit -qm x
+  bash ./ck-heavy.sh scope HEAD 01-01 2>&1
+) > "$HV/out" 2>&1
+HVO="$(cat "$HV/out")"; rm -rf "$HV"
+assert_contains "ck-heavy: a crashing ck-affected is reported, not hidden" "$HVO" "ck-heavy: WARN — the affected-tests trace failed (boom)"
+assert_contains "ck-heavy: and the linked files still count" "$HVO" "linked=1 affected=1"
+
+# 11: agent-progress counts untracked files
+AP="$(mktemp -d)"
+(
+  cd "$AP" && mkdir main && cd main && mkgit && printf 'x\n' > f && git add -A && git commit -qm x && git worktree add -q ../wt -b story/x
+  printf '1\n2\n3\n4\n5\n' > ../wt/new.ts
+  printf 'agent1\037none\037%s\n' "$AP/wt" | bash "$PLUGIN_ROOT/scripts/agent-progress.sh"
+) > "$AP/out" 2>&1
+APO="$(cat "$AP/out")"; rm -rf "$AP"
+assert_contains "agent-progress: a new, untracked file counts as insertions" "$APO" "+5/-0"
+
+# 12: format.sh reads the Rust edition and leaves ck-code's own folders alone
+FM="$(mktemp -d)"
+(
+  cd "$FM" && mkdir -p bin crate/src _ck-code/docs docs
+  printf '#!/bin/sh\necho "$@" >> "%s/rustfmt.log"\n' "$FM" > bin/rustfmt; chmod +x bin/rustfmt
+  printf '#!/bin/sh\necho "$@" >> "%s/prettier.log"\n' "$FM" > bin/prettier; chmod +x bin/prettier
+  printf '[package]\nname = "c"\nedition = "2018"\n' > crate/Cargo.toml
+  printf 'fn main(){}\n' > crate/src/main.rs
+  printf '{"prettier":{}}\n' > package.json
+  printf '# x\n' > _ck-code/docs/a.md; printf '# x\n' > docs/b.md
+  for f in crate/src/main.rs _ck-code/docs/a.md docs/b.md; do
+    printf '{"tool_input":{"file_path":"%s/%s"}}' "$FM" "$f" | PATH="$FM/bin:$PATH" bash "$PLUGIN_ROOT/scripts/format.sh"
+  done
+  echo "rust=$(cat rustfmt.log 2>/dev/null | tr '\n' '|')"
+  echo "prettier=$(cat prettier.log 2>/dev/null | tr '\n' '|')"
+) > "$FM/out" 2>&1
+FMO="$(cat "$FM/out")"; rm -rf "$FM"
+assert_contains "format.sh: rustfmt gets the edition the Cargo.toml declares" "$FMO" "rust=--edition 2018 "
+assert_not_contains "format.sh: and only that edition is tried" "$FMO" "2024"
+assert_contains "format.sh: a formatter runs on project files" "$FMO" "docs/b.md"
+assert_not_contains "format.sh: no formatter touches _ck-code/" "$FMO" "_ck-code"
+
+# 15: ck-view normalises its plan argument
+cd "$FIXTURE" || exit 1
+V_A="$(ck-view status _ck-code/tasks/2026-01-01_demo 2>&1)"
+V_B="$(ck-view status ./_ck-code/tasks/2026-01-01_demo 2>&1)"
+V_C="$(ck-view status "$PWD/_ck-code/tasks/2026-01-01_demo" 2>&1)"
+V_D="$(ck-view status 2026-01-01_demo 2>&1)"
+assert_eq "ck-view: ./<plan> is the same plan" "$V_A" "$V_B"
+assert_eq "ck-view: an absolute plan path is the same plan" "$V_A" "$V_C"
+assert_eq "ck-view: a bare slug is the same plan" "$V_A" "$V_D"
+ck-view status no-such-plan >/dev/null 2>&1; assert_exit "ck-view: an unknown plan is an error, not all plans" 1 "$?"
 
 if command -v shellcheck >/dev/null 2>&1; then
   SC_OUT=$(cd "$PLUGIN_ROOT" && shellcheck -x -S warning scripts/*.sh scripts/lib/*.sh bin/* tests/fake-gh/gh 2>&1); SC_RC=$?

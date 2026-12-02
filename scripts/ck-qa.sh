@@ -461,6 +461,7 @@ run_dir() { printf '%s/%s-%s' "$RUNS" "$H" "$1"; }
 # with its code, or prints RUNNING and exits 3 while it is still going.
 await_run() {
   local d p budget="${CK_QA_WAIT:-170}" t0=$SECONDS q end="${2:-}"
+  case "$budget" in ""|*[!0-9]*) budget=170 ;; esac   # a typo like 3s must not disable the cap
   d="$(run_dir "$1")"; p="$d.lane"; [ ! -f "$p" ] || d="$(cat "$p")"
   [ -f "$d/pid" ] || die "no ck-qa run for $1 — start it with ck-qa run $1 …"
   while [ ! -f "$d/rc" ]; do
@@ -799,13 +800,16 @@ lane_base() {
 }
 
 # Is checkout $1 exactly commit $2, apart from what the gate never counts as code (_ck-code-lite/,
-# _ck-code/, tasks/, docs/, Markdown — a fresh plan leaves them uncommitted)? Only a run with the lane off asks.
+# _ck-code/, Markdown — a fresh plan leaves them uncommitted)? Only a run with the lane off asks.
 lane_at() {
   [ "$(git -C "$1" rev-parse "$2^{tree}")" != "$(cd "$1" && state)" ] || return 0
-  set -- "$1" "$2" ':(exclude,top)_ck-code-lite' ':(exclude,top)_ck-code' ':(exclude,top)tasks' ':(exclude,top)docs' ':(exclude,top,glob)**/*.md'
+  set -- "$1" "$2" ':(exclude,top)_ck-code-lite' ':(exclude,top)_ck-code' ':(exclude,top,glob)**/*.md'
   git -C "$1" diff --quiet "$2" -- "${@:3}" \
     && [ -z "$(git -C "$1" ls-files -o --exclude-standard -- "${@:3}")" ]
 }
+
+# lane_drop LIST WORD — LIST (" a b") without the whole word WORD; never a prefix of another label.
+lane_drop() { local s=" ${1# } "; s="${s/ $2 / }"; printf "%s" "${s% }"; }
 
 # The detached body of one lane run, for record $1.
 lane_work() {
@@ -893,10 +897,10 @@ BASE
       lane_one "$r" "$l" "" >"$r/again"
       case "$(lane_res "$r/res-$l" 1)" in
         PASS) if [ -z "$(sed 1d "$r/res-$l")" ]; then
-                lane_green "$r" "$l" "$c"; fails="${fails/ $l/}"; bad="${bad/ $l/}"; echo "$l" >>"$r/second"
+                lane_green "$r" "$l" "$c"; fails="$(lane_drop "$fails" "$l")"; bad="$(lane_drop "$bad" "$l")"; echo "$l" >>"$r/second"
               fi ;;
         FAIL) ;;
-        *) fails="${fails/ $l/}" ;;
+        *) fails="$(lane_drop "$fails" "$l")" ;;
       esac
     done
   fi
@@ -907,7 +911,7 @@ BASE
     for l in $(lane_baseline "$r" "$b" $fails); do
       if [ "$(lane_res "$r/res-$l" 1)" = FAIL ]; then printf 'BASELINE\n%s\n' "$b" >"$r/status-$l"
       else lane_green "$r" "$l" "$c"; fi
-      bad="${bad/ $l/}"
+      bad="$(lane_drop "$bad" "$l")"
     done
   fi
   # the worker's own text, without its verdicts: the ones below are the run's
@@ -944,7 +948,7 @@ lane_start() {
       --base) base="${2:-}"; shift ;;
       --parallel) par=1 ;;
       *=*) l="${1%%=*}"
-           case "$l" in ""|*[!A-Za-z0-9_]*) die "label must be [A-Za-z0-9_]+ (got: $l)" ;; esac
+           case "$l" in ""|*[!A-Za-z0-9_-]*) die "label must be [A-Za-z0-9_-]+ (got: $l)" ;; esac
            case " $labels " in *" $l "*) die "label $l is given twice" ;; esac
            case "${1#*=}" in *[![:space:]]*) ;; *) die "label $l has an empty command" ;; esac
            labels="$labels $l"; printf '%s' "${1#*=}" >"$tmp/cmd-$l"
@@ -1102,7 +1106,7 @@ lane_gate() {
         SUPERSEDED) st=LOST ;;   # and the run that replaced it is not on this work any more
         PENDING) if [ -f "$r/rc" ] || lane_dead "$r"; then st=LOST; fi ;;
         FAIL|SETUP|'') [ "$moved" = 0 ] || st=LOST ;;
-        PASS|BASELINE|WAIVED) git diff --quiet "$c" "$ref" -- ':/' ':(exclude,top)_ck-code-lite' ':(exclude,top)_ck-code' ':(exclude,top)tasks' ':(exclude,top)docs' ':(exclude,top,glob)**/*.md' 2>/dev/null || st=UNCHECKED ;;
+        PASS|BASELINE|WAIVED) git diff --quiet "$c" "$ref" -- ':/' ':(exclude,top)_ck-code-lite' ':(exclude,top)_ck-code' ':(exclude,top,glob)**/*.md' 2>/dev/null || st=UNCHECKED ;;
       esac
       case "$st" in
         PASS) ;;

@@ -57,7 +57,7 @@ Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat 
   verbatim. `NEWER` → its update message, stop. `LITE` → [redirect](../../references/version-gate.md#lite--redirect-to-ck-code-lite)
   to `ck-code-lite:start` with no argument (`--deps-only` → the BLOCK instead), stop, never
   offering to run `/ck-code:migrate`.
-  `V6` / `LEGACY` → its BLOCK and `migrate` hand-off; never initialise over an older layout. **No marker → continue**: this
+  `V7`/`LEGACY` → its BLOCK and `migrate` hand-off, `V6` → the v6 BLOCK; never initialise over an older layout. **No marker → continue**: this
   skill writes the stamp itself in Phase 2.
 
 Not a git repository (`git rev-parse --show-toplevel` fails) → say ck-code needs one
@@ -112,8 +112,8 @@ dependencies. Mention `/ck-code:config` once in the summary; never run it from h
 
 ### 2.2 Project side (writes)
 
-1. **Stamp** `_ck-code/tasks/VERSION.md` per [§ Stamp](../../references/version-gate.md#stamp-writing-tasksversionmd)
-   (`mkdir -p tasks`, `layout: v8`, `requires: ck-code >= <MIN_PLUGIN>`). Never rewrite an
+1. **Stamp** `_ck-code/tasks/VERSION.md` per [§ Stamp](../../references/version-gate.md#stamp-writing-_ck-codetasksversionmd)
+   (`mkdir -p _ck-code/tasks`, `layout: v8`, `requires: ck-code >= <MIN_PLUGIN>`). Never rewrite an
    existing v8 stamp.
 2. `ck-bootstrap install` — the committed guard (`.claude/ck-code-required.sh`) and its
    `.claude/settings.json` wiring, which also enables the plugin for the project. Then

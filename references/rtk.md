@@ -78,42 +78,12 @@ does better, since `rtk test` returns failures only. Run the bare command.
 `cd sub && cargo test` becomes `cd sub && rtk cargo test` and `git add -A && git commit -m x`
 rewrites on both sides. Running a stack command in a subdirectory costs nothing.
 
-## Slow commands — run once, read the log
+## QA runs go through `ck-qa`
 
-A pipe is also how agents lose output they later need. `npm run test | tail -40` hides the
-first failure, so the agent runs the whole suite again with `| grep FAIL`, then again with
-`| grep -A 5`. Across 83 measured `build` and `qa-validator` runs, **about 20% of suite runs
-repeated the identical command on an unchanged tree**. One QA pass ran jest six times and a
-five-minute e2e suite twice.
-
-The full suite, lint, typecheck, build, and e2e commands therefore run **once per code
-state**, redirected to a log outside the repo, in a single Bash call:
-
-```bash
-npm run test > "${TMPDIR:-/tmp}/ck-02-05-test.log" 2>&1; echo "exit=$?"; tail -n 60 "${TMPDIR:-/tmp}/ck-02-05-test.log"
-```
-
-- **Exit 0** — the command passed, and the tail is all you need.
-- **Non-zero** — the tail usually names the failure. When it does not, `grep -n` or `sed -n`
-  **the log** (for example `grep -n -E 'FAIL|✕|error' <log>`) as often as you need. Never
-  re-run the command to see a different slice of output it already produced.
-- **Re-run only after the code changed**, or narrowed to the one failing test file.
-
-Name the log `ck-<story id>-<command>.log`. It stays under `$TMPDIR` and never goes in the
-working tree: a log in the tree dirties it, which fails P5's clean-tree check and breaks a
-read-only QA agent's contract.
-
-This is RTK-compatible, checked with `rtk hook check`: a redirect is not a pipe, so
-`npm run test > log` becomes `rtk npm run test > log` and the log holds the filtered output,
-while `tail -n 60 <log>` becomes `rtk read <log> --tail-lines 60`. A fast targeted run of the
-story's own test files may run bare — unless it compiles first (CMake, cargo, Swift, Gradle,
-Xcode, .NET) or is a package-wide typecheck: those go through `ck-qa` even in the inner loop,
-so they take a CPU slot (below). The rule is for the commands that cost minutes.
-
-### QA runs go through `ck-qa`
-
+A fast targeted run of the story's own test files may run bare, unless it compiles first (CMake, cargo,
+Swift, Gradle, Xcode, .NET) or is a package-wide typecheck: those go through `ck-qa` too, for a CPU slot.
 The builder's own check (`build` 6.3) and every heavy or e2e file run through `ck-qa run`, which
-applies this rule mechanically. The suites run through `ck-qa start`, in the background
+logs each command once and reuses a pass on an unchanged tree. The suites run through `ck-qa start`, in the background
 ([qa-lane.md](qa-lane.md)):
 
 ```bash
@@ -174,20 +144,6 @@ ck-qa run 02-05 --parallel own='npx vitest run src/cart.test.ts' lint='npx eslin
   anyway when the 1-minute load is under half the cores, at most one such start per 30 s
   on the machine.
 
-## Where ck-code gains the most
-
-| Phase | Command | Why it matters |
-|---|---|---|
-| `build` Phase 4/6 — the TDD loop | the project's `test` command | run on every RED and GREEN of each one-behaviour cycle; `rtk test` returns failures only |
-| the background run (`build` S5, P8) | suite + lint + typecheck + build at the story's scope | the biggest single output in the workflow. `ck-qa` keeps it out of RTK's reach, so its tail cap is what bounds it |
-| `build` PARALLEL MODE | per-worktree suites | multiplied by the number of stories in the wave |
-| `ship`, `doctor --fix` | `git`, `gh` | many small calls whose boilerplate dominates their signal |
-| `fix` Phase 4 | reproduction test runs | tight loop, repeated until the bug reproduces |
-
-`qa-validator` already absorbs suite output in a throwaway context and returns only a
-verdict — RTK shrinks what that agent pays *inside* its own context, so the two compose
-rather than overlap.
-
 ## Checking it is working
 
 ```bash
@@ -212,8 +168,7 @@ for, doing nothing), or when a different tool named `rtk` shadows it on `PATH`.
   command is left unfiltered, and RTK already returns failures only. `&&` chains are fine.
 - **Never run a suite in the foreground** — `ck-qa start` runs it in the background lane
   ([qa-lane.md](qa-lane.md)).
-- **Never re-run a slow command on an unchanged tree** — capture it once to a `$TMPDIR` log
-  and read slices of the log ([§ Slow commands](#slow-commands--run-once-read-the-log)). QA
-  commands go through `ck-qa`, which enforces this across agents too.
+- **Never re-run a slow command on an unchanged tree** — `ck-qa` logs each run and reuses a pass
+  on the same code state; read slices of its log, never re-run for a different slice.
 - **Never make RTK a prerequisite** — no skill may block, warn inline, or change behaviour
   because RTK is absent. `doctor` is the only place its absence is mentioned.

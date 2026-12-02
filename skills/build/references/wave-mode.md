@@ -50,35 +50,10 @@ re-scoping. Create one Claude Task per scheduled story prefixed by wave (`W1 · 
 
 ## The wave loop
 
-For each wave, in order:
-
-1. **Plan** — print this wave's plan, then dispatch. Ask the P3 question call only when P3
-   already needs one ([parallel-mode.md P3](parallel-mode.md) — the wave plan alone never
-   triggers it); `PROCEED / DROP A STORY / ABORT` rides along only then.
-2. **Dispatch** this wave's stories through [parallel-mode.md](parallel-mode.md) P4, then walk
-   each through P5 (integrity/resume) → P7 (review) **as its agent returns** — those two are
-   per-story and pipelined, never barriered on the wave. P6 (conflict, intra-wave only) is the
-   barrier: it starts once every branch has cleared P5.
-   - **A wave of ≥ 2 stories** fans out one worktree agent per story. The worktrees are cut
-     from the target branch's current HEAD, which already carries prior waves' merged code.
-   - **A wave of exactly 1 story** — including the last wave of a deep chain, where the shape
-     usually narrows to one — is dispatched **solo**: one agent, no worktree, working in the
-     main checkout on the wave's `$WORKBRANCH` (P4 § Solo). Still an agent, never inline: the
-     orchestrator's context stays free of build output either way. P6 is skipped for it.
-3. **Merge** this wave's merge-eligible branches into the target (P8 Option 1) — a solo wave
-   already on the target has nothing to merge — then **regenerate the views**,
-   `ck-index _ck-code/tasks/<Plan>` followed by `ck-project sync _ck-code/tasks/<Plan>`, so the next wave's
-   re-resolve sees these stories as `done` and their cards land in Done. Both are local;
-   the views are gitignored and never committed. Start the
-   wave's background run on the target (P8) and go on without waiting for it.
-4. **Verify** the merged wave on the target (the P8 manual gate) before the next wave builds
-   on it. Its background run may still be going: the next wave starts anyway, the one after that
-   only once it is green ([qa-lane.md](../../../references/qa-lane.md)). A reverted story returns to `todo`/`in-progress`, holds its dependents, and its
-   branch is kept.
-5. **Update Tasks** — this wave's merged, verified stories `completed`; a blocked or
-   reverted story stays open with the reason recorded.
-6. **Re-resolve** the next wave (P9) from the freshly regenerated index and loop until no
-   scheduled story remains.
+Each wave is one pass of [parallel-mode.md](parallel-mode.md) P3–P9 (dispatch, per-story P5/P7, P6 barrier,
+P8 merge and one background run, P9 re-resolve); the next wave starts while the previous run is pending, the
+one after only when it is green. A reverted story returns to `in-progress`, holds its dependents, and its
+branch is kept. A wave of one story is dispatched solo (no worktree, no P6).
 
 ## Blocked dependencies & summary
 

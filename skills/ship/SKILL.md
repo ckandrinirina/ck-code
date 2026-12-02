@@ -39,9 +39,6 @@ Full matrix: [`workflow-map.md`](../../references/workflow-map.md#misuse-redirec
 
 Parse `$ARGUMENTS`:
 
-- Contains `--to-issues` or `--integration` → both left this skill in 7.0. Say where they
-  went (`/ck-code:plan --publish`, `/ck-code:config integration <_ck-code/tasks/plan> <level>`) and
-  stop.
 - Contains `--promote` → **PROMOTE MODE** (§6.5 on demand). Also parse an optional
   `--epic NN` or `_ck-code/tasks/<plan>` path.
 - Otherwise → **SHIP MODE** (default). `$ARGUMENTS` may be a story-file path:

@@ -77,9 +77,6 @@ installed=no
 # Cheapest first: the plugin puts bin/ on PATH whenever it is live.
 command -v ck-index >/dev/null 2>&1 && installed=yes
 
-# A copy vendored into the repo by an older ck-code still provides the commands.
-[ "$installed" = no ] && [ -f .claude/skills/ck-code/.claude-plugin/plugin.json ] && installed=yes
-
 # Marketplace install, whatever version and marketplace it came from.
 if [ "$installed" = no ]; then
   for p in "$CFG"/plugins/cache/*/ck-code/*/.claude-plugin/plugin.json; do
@@ -120,8 +117,7 @@ guard_installed_version() {
 # Three keys, all of which must be committed to be worth anything:
 #   hooks.SessionStart      runs the guard on every clone
 #   enabledPlugins          opts this project in, so the install the guard asks for
-#                           actually takes effect here without a second manual step;
-#                           an explicit false (a vendored copy beside it) is kept
+#                           actually takes effect here without a second manual step
 #   extraKnownMarketplaces  names where ck-marketplace lives, so a trusted session on a
 #                           machine that never added it (a teammate, an SSH host) is
 #                           offered the install instead of an unresolvable plugin id
@@ -131,7 +127,7 @@ settings_write() {
     warn "python3 not found — merge this into $SETTINGS_REL by hand:"
     printf '        "enabledPlugins": { "ck-code@ck-marketplace": true },\n'
     printf '        "extraKnownMarketplaces": { "ck-marketplace": { "source": { "source": "github", "repo": "ckandrinirina/ck-code" } } },\n'
-    printf '        "hooks": { "SessionStart": [ { "hooks": [ { "type": "command", "command": "%s" } ] } ] }\n' "$GUARD_CMD"
+    printf '        "hooks": { "SessionStart": [ { "hooks": [ { "type": "command", "command": "%s", "timeout": 120 } ] } ] }\n' "$GUARD_CMD"
     return 1
   fi
   SETTINGS="$SETTINGS" GUARD_CMD="$GUARD_CMD" python3 -I - <<'PY'
@@ -187,10 +183,11 @@ for entry in sessions:
         break
 
 if found is None:
-    sessions.append({'hooks': [{'type': 'command', 'command': guard}]})
+    sessions.append({'hooks': [{'type': 'command', 'command': guard, 'timeout': 120}]})
     changed.append('SessionStart hook')
-elif found.get('command') != guard:
+elif found.get('command') != guard or found.get('timeout') != 120:
     found['command'] = guard
+    found['timeout'] = 120
     changed.append('SessionStart hook')
 
 hooks['SessionStart'] = sessions

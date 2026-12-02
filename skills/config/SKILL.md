@@ -52,7 +52,7 @@ Reads `layout: v8` → PASS. Anything else → run the shared
 ```bash
 ck-project show
 grep '^experts:' _ck-code/tasks/SETTINGS.md
-find tasks -mindepth 2 -maxdepth 2 -name OVERVIEW.md
+find _ck-code/tasks -mindepth 2 -maxdepth 2 -name OVERVIEW.md
 ```
 
 Then `ck-plan get _ck-code/tasks/<plan> integration branch` for each plan found. Present the result

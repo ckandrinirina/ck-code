@@ -3,7 +3,7 @@ name: build
 description: Use when implementing stories from `_ck-code/tasks/` end-to-end with TDD — one story, several independent stories at once in isolated worktrees, or a whole epic in dependency-ordered waves, optionally unattended. Also implements a bug-status story handed off by `/ck-code:fix` (Bug-Fix Mode). Argument is an optional story path (with `--quick` or `--full`), space-separated story IDs, or `--epic NN`, any of them with `--auto`; with no argument, picks interactively.
 argument-hint: "[story-path [--quick|--full]] | [story-ids...] | --epic NN [--auto]"
 effort: medium
-allowed-tools: Bash(ck-story*) Bash(ck-qa*) Bash(ck-affected*) Bash(ck-headless*) Bash(ck-heavy*) Bash(ck-view*) Bash(ck-index*) Bash(ck-project*) Bash(ck-plan*) Bash(ck-epic*) Bash(ck-bootstrap*) Bash(ck-reclaim*) Bash(ck-replicate*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git merge-base*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git switch*) Bash(git merge*) Bash(git revert*) Bash(git worktree*) Bash(gh issue*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Bash(sed*) Skill
+allowed-tools: Bash(ck-story*) Bash(ck-qa*) Bash(ck-affected*) Bash(ck-headless*) Bash(ck-heavy*) Bash(ck-view*) Bash(ck-index*) Bash(ck-project*) Bash(ck-plan*) Bash(ck-epic*) Bash(ck-bootstrap*) Bash(ck-reclaim*) Bash(ck-worktree*) Bash(ck-replicate*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git merge-base*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git switch*) Bash(git merge*) Bash(git revert*) Bash(git worktree*) Bash(gh issue*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Bash(sed*) Skill
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -19,11 +19,11 @@ automated QA that runs in the background. Cycle: plan → test-drive one behavio
 
 **Every story is implemented by a sub-agent — never in this context.** **One story** —
 an explicit path, a single menu pick, or a hand-off from `/ck-code:fix` or
-`/ck-code:plan --quick` — runs Phase 1 here, then [SINGLE-STORY DISPATCH](#single-story-dispatch)
+`/ck-code:plan --quick` — runs Phase 1 here, then SINGLE-STORY DISPATCH ([single-story.md](references/single-story.md))
 hands the [story cycle](#the-story-cycle-phases-1786) to one solo agent on its own branch;
 **more than one** runs through [PARALLEL MODE](#parallel-mode) (one worktree agent per story,
 dependency-ordered waves). Every gate below still applies. `--auto` runs either to the end
-with no question ([INPUT](#input)). A cosmetic `S` story takes the [QUICK ROUTE](#quick-route),
+with no question ([INPUT](#input)). A cosmetic `S` story takes the QUICK ROUTE (same file),
 which skips the ceremony a label change does not need and none of the checks. No test run ever
 opens a window in front of the user ([background-tests.md](../../references/background-tests.md)), and
 no run is ever waited on ([qa-lane.md](../../references/qa-lane.md)). A `status: bug` story runs in **Bug-Fix Mode** (Phase 1.3.5)
@@ -34,9 +34,7 @@ views are **generated, gitignored and never committed** — this skill changes f
 through `ck-story`, which regenerates them, and commits only story files. The plan record
 (`_ck-code/tasks/<plan>/OVERVIEW.md`) is read with `ck-plan get`. See [`data-model.md`](../../references/data-model.md).
 
-References for this context: [output-blocks.md](references/output-blocks.md) (compact present templates) · [examples.md](references/examples.md) (worked dialogues: interactive menu, bug-fix loop) · [agent-prompts.md](references/agent-prompts.md) (dispatch/resume prompts, return schema) · [native-commands.md](../../references/native-commands.md) (`/goal`, `/fast`, `/code-review` pairings). The builder's references (`story-cycle.md`, `tdd-walkthrough.md`, `completion.md`, `story-template.md`, `bug-fix-mode.md`) are the agent's to read, never this context's. [qa-lane.md](../../references/qa-lane.md) and [qa-scope.md](references/qa-scope.md) are read at the first S5 or P7.
-
-Parallel-mode references, read **only** when two or more stories are in scope: [parallel-mode.md](references/parallel-mode.md) (orchestration detail for P1–P9) · [wave-mode.md](references/wave-mode.md) (wave planning) · [conflict-format.md](references/conflict-format.md) (table/integrity/conflict/QA/summary formats).
+References for this context: [output-blocks.md](references/output-blocks.md) (compact present templates) · [examples.md](references/examples.md) (worked dialogues: interactive menu, bug-fix loop) · [agent-prompts.md](references/agent-prompts.md) (dispatch/resume prompts, return schema) · [native-commands.md](../../references/native-commands.md) (`/goal`, `/fast`, `/code-review` pairings). The builder's references (`story-cycle.md`, `tdd-walkthrough.md`, `completion.md`, `story-template.md`, `bug-fix-mode.md`) are the agent's to read, never this context's. [qa-lane.md](../../references/qa-lane.md) and [qa-scope.md](references/qa-scope.md) are read at the first S5 or P7. Per mode, read only its file ([MODE ROUTING](#input)): [single-story.md](references/single-story.md) or [parallel-mode.md](references/parallel-mode.md) (which pulls in [wave-mode.md](references/wave-mode.md) and [conflict-format.md](references/conflict-format.md)).
 
 **Read each reference at most once per run**, keep it resident, and reuse it.
 
@@ -59,7 +57,7 @@ Full matrix: [`workflow-map.md`](../../references/workflow-map.md#misuse-redirec
 optionally with `--auto`:
 
 - **A story path** (`_ck-code/tasks/<slug>/epics/02_<epic>/stories/05_<story>.md`) — Phase 1 for that
-  one story, then [SINGLE-STORY DISPATCH](#single-story-dispatch). Validate it before anything
+  one story, then SINGLE-STORY DISPATCH. Validate it before anything
   else (Phase 1.1).
 - **Two or more story IDs** (`02-05 02-07`) — PARALLEL MODE, one wave.
 - **`--epic NN`** — PARALLEL MODE over every non-`done` story of that epic, in
@@ -74,11 +72,16 @@ optionally with `--auto`:
   ready story, announced. With a story path it is a SINGLE-STORY DISPATCH whose S2 and S6 take
   their auto defaults. The manual test is **deferred, never dropped**: the run ends with the
   checklist and `/ck-code:verify`. Nothing is shipped or promoted under `--auto`.
-- **`--quick` / `--full`** (story path only) — `--quick` asks for the [QUICK ROUTE](#quick-route),
+- **`--quick` / `--full`** (story path only) — `--quick` asks for the QUICK ROUTE,
   still subject to its eligibility check; `--full` never takes it. Without either, S2 decides.
 
 A dispatch prompt beginning `MODE: delegated` means this run **is** the agent another
 `build` run dispatched — read [DELEGATED MODE](#delegated-mode) and nothing else.
+
+**MODE ROUTING.** Phase 1 settles the scope, then read the one file for the mode and nothing of the other:
+exactly **one story** → `Read` [references/single-story.md](references/single-story.md) (SINGLE-STORY DISPATCH
+and the QUICK ROUTE); **two or more stories, or `--epic NN`** → `Read`
+[references/parallel-mode.md](references/parallel-mode.md) ([PARALLEL MODE](#parallel-mode)).
 
 ---
 
@@ -267,152 +270,6 @@ at P4 for a wave), the builder's own 1.6 finds `in-progress` already and changes
 
 ---
 
-## SINGLE-STORY DISPATCH
-
-One story, from any entry point — an explicit path, a single 1.2 pick, a `/ck-code:fix`
-AUTO-BUILD, a `/ck-code:plan --quick` hand-off. This context ran Phase 1 (1.1–1.6) and now
-**decides, verifies and gates**; one `ck-code:story-implementer` agent runs the
-[story cycle](#the-story-cycle-phases-1786) delegated, on the story's own branch. Its source reads, TDD loop and suite output stay in
-its context and are discarded on return; this one sees only the verdict. It is PARALLEL MODE's
-solo dispatch with a story branch in place of `$TARGET`, so the level is never switched — at
-level `story` the branch still ships its own PR into `<trunk>`.
-
-**Fallback, the only inline path:** when this context has no `Agent` tool (this `build` is
-itself running inside a sub-agent), `Read` [story-cycle.md](references/story-cycle.md) and run
-it here, as its **Inline fallback** line says. Never fall back for any other reason.
-
-**S1 — Clean start.** `git status --porcelain`. Uncommitted paths are allowed only under
-`_ck-code/tasks/` (the story file — 1.6's flip, or a story `plan --quick` just wrote), ck-code's own
-guard (`.claude/ck-code-required.sh`, `.claude/settings.json` — `ck-bootstrap` writes them and
-never commits) and, in Bug-Fix Mode, the reproduction test the Bug Report names (`fix` leaves
-it for build to commit). Any other dirty path stops the run — list the paths and ask the user
-to commit or stash them; the integrity gate (S5) needs a tree only the agent changes.
-
-In the same call, `ck-qa gate --base <trunk>`: `RED` or `UNCHECKED` is work an earlier session left
-([qa-lane.md § The gate](../../references/qa-lane.md#the-gate)). And `ck-headless`. Its `FOREGROUND` lines go into the dispatch prompt as
-`Background:`, and the builder converts them first, without asking
-([background-tests.md](../../references/background-tests.md)). `ck-headless: OK` adds nothing.
-
-Also `ck-heavy detect && ck-heavy list`, in each code repository the story's `files:` touch: the
-suites become the dispatch's `Heavy:` lines, and `CANDIDATE` lines become S2's question
-([heavy-tests.md](../../references/heavy-tests.md#undeclared-suites-once-per-repository-before-the-first-dispatch)).
-
-**S2 — Route, then one question.** Fix the route first ([QUICK ROUTE](#quick-route)) and
-announce it in one line. Then resolve the base exactly as Phase 3.5 does (same batched call,
-`resolve_base`, same four signals, same level rule — an objection to the derived base is a
-level change: name `/ck-code:config integration` and stop). Then **one `AskUserQuestion`, at
-most 4 questions** — the agent cannot ask anything, so everything is settled here:
-
-- **Where the work lands** — the 3.5 option table, with **Cancel** in place of *Adjust plan*.
-  There is no plan to confirm: the agent plans at Phase 3 itself, as in PARALLEL MODE.
-- **Team gate** — QUICK never asks it. Otherwise, when no `expert-*`/`guide-*` skill exists and `_ck-code/tasks/SETTINGS.md` does not say
-  `experts: none` (the three options of [parallel-mode.md § P3](references/parallel-mode.md#p3--team-gate-and-confirmation)).
-- **Criteria ambiguity** (Story Mode) — only a genuinely vague acceptance criterion; the
-  answer goes into the dispatch prompt.
-- **Design pending** — a UI story while the Claude Design link is still pending: the question
-  and its three answers from [`design-system.md` § Pending at build
-  time](../../references/design-system.md#pending-at-build-time). A pasted URL links it here,
-  before S3.
-- **Heavy suites** — S1's `CANDIDATE` lines: keep them out of the build, or run them in it.
-
-**`--auto`:** S1 still stops on a dirty path, but it reports the paths and asks nothing. S2
-asks no question. It takes the recommended base option, continues without experts when the
-team gate would fire (named in the final report), takes the narrowest reading of a vague
-criterion that matches the existing code (passed as `Settled: assumed <reading>`), and builds
-a pending-design UI story without the design.
-
-**S3 — Cut and record the base.** Run the chosen option's branch command (`story/…`, or
-`fix/…` for a bug story); the S1-allowed uncommitted paths travel with the checkout.
-Commit them as the branch's first commit, and skip the commit when nothing is staged:
-
-```bash
-git add <the S1-allowed paths: story file, guard files, reproduction test>
-git commit -m "chore(tasks): start EE-SS"     # Bug-Fix Mode: test(EE-SS): reproduce <Bug ID>
-git rev-parse --abbrev-ref HEAD && git rev-parse HEAD   # the branch, then the Base SHA
-```
-
-**S4 — Dispatch.** Announce `Single: EE-SS → dispatching 1 agent on <branch>.`, then one
-`Agent` call per [agent-prompts.md § Single-story dispatch](references/agent-prompts.md#single-story-dispatch)
-— model tier per [parallel-mode.md § Model tier](references/parallel-mode.md#model-tier--by-reasoning-complexity-never-size)
-(QUICK takes the fast tier), plus the `Route:` line and any `Background:` lines.
-Never edit a file in this context while it runs.
-
-**S5 — Verify, then start the checks — and wait for neither.** Run the solo integrity gate of
-[parallel-mode.md § P5](references/parallel-mode.md#p5--integrity-and-resume) against the S3
-Base SHA, with the branch from S3 as `$WORKBRANCH` (Bug-Fix Mode: the Bug Report's `**Status:** FIXED`
-line replaces the unchecked-criteria grep). Its classes and the 2-round resume cap
-apply unchanged; branch drift is a hard stop. On ✓ complete, in **one message**:
-
-1. `ck-qa start EE-SS …` on the branch's commit, at the single-story scope of
-   [qa-scope.md](references/qa-scope.md#affected-tests--the-story-level-test-command), and its
-   `ck-qa wait EE-SS --end` as a background Bash call
-   ([qa-lane.md § Start it](../../references/qa-lane.md#start-it));
-2. the reviewer, per [agent-prompts.md § Reviewer](references/agent-prompts.md#reviewer-s5-and-p7)
-   (`route: QUICK` → no reviewer: read the few-line diff against the criteria here).
-
-`QA: FAIL` from the review, or a red run
-([§ When it ends](../../references/qa-lane.md#when-it-ends)), is **NEEDS FIXES**: `SendMessage` the
-same agent, then S5 again on the new commit. Never hold a finding back for the run. Cap = 3
-iterations, then escalate `FIX MANUALLY / ACCEPT AS-IS / ABORT` (wording in
-[output-blocks.md](references/output-blocks.md)). Under `--auto` the cap ends the run instead:
-the branch is kept, the story goes back to `in-progress` — its builder already committed `done`,
-so run `ck-story set <story-path> status=in-progress --no-sync` (Bug-Fix Mode: `status=bug
-prior_status=<prior_status>`) and commit it on the branch as `chore(tasks): EE-SS back to
-in-progress — QA failed` — and the report says why.
-
-**S6 — Manual gate and hand-off, here.** As soon as the review passes, whatever the background
-run is doing: the user tests while the suite does. Run Phase 8.5 in this context (both questions,
-one call). On QUICK the prompt is one or two steps that show the change, such as the screen and
-the label it should now read. **PASS** — the agent already wrote `done` (or the restored `prior_status`) and `files:`
-with `--no-sync` and committed them, so only regenerate and sync, then apply the 8.7 answer:
-
-```bash
-ck-index _ck-code/tasks/<Plan> && ck-project sync _ck-code/tasks/<Plan>
-```
-
-**ISSUES** — `SendMessage` the same agent the report; it runs the 8.5.3 Bug-Fix Sub-Loop on its
-branch and commits. Then S5 again and re-ask; cap = 3 cycles. `/ck-code:ship` then pushes the
-already-committed branch — it has nothing left to stage — once `ck-qa gate` is green.
-
-**`--auto`:** the gate is deferred, never dropped. Regenerate and sync as on PASS, print the
-8.5.1 manual-testing steps as the run's checklist, and end with `/ck-code:ship <story-path>` as
-the next step. The ship answer is always SKIP, and nothing is pushed. Last, `ck-qa wait EE-SS`
-until the run ends; a red one takes the S5 route above.
-
----
-
-## QUICK ROUTE
-
-For a story whose whole change is cosmetic: a label, copy, a style or token, an icon, a
-constant. It keeps every check that can catch a broken change and drops the ceremony that
-cannot. It runs only through SINGLE-STORY DISPATCH, never in PARALLEL MODE.
-
-**Eligible only when all of these hold**, read from the 1.3 load (no extra read):
-
-- `size: S`, Story Mode. A bug story is never QUICK.
-- Every acceptance criterion changes a literal or presentational value: text, a label, a
-  class, a style, a token, an icon, a constant. None adds behaviour, a branch, state, an API
-  or data shape, persistence, an auth or permission rule, a dependency or a migration.
-- `files:` names at most 3 paths, and none is a manifest, lockfile, CI, test-runner config
-  or migration.
-- Not a UI story whose design link is pending (S2 still has to ask about it).
-
-**Who decides.** `--full` → never QUICK. `--quick` on a story that fails a condition →
-`Route: FULL — --quick refused: <condition>`. Otherwise an eligible story takes it unasked:
-`Route: QUICK — <what changes>, size S, N files (pass --full to override).` `--auto` changes
-nothing here.
-
-**S2 – S4.** The team gate is never asked. The dispatch carries `Route: QUICK`, on the fast
-tier. The builder's QUICK deltas live in
-[story-cycle.md § 1.7](references/story-cycle.md#17-effort-route-from-frontmatter-size). It
-steps up to LEAN itself when the change grows, and returns its final route.
-
-**S5 — no reviewer.** When the verdict says `route: QUICK`, start the same background run and
-read the diff here against the criteria. A verdict with any other route gets the reviewer as
-usual.
-
----
-
 ## THE STORY CYCLE (Phases 1.7–8.6)
 
 The work itself lives in [story-cycle.md](references/story-cycle.md): the effort route (1.7),
@@ -519,39 +376,10 @@ returns its verdict — and neither does a `--auto` run.
 
 ## PARALLEL MODE
 
-Stories of **one epic**, dispatched wave by wave. This context **decides, verifies, and
-merges** — it never builds, tests, or reads source itself; a sub-agent's context is discarded
-on return, this one is re-paid every turn.
-
-**Every story in this mode is implemented by a dispatched agent — never inline here.**
-
-**Isolation follows wave width, not mode.** A wave holding **≥ 2** stories fans out one
-worktree agent per story (`isolation: "worktree"`), then conflict-checks and merges them. A
-wave holding **exactly one** story is dispatched **solo**: one agent in the **main checkout**,
-no worktree, no cross-branch conflict stage, nothing to merge between branches. A worktree
-exists to keep concurrent agents off each other's files; with no peer there is nothing to
-isolate from, and the cold dependency install it forces is pure cost.
-
-**Scope is exactly one epic — never a whole plan.**
-
-**First action of this mode: `Read` [parallel-mode.md](references/parallel-mode.md).** It owns
-P1–P9 — the P-step map with each step's non-negotiable, the exact commands, the resume prompt,
-the `--auto` table, the classification rules, the cleanup contract — and is mandatory,
-not a lookup: nothing here substitutes for it. It pulls in its own companions as needed
-([agent-prompts.md](references/agent-prompts.md) dispatch/resume prompts + return schema ·
-[wave-mode.md](references/wave-mode.md) wave planning ·
-[conflict-format.md](references/conflict-format.md) report shapes). Dispatches also follow the
-shared contract in [subagent-fanout.md](../../references/subagent-fanout.md) — single-message
-dispatch, explicit `model:` on every call, typed-schema returns — and P4 **announces the
-decision** before the first dispatch (`Fan-out: N stories → dispatching N agents.`, or
-`Solo: 1 story → dispatching 1 agent on <branch> (no worktree).`).
-
-The four gates that bind even before that read: **P1** checks out and verifies `$TARGET`
-before any dispatch, and never lets it be the trunk (a `story`-level plan switches to `epic`
-at P3, or the run cancels) · **P3** never dispatches into a project with zero skills without
-asking, unless `_ck-code/tasks/SETTINGS.md` says `experts: none` or the run is `--auto` (agents cannot prompt) · **P5** derives "done" from git, never from an agent's self-report ·
-**P7/P8** never merge work whose review has not returned `QA: PASS`, and never go two waves
-ahead of a background run that is not green.
+Two or more stories, or `--epic NN`: **first action, mandatory — `Read`
+[parallel-mode.md](references/parallel-mode.md)**. It owns the dispatch shapes (fan-out, solo), the
+P1–P9 steps with each step's non-negotiable, the `--auto` table, its hard gates and rules. Nothing here
+substitutes for it. This context decides, verifies and merges; it never builds, tests or reads source.
 
 ---
 
@@ -566,101 +394,45 @@ follow it from **Placement — delegated** to **RETURN**. Skip every phase of th
 
 ## HARD GATES (cross-phase contract, in phase order)
 
+Each gate's full text sits in the section it names.
+
 - **0** — version gate PASSes (`layout: v8`) before any project read/write.
-- **1.2.0** — epics index read first; ask when > 2 epics unfinished.
-- **1.2** — interactive selection prefers the parallel set; an explicit path is single-story.
-- **1.7, 2, 3.3, 4, 5.2, 6.1, 7, 8.6 — the builder's gates**, owned by
-  [story-cycle.md](references/story-cycle.md): effort route scales ceremony only; skills
-  detected, `Read` and reported before any code (zero project skills → the team gate, asked by
-  this context at S2/P3 unless `experts: none`); SOLID at design and after refactor; each
-  behaviour's test fails before its implementation; off-plan touches logged to
-  `## Unplanned Changes`; the own check green; `files:` records what the story actually touched.
-- **SINGLE-STORY DISPATCH** — one story is built by one solo agent on its own branch, never in
-  the orchestrating context; S1 clean start, S2 one question, S5 integrity from git, then review and background run, S6
-  manual gate here. Inline only when this context has no `Agent` tool.
-- **QUICK ROUTE** — eligibility checked, never assumed; QUICK skips the reviewer, never the
-  background run, RED where a test covers the change, or the manual gate.
-- **Heavy tests** — a declared DB, container or e2e suite never runs in a build: only the file
-  a story wrote or edited, marked `ck-heavy: EE-SS`; `ship` asks once per PR.
-- **Background tests** — `ck-headless` runs before dispatch; every `FOREGROUND` hit is
-  converted before story code; every test runs through `ck-qa`.
-- **Background run** — every story or wave is checked once, in the lane, on its commit
-  ([qa-lane.md](../../references/qa-lane.md)); the build goes on meanwhile, one wave ahead at most, and
-  nothing leaves the machine without `ck-qa gate` GREEN or NONE.
-- **3.5** — plan and base branch confirmed in one gate before any code (single-story dispatch: base only, at S2); the base is **derived from the plan's `integration:` (`ck-plan get`), resolved and shown with its reason**, never inherited from the branch this run was launched on; never `main`/`develop`. The level is never asked here.
-- **8.5** — manual-test gate; bug-fix loop cap = 3. Under `--auto`, deferred to the final
-  checklist, never dropped.
-- **1.3.5 (Bug-Fix Mode)** — implement only the recorded Fix Plan; the failing repro test is
-  the RED target; restore `prior_status`, never an Implementation Summary. `status: bug`
-  without a `DIAGNOSED` Bug Report → STOP (run `/ck-code:fix`).
-- **P1 / P3 (PARALLEL MODE)** — `$TARGET` is resolved, created, checked out and verified
-  before any dispatch, and it is **never the trunk**: a `story`-level plan switches to
-  `integration: epic` (`ck-plan set`) through the P3 question, or the run cancels. This mode never commits or
-  merges on `main`/`develop`/`<trunk>`.
-- **P3 / P4 / P5 / P7 (PARALLEL MODE)** — team gate asked once per batch; every story
-  implemented by an agent, worktrees only for waves of ≥ 2; "done" derived from git; nothing
-  merged without a review `QA: PASS`, nothing promoted without a green gate.
+- **1.2.0 / 1.2** — epics index read first, ask when > 2 epics unfinished; the menu prefers the parallel set; an explicit path is single-story.
+- **1.7, 2, 3.3, 4, 5.2, 6.1, 7, 8.6** — the builder's gates, owned by [story-cycle.md](references/story-cycle.md) (skills reported before any code, RED before GREEN, own check green, `files:` true). Zero project skills → the team gate, asked here at S2/P3 unless `experts: none`.
+- **SINGLE-STORY DISPATCH / QUICK ROUTE** — one solo agent, never this context; inline only with no `Agent` tool; QUICK skips the reviewer, never the background run, RED, or the manual gate ([single-story.md](references/single-story.md)).
+- **PARALLEL MODE** — `$TARGET` verified and never the trunk; every story agent-built; "done" from git; nothing merged without `QA: PASS` ([parallel-mode.md](references/parallel-mode.md)).
+- **Heavy / background tests / background run** — [heavy-tests.md](../../references/heavy-tests.md), [background-tests.md](../../references/background-tests.md), [qa-lane.md](../../references/qa-lane.md): a declared suite never runs in a build; `ck-headless` before dispatch; every test through `ck-qa`; nothing leaves the machine without `ck-qa gate` GREEN or NONE.
+- **3.5** — plan and base confirmed in one gate before any code (single-story: base only, at S2); the base derives from the plan's `integration:`, never from the launch branch, never `main`/`develop`; the level is never asked here.
+- **8.5** — manual-test gate; bug-fix loop cap = 3; deferred, never dropped, under `--auto`.
+- **1.3.5 (Bug-Fix Mode)** — only the recorded Fix Plan; the repro test is the RED target; restore `prior_status`. `status: bug` without a `DIAGNOSED` Bug Report → STOP, run `/ck-code:fix`.
 
 ## RULES
 
 - **Never skip 1.0 because `ck-epic` is not found** — re-run it as `"${CLAUDE_PLUGIN_ROOT}"/bin/ck-epic resolve`; a skipped resolve builds on an epic number another plan already owns.
 - **Never store status anywhere but story frontmatter**, and never hand-edit `STORIES_INDEX.md`
   or `EPICS_INDEX.md` — run `ck-story set <story-path> status=<value>`, which writes the field and regenerates
-  in the same phase (one atomic mutation; [`github-projects.md`](../../references/github-projects.md)).
-- **Never stage or commit a generated view** — `STORIES_INDEX.md` and `EPICS_INDEX.md` are
-  gitignored and disposable; a stale one is regenerated on the next read. Commits carry story
+  in the same phase ([`github-projects.md`](../../references/github-projects.md)).
+- **Never stage or commit a generated view** — both indexes are gitignored and disposable. Commits carry story
   files (and `OVERVIEW.md` when the level changed), never views.
 - **Never edit `EPIC.md` or `OVERVIEW.md` by hand** — the plan's level changes only through
   `ck-plan set _ck-code/tasks/<Plan> integration=<level>` (build writes it only at the PARALLEL MODE P3
   switch; 3.5 names `/ck-code:config integration` instead), followed by `ck-project sync _ck-code/tasks/<Plan>` in the **same phase**; `pr:`/`delivery:`
   belong to `ship`.
-- **Always relay `ck-index: WARN` lines** printed by `ck-index` — a skipped story is invisible in every generated view while its file still exists ([stories-index.md](../../references/stories-index.md)).
-- **Never write a delta/journal doc** — commits are the history. The story body carries only
-  the Implementation Summary, Unplanned Changes, and (bug flow) the Bug Report.
+- **Always relay `ck-index: WARN` lines** — a skipped story is invisible in every generated view while its file still exists ([stories-index.md](../../references/stories-index.md)).
+- **Never write a delta/journal doc** — commits are the history.
 - **Never reference AI, Claude, or generated-by notes** in a commit, branch name, or any git artefact — [full rule](../../references/no-ai-references.md).
 - **Never derive "done" from an agent's self-report** — derive it from git, the review and the background run.
 - **Never wait on a suite, a build or a lint while there is other work** — start it, move on, act on its notification ([qa-lane.md](../../references/qa-lane.md)). Never end a run calling it finished while one is pending.
-- **Never let an issue claim block the build, and never remove an existing assignee** — the
-  claim (1.5, and P4 for a wave) is best-effort bookkeeping with `--add-assignee`; a `gh`
-  failure is one reported line, not a stop.
-- **Never treat the checked-out branch as the base** — resolve it (3.5), show it with its
-  reason, and offer the alternatives; the launch branch is a legal base only when it is the one
-  that resolved ([`branch-topology.md`](../../references/branch-topology.md#start-point--the-base-a-new-story-branch-is-cut-from)).
-- **Never keep work off `<trunk>` by picking a different base** — name
-  `/ck-code:config integration _ck-code/tasks/<Plan> <level>` and stop, or `ship` targets `<trunk>` from
-  the stored level regardless.
+- **Never let an issue claim block the build, and never remove an existing assignee** — 1.5 (and P4 for a wave) is best-effort `--add-assignee`; a `gh` failure is one reported line.
+- **Never treat the checked-out branch as the base**, and never keep work off `<trunk>` by picking a different base — resolve it (3.5); an objection is a level change: name `/ck-code:config integration _ck-code/tasks/<Plan> <level>` and stop, or `ship` targets `<trunk>` from the stored level regardless ([`branch-topology.md`](../../references/branch-topology.md#start-point--the-base-a-new-story-branch-is-cut-from)).
 - **Never run a story-scope check without an area-scope run after it** — P8 once per wave, the single-story run on the story that completes its epic and on every story at level `story`. Never narrow P8 below area scope, and never scope lint, typecheck or build. Scope comes from `ck-affected`, never from reading imports; it prints FULL for repo-root config, migrations, fixtures, env files or a bare lockfile ([§ Affected tests](references/qa-scope.md#affected-tests--the-story-level-test-command)).
 - **Never `find /` or search outside the repo.**
-- **Never take the QUICK ROUTE on a story that fails one eligibility condition**, for a bug
-  story, or in PARALLEL MODE, and never skip its S5 background run — QUICK drops ceremony, never
-  a check.
 - **Never run a heavy suite in a build or a QA pass** ([heavy-tests.md](../../references/heavy-tests.md)) — only the file the story wrote or edited, and never mark a story done on a spec no run has passed.
-- **Never let a test open a window in front of the user** — convert every `ck-headless` hit
-  before story code, never ask whether to, and never run an e2e command outside `ck-qa`
-  ([background-tests.md](../../references/background-tests.md)).
+- **Never let a test open a window in front of the user** — convert every `ck-headless` hit before story code, never ask whether to, and never run an e2e command outside `ck-qa` ([background-tests.md](../../references/background-tests.md)).
 - **Never ask under `--auto`, and never ship, promote or push under it** — every question takes its recommended answer, announced; the manual test is deferred to the final checklist and `/ck-code:verify`, never dropped. Hard stops still stop the run; they are reported, not asked ([parallel-mode.md § Auto mode](references/parallel-mode.md#auto-mode----auto)).
-- **Never hand a builder this skill** — every dispatch names [story-cycle.md](references/story-cycle.md) by absolute path, and the builder's rules live there.
-- **Never implement a story in an orchestrating context** — one story goes to SINGLE-STORY DISPATCH, several to PARALLEL MODE; source reads, the TDD loop and suite output belong to the agent. The only inline path is a context with no `Agent` tool.
+- **Never hand a builder this skill** — every dispatch names [story-cycle.md](references/story-cycle.md) by absolute path.
+- **Never implement a story in an orchestrating context** — one story goes to SINGLE-STORY DISPATCH, several to PARALLEL MODE; the only inline path is a context with no `Agent` tool.
 - Story frontmatter is the source of truth. All output is English regardless of story language.
-
-### Parallel mode
-
-The "Non-negotiable" column of the P-step map ([parallel-mode.md](references/parallel-mode.md))
-is the rest of this contract; these four are the traps it does not carry.
-
-- **Never send an explicitly-requested single story through PARALLEL MODE** — a story path, a
-  single 1.2 pick, or a `fix`/`plan --quick` hand-off takes SINGLE-STORY DISPATCH on its own
-  branch, so the plan's level is never switched for it. `--epic NN` is the exception: it always
-  orchestrates, dispatching even a lone remaining story solo (P4).
-- **Never cut a worktree for a one-story wave** — solo dispatch runs in the main checkout.
-- **Never leave a merged story's worktree standing** — remove it before `git branch -d`, after `ck-reclaim` (or its test containers and volumes outlive it in the Docker VM); `git worktree prune` deletes nothing. A worktree kept for a held, blocked or conflicted story is passed to `ck-reclaim`, which frees its build output and Docker containers and keeps its source.
-  Worktrees are for concurrency; without a peer they buy nothing and cost a cold install.
-- **Never build, test, lint, or read source in the orchestrator context** — it sees counts,
-  names, statuses, SHAs, and structured returns only. Every implementation is a sub-agent.
-- **Never let a dispatched agent run `ck-index` or edit a generated index** — it changes
-  only its own story's frontmatter (`status`, `files:`); this context runs `ck-index` and
-  `ck-project sync` once per wave after merge and commits no view.
-- **Never span epics in one run** — every wave and every batch is scoped to a single epic.
 
 ## NEXT
 

@@ -165,7 +165,7 @@ collect_epics() {
     stories=$(printf '%s' "$frow" | cut -f4); st=$(printf '%s' "$frow" | cut -f5)
     eslug=$(printf '%s' "$frow" | cut -f6)
     local desc="" fmslug="" epicmd
-    epicmd=$(find "$plandir/epics" -maxdepth 2 -name EPIC.md -path "*/${epic}_*" 2>/dev/null | head -1)
+    epicmd=$(find "$plandir/epics" -maxdepth 2 -name EPIC.md -path "$plandir/epics/${epic}_*" 2>/dev/null | head -1)
     if [ -n "$epicmd" ]; then
       desc=$(ck_fm "$epicmd" description)
       desc=${desc//|/\\|}

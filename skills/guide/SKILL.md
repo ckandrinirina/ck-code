@@ -153,7 +153,7 @@ A recommendation is wrong if its prerequisite is missing. Probe read-only, then 
 
 ```bash
 find _ck-code/docs/architecture -name '*.md' -print -quit 2>/dev/null
-find tasks -mindepth 2 -maxdepth 2 -name OVERVIEW.md -print -quit 2>/dev/null
+find _ck-code/tasks -mindepth 2 -maxdepth 2 -name OVERVIEW.md -print -quit 2>/dev/null
 ```
 
 Read the output by path: a `_ck-code/docs/architecture/…` line means the architecture exists, a
@@ -215,10 +215,7 @@ If `<name>` is not a current command, say so and list the valid command names.
 - **Never** write, edit, or generate any file — Bash is for read-only probes and
   `ck-view`, whose view regeneration touches only gitignored files. Never run `ck-index`
   directly.
-- **Never** reference retired skills or flags (`sync`, `start`, `advise`, `help`,
-  `doc-optimizer`, `quick-story`, `to-issues`, `pre-spec`, `convention`,
-  `parallel-build`, `ship --to-issues`, `ship --integration`) — route only to the current
-  roster in
+- **Never** route to a skill outside the current roster in
   [`../../references/workflow-map.md`](../../references/workflow-map.md).
 - **Never** duplicate the workflow graph or misuse matrix — route against `workflow-map.md`.
 - **Never** keep or restate an intent table here — Mode B reads

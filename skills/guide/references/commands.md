@@ -24,8 +24,9 @@ read that rather than restating it here. This file is the per-command syntax onl
 | `ship` | `[path-to-story.md] \| --promote [--epic NN \| _ck-code/tasks/<plan>]` | Commit and open or update the PR for a story, a fix or any standalone change; `--promote` opens the epic PR (level `epic`), or merges the epic into the plan branch and opens the whole-plan PR (level `plan`) | git + GitHub; story `pr:`/`delivery:` |
 | `config` | `[show \| board \| trunk <branch> \| integration <_ck-code/tasks/plan> <story\|epic\|plan> \| experts ask\|none \| on \| off]` | Project settings: issue tracking, the Projects board (create, adopt or re-map), the trunk branch every PR targets, a plan's integration level, and whether the team-skills question is asked | `_ck-code/tasks/SETTINGS.md`, `OVERVIEW.md` + board |
 | `doctor` | `[_ck-code/tasks/<plan>] [--quiet] [--fix]` | Report what is broken — layout stamp, story frontmatter, dependencies, feature docs, stale team skills, the committed ck-code-required guard; `--fix` reconciles delivery, the board and Issues with GitHub (incl. work merged straight to the trunk) and commits the changed story files | read-only; `--fix` writes `_ck-code/tasks/` frontmatter, board, Issues |
-| `migrate` | `[--dry-run]` | Upgrade a v6, older **or ck-code-lite** project to the v8 layout in one revertable commit (runs the internal `ck-migrate` converter; never call it yourself) | `_ck-code/tasks/`, `docs/`, `.claude/skills/`, `VERSION.md` |
+| `migrate` | `[--dry-run]` | Upgrade a v7 **or ck-code-lite** project to the v8 layout in one revertable commit (runs the internal `ck-migrate` converter; never call it yourself) | `_ck-code/tasks/`, `docs/`, `.claude/skills/`, `VERSION.md` |
 | `verify` | `[_ck-code/tasks/<plan> \| --epic NN \| <feature name>] [--all \| --recheck]` | Build and walk a whole-feature manual test checklist (`--all` retests passed items too, `--recheck` resets every item to todo for a clean retest from the start); a pass ticks the story's human check, an issue is handed to `fix` | `_ck-code/tasks/<plan>/CHECKLIST.md` + `checklist/` items, story human-check lines |
+| `release` | `[X.Y.Z \| patch \| minor \| major]` | Bump the project's version, tag it and start the build that publishes it; resumes a release that stopped half way or whose build failed | version files, tag, release PR/workflow |
 | `report` | `[--auto <signature>] [what you saw]` | Report a bug in ck-code itself (not the project — that is `fix`) as a scrubbed GitHub issue on `ckandrinirina/ck-code`, filed after one yes; the auto-report hook hands crashes of ck-code's own scripts to it | a GitHub issue (after one yes) |
 | `explain` | `[file-or-concept] \| --epic NN` | Explain what was built and how to verify it, or `--epic NN` for that epic's goal, its plan's integration level and each story's goal | read-only |
 
@@ -77,7 +78,7 @@ every read, so no command commits them.
 # each step hands off to the next with the path it just wrote — no retyping
 
 # Upgrading an older project
-/ck-code:migrate    # v6 or older → v8 in one commit, stamps VERSION.md
+/ck-code:migrate    # v7 → v8 in one commit, stamps VERSION.md
 
 # Moving up from ck-code-lite
 /ck-code:migrate    # _ck-code-lite/tasks/PLAN.md → epics/stories, _ck-code-lite/docs/ARCHITECTURE.md → _ck-code/docs/architecture/

@@ -64,7 +64,7 @@ The git remote is the only state collaborators share, so the reservation lives t
 namespace no branch list, tag list or default fetch shows. A reserved number is never
 released — a cancelled plan leaves a gap, and gaps are harmless. `ck-epic` never blocks:
 no remote, no network or a host refusing custom refs degrades to the branch scan with a
-`WARN`. A clash that still slips through — a plan made offline or before 7.9.0 — is settled by
+`WARN`. A clash that still slips through — a plan made offline — is settled by
 `resolve`, the same way on every clone so both sides agree: the plan holding the remote
 reservation keeps the number; else the plan already on the trunk; else the one with work
 started (a story past `todo`, or a `pr:`); else the older plan folder. The winner claims the
@@ -309,7 +309,7 @@ integration off, which is why no skill may require it to exist.
 | `github_issues` | `true` turns on GitHub issue tracking and the board; `false` or absent makes every board and issue call a no-op |
 | `trunk_branch` | the branch a story must reach to count as delivered, and the base every PR targets ([`branch-topology.md`](branch-topology.md#resolution)). Absent, the repo default |
 | `github_repo`, `github_project_owner`, `github_project_number`, `github_project_id` | the board's repository and Projects v2 identity, written by `/ck-code:config board` |
-| `board_field`, `board_<role>`, `board_*_id`, `board_archive_skip` | the column mapping ([`github-projects.md`](github-projects.md#configuration--taskssettingsmd)) |
+| `board_field`, `board_<role>`, `board_*_id`, `board_archive_skip` | the column mapping ([`github-projects.md`](github-projects.md#configuration--_ck-codetaskssettingsmd)) |
 | `experts` | `none` means the project chose to run without team skills: the build/fix team gate never fires ([`skill-detection.md`](skill-detection.md)). Written by the gate's "Never ask in this project" answer |
 
 ## Generated views (read-only, never committed)

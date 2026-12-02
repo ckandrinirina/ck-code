@@ -51,7 +51,6 @@ Examples:
 
 **Completed:** [date]
 **TDD Iterations:** [count] (red→green→refactor cycles)
-**QA Iterations:** [count]
 **Manual-test bugs:** [count, or "none"]
 **Tests written:** [count]
 **Files created:** [count]

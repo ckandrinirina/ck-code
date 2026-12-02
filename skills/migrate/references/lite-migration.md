@@ -146,7 +146,7 @@ A lite task has no description prose beyond its title. Never invent one — a th
 
 The plan's `OVERVIEW.md` opens with the record, in this exact key order. Coverage check:
 the right column names every record key in
-[`data-model.md`](../../../references/data-model.md#plan-record-tasksplanoverviewmd).
+[`data-model.md`](../../../references/data-model.md#plan-record-_ck-codetasksplanoverviewmd).
 
 | lite source | v8 record key | Rule |
 |---|---|---|

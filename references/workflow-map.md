@@ -31,7 +31,7 @@ duplicating the workflow graph.
                         PR (level epic), or at level plan merges the epic --no-ff into
                         the plan branch (no epic PR) and opens the plan PR
 
-   /ck-code:migrate      (One-shot) Upgrade a v6, pre-v6 or ck-code-lite project to the v8 layout
+   /ck-code:migrate      (One-shot) Upgrade a v7 or ck-code-lite project to the v8 layout
    /ck-code:explain      (Anytime) Explain what was just built + verify steps
    /ck-code:config       (Anytime) Project settings — issue tracking, trunk, GitHub Project
                         board, a plan's integration level (config integration)
@@ -85,7 +85,7 @@ asks the same single question but makes no `Skill` call and adds no link to the 
 | `plan` | `design` | DIRECT | no `_ck-code/docs/architecture/` exists |
 | `plan` | `plan --publish` | INTERNAL | issue tracking enabled in `_ck-code/tasks/SETTINGS.md` — the same skill switching mode, one ask, no `Skill` call and no chain link |
 | `plan --quick` | `build <new story>` | DIRECT | story written (not when `plan --quick` was itself called from `build` — the chain guard returns to `build`) |
-| `build` | `team` | DIRECT | project has no expert skills and no `experts: none` ([`skill-detection.md`](skill-detection.md) Step 4a.1) |
+| `build` | `team` | DIRECT | project has no expert skills and no `experts: none` ([`team-gate.md`](team-gate.md)) |
 | `build` | `plan --quick` | DIRECT | no story exists for the work in hand |
 | `build` | `fix` | DIRECT | a pre-existing bug blocks the story |
 | `build` | `ship` | DIRECT | story done and the user chose SHIP at 8.5.1 Q2 |
@@ -182,7 +182,7 @@ command reference.
 | `build` | Source + tests in repo; the story file only (frontmatter `status`, `files:` via `ck-story files`, plan, summary; Bug Report Resolution in Bug-Fix Mode); on GitHub, assigns the story's linked `issue:` to the account running the build (plus the epic issue on an `--epic NN` run) — additive, never removing an existing assignee. In PARALLEL MODE: every story implemented by a dispatched agent — per-story branches in native worktrees when a wave holds ≥ 2 stories, one solo agent on the target branch in the main checkout when it holds one — with the same story-file outputs; the wave-start commit holds the `status: in-progress` story files only |
 | `fix` | Failing reproduction test, story file (Bug Report + Fix Plan, frontmatter `status: bug` + `prior_status`). Auto-invokes `build` for an easy fix; never writes the source fix itself |
 | `ship` | Git commit, PR, GitHub Issue updates; writes the PR number + `delivery: pr` back to story frontmatter (`pr:`), or to `EPIC.md` / `OVERVIEW.md` for a `--promote` PR; no local writes outside git + frontmatter |
-| `migrate` | Converts a v6 project with `ck-migrate v8` (one commit); a legacy (v3–v5) project through the legacy steps to v6, then `ck-migrate v8`, in the same commit — including flattening nested `experts/` + `guides/` skill folders; or a ck-code-lite project straight to v8 (`_ck-code-lite/tasks/PLAN.md` → epics/stories, `_ck-code-lite/docs/ARCHITECTURE.md` → `_ck-code/docs/architecture/`, lite artifacts marked superseded); stamps `_ck-code/tasks/VERSION.md` `layout: v8` |
+| `migrate` | Converts a v7 project with `ck-migrate v8` (one commit); or a ck-code-lite project straight to v8 (`_ck-code-lite/tasks/PLAN.md` → epics/stories, `_ck-code-lite/docs/ARCHITECTURE.md` → `_ck-code/docs/architecture/`, lite artifacts marked superseded); stamps `_ck-code/tasks/VERSION.md` `layout: v8` |
 | `verify` | `_ck-code/tasks/<plan>/CHECKLIST.md` + `_ck-code/tasks/<plan>/checklist/` (committed, optional, only through `ck-checklist`) and the one human-check line a PASS ticks in a story; commits both as `chore(tasks): record manual verification for <plan>`; never `status:` |
 | `track`, `explain`, `guide`, `doctor` | Read-only |
 | `doctor --fix` | Reconciles derived state only (`ck-project backfill` to recover a missing `pr:` from the linked issue, then `ck-project reconcile`, then confirmed `ck-project landed` entries) — `delivery:`/`pr:` frontmatter, board columns, GitHub Issue/PR state; commits the changed story/`EPIC.md`/`OVERVIEW.md` files as `chore(tasks): reconcile delivery with GitHub`. Never writes `status:`, a story body, or source |
@@ -220,5 +220,5 @@ session-start hook.
 - **Indexes are generated, gitignored and disposable.** `STORIES_INDEX.md` and
   `EPICS_INDEX.md` are never hand-edited and never committed; a stale one is regenerated on
   the next read (`ck-view`, the session-start hook) or by `ck-index`. Doctor reports a
-  committed view as an ERROR (a v6 leftover — `/ck-code:migrate`). The separate GitHub axis
+  committed view as an ERROR (`git rm --cached` it). The separate GitHub axis
   is reconciled by `/ck-code:doctor --fix` — see [`data-model.md`](data-model.md).

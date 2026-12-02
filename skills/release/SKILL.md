@@ -70,8 +70,7 @@ never open workflows or docs to rediscover what they already say.
 
 Read `docs/RELEASE.md`. When a `lesson:` line contradicts it (the recipe builds `on-tag` in a
 repo the facts show `budget-blocked`, while a `releases-repo:` has a release workflow), the 2.3
-question also offers the corrected `Build:` line. A recipe that says `Merge: auto` is read as
-`ask`, and the 2.3 question offers the corrected `Merge: ask` line in the same way.
+question also offers the corrected `Build:` line.
 
 ### 2.2 No recipe yet — draft one
 
@@ -218,8 +217,7 @@ A lesson is general: never a secret, a token, or a URL with credentials in it.
   a skill reached by a lite redirect BLOCKs instead of bouncing back.
 - **Never build where the recipe does not say** — a public build repo in the recipe means the
   private repo's CI is never waited on.
-- **Never merge a PR** — no `gh pr merge`, no GitHub auto-merge, not even when asked mid-run or
-  when a recipe says `Merge: auto`. The person merges; the skill checks.
+- **Never merge a PR** — no `gh pr merge`, no GitHub auto-merge, not even when asked mid-run. The person merges; the skill checks.
 - **Never push a tag before its release PR is merged**, and never tag anything but the merge
   commit on `Base:`.
 - **Never wait for a person by polling or sleeping** — ask with `AskUserQuestion`, then check

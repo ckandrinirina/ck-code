@@ -136,7 +136,7 @@ when its digest changed.
 
 ## Fidelity loop on a Figma card
 
-Everything in [§ Design fidelity loop](design-system.md#design-fidelity-loop) applies, except the
+Everything in [§ Design fidelity loop](design-fidelity.md#design-fidelity-loop) applies, except the
 following.
 
 - **Step 0, fonts.** There is no card shot to lend fonts to. `spec.md`'s `Fonts:` line lists
@@ -157,7 +157,7 @@ following.
   verdict is the list of differences, never the percentage.
 
 **What "the card is the spec" means for a Figma card**
-([§ Fidelity rules](design-system.md#fidelity-rules)):
+([§ Fidelity rules](design-fidelity.md#fidelity-rules)):
 
 - **Exact tier.** The spec is `spec.md`.
   - Build the element tree as the layer tree, in the same order.

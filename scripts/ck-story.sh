@@ -88,6 +88,9 @@ regenerate() {
     rc=$?
     if [ "$rc" -eq 127 ]; then
       echo "ck-story: WARN — ck-project not found; delivery and board not synced." >&2
+    elif [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qE 'gh not found|not reachable|gh is not authenticated|no .*settings|run /ck-code:config'; then
+      # gh missing, unauthenticated or the board unreachable fails fast: one clean line, no noise.
+      echo "ck-story: board sync skipped — $(printf '%s\n' "$out" | grep -E 'ck-project:' | tail -1 | sed 's/^ck-project: //')" >&2
     elif [ "$rc" -ne 0 ]; then
       echo "ck-story: WARN — ck-project sync reported a failure (board may lag):" >&2
       printf '%s\n' "$out" | tail -3 >&2
@@ -116,10 +119,15 @@ case "$CMD" in
     F="${1:-}"; [ -f "$F" ] || die "no such story file: ${F:-<empty>}"
     shift
     [ "$#" -gt 0 ] || die "files needs at least one path (usage: ck-story files <story.md> <path>…)"
+    for p in "$@"; do
+      case "$p" in *,*) die "a path with a comma cannot be stored in files: ($p)" ;; esac
+    done
     old="$(ck_fm "$F" files)"
-    merged="$( { ck_flow_list "$old"; for p in "$@"; do printf '%s\n' "${p#./}"; done; } | grep -v '^$' | LC_ALL=C sort -u)"
+    # A YAML block list (`files:` then `  - x` lines) is merged in, never dropped.
+    block="$(ck_fm_dump "$F" | awk '/^files:/ { on=1; next } on && /^[ \t]*-([ \t]|$)/ { sub(/^[ \t]*-[ \t]*/,""); gsub(/^["\047]|["\047]$/,""); print; next } { on=0 }')"
+    merged="$( { ck_flow_list "$old"; printf '%s\n' "$block"; for p in "$@"; do printf '%s\n' "${p#./}"; done; } | grep -v '^$' | LC_ALL=C sort -u)"
     new="[$(printf '%s\n' "$merged" | awk 'NR>1{printf ", "} {printf "%s", $0}')]"
-    if [ "$new" = "$old" ]; then
+    if [ "$new" = "$old" ] && [ -z "$block" ]; then
       echo "ck-story: files already current — no change"
       exit 0
     fi

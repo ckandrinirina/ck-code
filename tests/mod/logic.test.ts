@@ -81,6 +81,36 @@ describe('guards', () => {
     expect(gitCleanReason('echo git clean -X')).toBe(undefined)
     expect(gitCleanReason('GIT_DIR=x git clean -X')).toContain('ck-reclaim')
   })
+  test('a wrapped shell, a substitution and git global options do not hide git clean -x', async () => {
+    expect(gitCleanReason('bash -c "git clean -fdx"')).toContain('ck-reclaim')
+    expect(gitCleanReason("sh -c 'git clean -fdX'")).toContain('ck-reclaim')
+    expect(gitCleanReason('bash -lc "cd a && git clean -x"')).toContain('ck-reclaim')
+    expect(gitCleanReason('echo $(git clean -fdx)')).toContain('ck-reclaim')
+    expect(gitCleanReason('echo "$(git clean -X)"')).toContain('ck-reclaim')
+    expect(gitCleanReason('echo `git clean -fx`')).toContain('ck-reclaim')
+    expect(gitCleanReason('git --git-dir X --work-tree Y clean -fdx')).toContain('ck-reclaim')
+    expect(gitCleanReason('git --git-dir=X clean -X')).toContain('ck-reclaim')
+  })
+  test('a heredoc a shell runs is scanned; one that is only data is not', async () => {
+    expect(gitCleanReason("bash <<'EOF'\ngit clean -fdx\nEOF")).toContain('ck-reclaim')
+    expect(gitCleanReason('bash -s <<EOF\ngit clean -fdx\nEOF')).toContain('ck-reclaim')
+    expect(gitCleanReason("cat <<EOF | sh\ngit clean -X\nEOF")).toContain('ck-reclaim')
+    expect(gitCleanReason("cat <<'EOF'\ngit clean -fdx\nEOF")).toBe(undefined)
+  })
+  test('wrappers, keywords and a backslash do not hide git clean -x', async () => {
+    for (const c of [
+      'time git clean -fdx', 'nohup git clean -fdx', 'nice -n 5 git clean -x', 'exec git clean -X',
+      "eval 'git clean -fdx'", 'eval git clean -fdx', 'xargs git clean -x', '\\git clean -fdx',
+      '{ git clean -fdx; }', 'if true; then git clean -fdx; fi',
+    ]) expect(gitCleanReason(c)).toContain('ck-reclaim')
+    expect(gitCleanReason('time git clean -fd')).toBe(undefined)
+  })
+  test('the wrapped forms stay quiet without the x flag or inside plain text', async () => {
+    expect(gitCleanReason('bash -c "git clean -fd"')).toBe(undefined)
+    expect(gitCleanReason("echo '$(git clean -X)'")).toBe(undefined)
+    expect(gitCleanReason('git --git-dir X clean -fd')).toBe(undefined)
+    expect(gitCleanReason('git commit -m "$(cat <<\'EOF\'\nnote\ngit clean -x\nEOF\n)"')).toBe(undefined)
+  })
   test('quoted text is not a command; subshells and sudo do not hide one', async () => {
     expect(gitCleanReason('git commit -m "a; git clean -x b"')).toBe(undefined)
     expect(gitCleanReason("git commit -m 'a && git clean -X'")).toBe(undefined)

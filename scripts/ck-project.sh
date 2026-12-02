@@ -296,7 +296,6 @@ load_field() {
 }
 
 opt_id()   { [ -f "$WORK/opt/$(optkey "$1")" ] && cut -f1 "$WORK/opt/$(optkey "$1")"; }
-opt_name() { [ -f "$WORK/opt/$(optkey "$1")" ] && cut -f2 "$WORK/opt/$(optkey "$1")"; }
 
 # role_matches ROLE LOWERCASED-COLUMN-NAME — does this column play this role?
 # Ambiguous words are REJECTED by the wrong role before the right one is offered

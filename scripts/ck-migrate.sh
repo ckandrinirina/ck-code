@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ck-migrate.sh — bring an older ck-code project to the v8 layout, deterministically.
 #
-# Everything v6/v7 → v8 changes is mechanical, so it is a script, not prose a model
+# Everything v7 → v8 changes is mechanical, so it is a script, not prose a model
 # re-derives: it runs the same way every time and tests/smoke.sh proves it.
 #
 # Usage:
@@ -16,25 +16,11 @@
 #   0. Moves ck-code's files into _ck-code/ with git mv (history follows): tasks/,
 #      docs/architecture/, docs/specs/, docs/replica/, docs/design-brief.md. Every path
 #      written inside the moved Markdown and JSON is rewritten to its new home.
-# Then, for a v6 project only:
-#   1. Each plan's PROJECT_OVERVIEW.md / FEATURE_OVERVIEW.md becomes OVERVIEW.md with a
-#      frontmatter record: slug, title, integration, branch, issue, pr, delivery.
-#      The plan's level is the widest its epics used (feature → plan, then epic, then
-#      story). A `feature` PR v6 copied onto every such EPIC.md moves to the record.
-#   2. Every EPIC.md loses `integration:`, a plan property now. Its `## Dependencies`
-#      prose stays: it records why one epic waits on another, which blocked_by cannot.
-#   3. The views leave git: STORIES_INDEX.md files and FEATURE_INDEX.md are untracked,
-#      _ck-code/tasks/.gitignore excludes them, and they are regenerated as EPICS_INDEX.md.
-#   4. _ck-code/docs/specs/*/pre-spec.md becomes spec.md; `.metadata.json` drops the constant
-#      `stage` key.
-#   5. The design-system index.md frontmatter moves into manifest.json, its one home.
-#   Both JSON edits are line edits that keep the file's own formatting, so the diff
-#   shows the keys that moved and nothing else.
-#   6. _ck-code/tasks/VERSION.md is rewritten: layout: v8, requires: ck-code >= 7.36.0.
+#   1. _ck-code/tasks/VERSION.md is rewritten: layout: v8, requires: ck-code >= 7.36.0.
 #
 # Refuses: a dirty tree, a project that is already v8 (a no-op, exit 0), a newer layout,
-# a target that already exists, and a pre-v6 or ck-code-lite project (the migrate skill
-# converts those first).
+# a target that already exists, a v6-or-older project (install ck-code 7.36.x, run
+# /ck-code:migrate there, then update), and a ck-code-lite project (the migrate skill converts it).
 #
 # Idempotent: every step checks before it writes, so a second run finds nothing to do.
 
@@ -45,7 +31,7 @@ CK_HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
 . "$CK_HERE/lib/ck-common.sh"
 
 TARGET="${1:-}"
-case "$TARGET" in v8|v7|lite) ;; *) sed -n '3,38p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;; esac
+case "$TARGET" in v8|v7|lite) ;; *) awk 'NR>=3 { if ($0 !~ /^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 1 ;; esac
 shift
 DRY=0; COMMIT=0
 for a in "$@"; do
@@ -117,17 +103,26 @@ fi
 # The stamp, wherever it still is: _ck-code/ once moved, tasks/ before.
 stamp_file=_ck-code/tasks/VERSION.md; [ -f "$stamp_file" ] || stamp_file=tasks/VERSION.md
 layout="$(awk -F: '$1=="layout" { v=$2; gsub(/^[ \t]+|[ \t]+$/,"",v); print v; exit }' "$stamp_file" 2>/dev/null)"
-CONVERT=0
+V6MSG="this is a v6-or-older ck-code layout. Install ck-code 7.36.x, run /ck-code:migrate there, then update to ck-code 8"
+# An ordinary tasks/ folder is not ck-code's: only a stamp, a plan with epics, or a story with
+# frontmatter makes it one. Without any of them there is nothing to migrate.
+is_ck_tasks() {
+  [ -f tasks/VERSION.md ] && return 0
+  [ -n "$(find tasks -mindepth 2 -maxdepth 2 -name epics -type d 2>/dev/null | head -n 1)" ] && return 0
+  find tasks -type f -path '*/epics/*/stories/*.md' -exec grep -l '^id: ' {} + 2>/dev/null | grep -q .
+}
 case "$layout" in
-  v8) ;;
-  v7) [ -n "$(find tasks _ck-code/tasks -mindepth 2 -maxdepth 2 \( -name PROJECT_OVERVIEW.md -o -name FEATURE_OVERVIEW.md \) 2>/dev/null)" ] && CONVERT=1 ;;
-  v6|"") CONVERT=1 ;;
+  v8|v7) ;;
+  "") if [ ! -d _ck-code/tasks ] && ! is_ck_tasks; then
+        die "no ck-code project here (no tasks/VERSION.md, no tasks/<plan>/epics, no story with frontmatter) — nothing to migrate"
+      fi
+      die "no readable layout stamp — $V6MSG" ;;
   v[0-9]*) n=${layout#v}; [ "$n" -gt 8 ] 2>/dev/null && die "layout $layout is newer than this ck-code — update the plugin, never migrate down"
-           die "layout $layout is pre-v6 — /ck-code:migrate converts it to v6 first" ;;
+           die "layout $layout: $V6MSG" ;;
   *) die "unreadable layout stamp '$layout' in $stamp_file" ;;
 esac
-find tasks _ck-code/tasks -type f -path '*/epics/*/stories/*.md' -exec grep -L '^id: ' {} + 2>/dev/null | grep -q . \
-  && die "a story has no frontmatter id — this is a pre-v4 project; /ck-code:migrate converts it first"
+find tasks _ck-code/tasks -type f \( -name PROJECT_OVERVIEW.md -o -name FEATURE_OVERVIEW.md \) 2>/dev/null | grep -q . \
+  && die "a v6 plan record (PROJECT_OVERVIEW.md / FEATURE_OVERVIEW.md) is here — $V6MSG"
 
 # What moves into _ck-code/: every source still outside it.
 MOVES=""
@@ -144,7 +139,7 @@ if [ "$DRY" -eq 0 ] && [ -n "$dirty" ]; then
   die "the working tree is not clean — commit or stash first, so the migration is one revertable commit"
 fi
 
-echo "ck-migrate: ${layout:-v6} → v8$([ "$DRY" -eq 1 ] && echo ' · DRY RUN')"
+echo "ck-migrate: $layout → v8$([ "$DRY" -eq 1 ] && echo ' · DRY RUN')"
 
 # ---- 0: into _ck-code/ ----------------------------------------------------------------
 for p in $MOVES; do
@@ -158,176 +153,18 @@ if [ -n "$MOVES" ]; then
   say "paths    rewrite tasks/ and docs/… paths inside the moved .md and .json files"
   if [ "$DRY" -eq 0 ]; then
     rmdir docs 2>/dev/null
+    # Only paths ck-code itself writes: its own top-level tasks/ entries (the stamp, SETTINGS,
+    # the views, a plan folder) and its docs/ folders. A project's own tasks/… prose stays.
+    TASK_NAMES="$(ls -A _ck-code/tasks 2>/dev/null; printf '%s\n' VERSION.md SETTINGS.md EPICS_INDEX.md .gitignore)"
+    export TASK_NAMES
     find _ck-code -type f \( -name '*.md' -o -name '*.json' \) -print0 2>/dev/null \
-      | xargs -0 perl -pi -e 's{(?<![A-Za-z0-9_./-])(tasks/|docs/(?:architecture|specs|replica|design-brief\.md))}{_ck-code/$1}g'
+      | xargs -0 perl -pi -e 'BEGIN { $t = join "|", map { quotemeta } grep { length } split /\n/, $ENV{TASK_NAMES}; }
+          s{(?<![A-Za-z0-9_./-])(tasks/(?=(?:$t)(?![A-Za-z0-9_.-]))|docs/(?:architecture|specs|replica|design-brief\.md))}{_ck-code/$1}g'
   fi
 fi
-[ "$DRY" -eq 1 ] && [ "$CONVERT" -eq 1 ] && [ -n "$MOVES" ] \
-  && say "convert  then v6 → v7 inside _ck-code/: plan records, epic integration keys, views out of git, specs, design-system metadata"
 ck_root || [ "$DRY" -eq 1 ] || die "no _ck-code/tasks/ after the move"
 
-if [ "$CONVERT" -eq 1 ] && [ -d _ck-code/tasks ]; then
-
-# strip_key FILE KEY — drop one frontmatter line.
-strip_key() {
-  local f="$1" k="$2" tmp
-  grep -q "^$k:" "$f" || return 0
-  tmp="$(mktemp "$f.ck.XXXXXX")" || die "cannot create a temp file beside $f"; cp -p "$f" "$tmp"
-  awk -v key="$k" '
-    NR==1 { inb = ($0=="---"); print; next }
-    inb && $0=="---" { inb=0; print; next }
-    inb { i=index($0,":"); if (i>0 && substr($0,1,i-1)==key) next }
-    { print }' "$f" > "$tmp" && mv -f "$tmp" "$f"
-}
-
-# ---- 1 + 2: plan records and epic cleanup -------------------------------------
-while IFS= read -r plan; do
-  [ -n "$plan" ] || continue
-  old=""
-  for n in PROJECT_OVERVIEW.md FEATURE_OVERVIEW.md; do [ -f "$plan/$n" ] && { old="$plan/$n"; break; }; done
-  [ -n "$old" ] || continue
-
-  level=story; plan_pr=""; plan_dv=""; mixed=""
-  while IFS= read -r dir; do
-    [ -f "$dir/EPIC.md" ] || continue
-    lv="$(ck_fm "$dir/EPIC.md" integration)"
-    case "$lv" in
-      feature) level=plan
-               [ -n "$(ck_fm "$dir/EPIC.md" pr)" ] && { plan_pr="$(ck_fm "$dir/EPIC.md" pr)"; plan_dv="$(ck_fm "$dir/EPIC.md" delivery)"; } ;;
-      epic)    [ "$level" = story ] && level=epic ;;
-    esac
-    # An empty level is an epic v6 never asked about yet, not a choice of `story`.
-    [ -n "$lv" ] && case "$mixed" in *"$lv"*) ;; *) mixed="$mixed${mixed:+,}$lv" ;; esac
-  done < <(ck_epic_dirs "$plan")
-
-  base="$(basename "$plan")"
-  slug="${base#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_}"
-  slug="${slug#feature-}"
-  # The v6 templates headed the file "Project Overview: <name>"; the name is the title.
-  title="$(awk '/^# /{sub(/^# +/,""); sub(/^(Project|Feature) Overview: */,""); print; exit}' "$old")"
-  [ -n "$title" ] || title="$slug"
-  # A ": " inside an unquoted scalar makes YAML read a nested mapping.
-  case "$title" in *": "*|\"*|\'*|"#"*) title="\"$(printf '%s' "$title" | sed 's/"/\\"/g')\"" ;; esac
-  branch=""
-  if [ "$level" = plan ]; then
-    if git rev-parse --verify -q "refs/heads/feat/$base" >/dev/null || \
-       git rev-parse --verify -q "refs/remotes/origin/feat/$base" >/dev/null; then
-      branch="feat/$base"
-    else
-      branch="plan/$slug"
-    fi
-  fi
-
-  say "plan     $plan: $(basename "$old") → OVERVIEW.md  (integration: $level${branch:+, branch: $branch}${plan_pr:+, pr: $plan_pr})"
-  case "$mixed" in *,*) say "note     $plan epics used mixed levels ($mixed); the plan takes the widest, $level" ;; esac
-
-  if [ "$DRY" -eq 0 ]; then
-    git mv "$old" "$plan/OVERVIEW.md" || die "git mv $old failed"
-    tmp="$(mktemp)" || die "cannot create a temp file in ${TMPDIR:-/tmp}"
-    {
-      printf -- '---\nslug: %s\ntitle: %s\nintegration: %s\nbranch: %s\nissue:\npr: %s\ndelivery: %s\n---\n\n' \
-        "$slug" "$title" "$level" "$branch" "$plan_pr" "$plan_dv" | sed 's/: $/:/'
-      cat "$plan/OVERVIEW.md"
-    } > "$tmp" && cat "$tmp" > "$plan/OVERVIEW.md"
-    rm -f "$tmp"
-  fi
-
-  while IFS= read -r dir; do
-    ef="$dir/EPIC.md"
-    [ -f "$ef" ] || continue
-    if [ -n "$plan_pr" ] && [ "$(ck_fm "$ef" pr)" = "$plan_pr" ]; then
-      say "epic     $ef: plan PR #$plan_pr moves to the plan record"
-      do_ ck_fm_set "$ef" pr ""
-      do_ ck_fm_set "$ef" delivery ""
-    fi
-    if grep -q '^integration:' "$ef"; then say "epic     $ef: drop integration:"; do_ strip_key "$ef" integration; fi
-  done < <(ck_epic_dirs "$plan")
-done < <(ck_plans)
-
-# ---- 3: views out of git -----------------------------------------------------------
-tracked=$(git ls-files -- '_ck-code/tasks/*/STORIES_INDEX.md' _ck-code/tasks/FEATURE_INDEX.md 2>/dev/null)
-if [ -n "$tracked" ]; then
-  say "views    untrack $(printf '%s\n' "$tracked" | grep -c .) generated file(s)"
-  # shellcheck disable=SC2086  # generated paths carry no spaces
-  do_ git rm -q --cached $tracked
-fi
-if [ -f _ck-code/tasks/FEATURE_INDEX.md ]; then say "views    remove _ck-code/tasks/FEATURE_INDEX.md (now EPICS_INDEX.md)"; do_ rm -f _ck-code/tasks/FEATURE_INDEX.md; fi
-if [ ! -f _ck-code/tasks/.gitignore ] || ! grep -qx 'STORIES_INDEX.md' _ck-code/tasks/.gitignore; then
-  say "views    write _ck-code/tasks/.gitignore"
-  if [ "$DRY" -eq 0 ]; then
-    printf '%s\n' "# Generated by ck-code. The views regenerate from story frontmatter; never commit them." \
-      "STORIES_INDEX.md" "EPICS_INDEX.md" >> _ck-code/tasks/.gitignore
-  fi
-fi
-
-# ---- 4: specs ---------------------------------------------------------------------
-while IFS= read -r ps; do
-  [ -n "$ps" ] || continue
-  say "spec     $ps → $(dirname "$ps")/spec.md"
-  do_ git mv "$ps" "$(dirname "$ps")/spec.md"
-done < <(find _ck-code/docs/specs -mindepth 2 -maxdepth 2 -name pre-spec.md 2>/dev/null | sort)
-while IFS= read -r mj; do
-  [ -n "$mj" ] || continue
-  grep -q '"stage"' "$mj" || continue
-  say "spec     $mj: drop stage"
-  if [ "$DRY" -eq 0 ]; then
-    python3 -I - "$mj" <<'PY' || die "could not rewrite $mj"
-import re, sys
-p = sys.argv[1]
-lines = open(p).read().split("\n")
-out = []
-for i, l in enumerate(lines):
-    if re.match(r'^\s*"stage"\s*:', l):
-        # The dropped key was the last one: the line before it loses its comma.
-        if not l.rstrip().endswith(",") and out and out[-1].rstrip().endswith(","):
-            out[-1] = out[-1].rstrip()[:-1]
-        continue
-    out.append(l)
-open(p, "w").write("\n".join(out))
-PY
-  fi
-done < <(find _ck-code/docs/specs -mindepth 2 -maxdepth 2 -name .metadata.json 2>/dev/null | sort)
-
-# ---- 5: design-system metadata --------------------------------------------------------
-dsi=_ck-code/docs/architecture/design-system/index.md
-dsm=_ck-code/docs/architecture/design-system/manifest.json
-if [ -f "$dsi" ] && [ "$(head -1 "$dsi")" = "---" ]; then
-  say "design   $dsi frontmatter → $dsm"
-  if [ "$DRY" -eq 0 ]; then
-    python3 -I - "$dsi" "$dsm" <<'PY' || die "could not move the design-system metadata"
-import json, os, re, sys
-idx, man = sys.argv[1], sys.argv[2]
-text = open(idx).read()
-m = re.match(r'---\n(.*?)\n---\n\n?', text, re.S)
-fm = dict(re.findall(r'^([a-z_]+):\s*(.*)$', m.group(1), re.M)) if m else {}
-keys = [("project_id", "projectId"), ("project_name", "projectName"),
-        ("project_updated_at", "projectUpdatedAt"), ("synced_at", "syncedAt"),
-        ("tokens_path", "tokensPath")]
-if os.path.exists(man):
-    body = open(man).read()
-    have = json.loads(body)
-    add = [(v, fm[k].strip().strip('"\'')) for k, v in keys if k in fm and v not in have]
-    if add:
-        # Insert right after the opening brace, in the manifest's own indentation.
-        ind = re.search(r'\n(\s+)"', body)
-        ind = ind.group(1) if ind else "  "
-        ins = "".join('\n%s%s: %s,' % (ind, json.dumps(k), json.dumps(v)) for k, v in add)
-        body = body.replace("{", "{" + ins, 1)
-        json.loads(body)
-        open(man, "w").write(body)
-else:
-    d = {v: fm[k].strip().strip('"\'') for k, v in keys if k in fm}
-    d["cards"] = []
-    open(man, "w").write(json.dumps(d, indent=2) + "\n")
-if m:
-    open(idx, "w").write(text[m.end():])
-PY
-  fi
-fi
-
-fi  # CONVERT
-
-# ---- 6: stamp ------------------------------------------------------------------------
+# ---- 1: stamp ------------------------------------------------------------------------
 say "stamp    _ck-code/tasks/VERSION.md → layout: v8, requires: ck-code >= 7.36.0"
 if [ "$DRY" -eq 0 ]; then
   printf '%s\n' '<!-- AUTO-GENERATED by ck-code. DO NOT EDIT BY HAND. -->' '' 'layout: v8' \

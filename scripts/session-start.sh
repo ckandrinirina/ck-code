@@ -26,6 +26,9 @@ CK_HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
 # shellcheck source=scripts/lib/ck-stack.sh
 . "$CK_HERE/lib/ck-stack.sh"
 
+# A session launched from a subfolder must see the same project as one at the root.
+ck_root || true
+
 json_escape() { ck_json_escape "$1"; }
 
 # ---- this plugin's bin/ first on PATH ----------------------------------------
@@ -60,8 +63,6 @@ emit_plain() {
 # short-circuits the version gate at Tier 1 and never reaches its stamp step again.
 # Purely local, idempotent, and announced -- never silent.
 #
-# Computed before the _ck-code/tasks/ check: the leftover-vendor warning applies to a project with
-# no plan yet.
 CK_NOTE=""
 guard_notice() {
   local sh want have
@@ -78,15 +79,6 @@ guard_notice() {
         CK_NOTE="ck-code wrote .claude/ck-code-required.sh and a SessionStart entry in .claude/settings.json, so a clone of this repo on a machine without ck-code is told to install it first -- commit both."
       fi
     fi
-  fi
-
-  # Vendoring was removed in 6.11.0. A copy left behind by it still loads as
-  # ck-code@skills-dir, a *different* plugin id from ck-code@ck-marketplace -- neither
-  # shadows the other, so both run and every /ck-code:* command is listed twice, one of
-  # them frozen at whatever version was vendored. Reported only: the tree is committed
-  # project content, and deleting it is the user's call.
-  if [ -f .claude/skills/ck-code/.claude-plugin/plugin.json ]; then
-    CK_NOTE="${CK_NOTE:+$CK_NOTE }This project still carries a vendored copy of ck-code at .claude/skills/ck-code/. Vendoring was removed in 6.11.0; while that folder is present every /ck-code:* command is listed twice and one copy never updates. Delete the folder, remove the ck-code@skills-dir key from .claude/settings.json, then run /plugin install ck-code@ck-marketplace."
   fi
 }
 guard_notice

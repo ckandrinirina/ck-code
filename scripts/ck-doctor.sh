@@ -114,11 +114,6 @@ check_layout() {
   else
     row layout "$got${req:+ (requires >= $req)}" OK
   fi
-
-  if ls .claude/skills/experts/*/SKILL.md .claude/skills/guides/*/SKILL.md >/dev/null 2>&1; then
-    row "team layout" "nested experts//guides/ folders" ERROR
-    note "nested skills are never registered by Claude Code — /ck-code:migrate flattens them"
-  fi
 }
 
 # ---- 2. story frontmatter ----------------------------------------------------
@@ -189,10 +184,10 @@ PY
 check_indexes() {
   local tracked stale="" n=0 p
   [ -d _ck-code/tasks ] || { row views "no _ck-code/tasks/ to check" WARN; return; }
-  # v8 keeps the views out of git. A committed one is a v6 leftover: every state change
-  # would dirty the tree again, and parallel worktrees would conflict on it at merge.
+  # v8 keeps the views out of git: a committed one would dirty the tree at every state
+  # change, and parallel worktrees would conflict on it at merge.
   tracked=$(git ls-files -- '_ck-code/tasks/STORIES_INDEX.md' '_ck-code/tasks/*/STORIES_INDEX.md' \
-              _ck-code/tasks/EPICS_INDEX.md _ck-code/tasks/FEATURE_INDEX.md 2>/dev/null)
+              _ck-code/tasks/EPICS_INDEX.md 2>/dev/null)
   if [ -n "$tracked" ]; then
     row views "committed to git" ERROR
     printf '%s\n' "$tracked" | sed 's/^/                   ✗ tracked /'
@@ -702,15 +697,6 @@ check_bootstrap() {
       row "bootstrap git" "not committed" WARN
       note "run: git add $guard .claude/settings.json"
     fi
-  fi
-
-  # Left by the vendor skill, removed in 6.11.0. ck-code@skills-dir and
-  # ck-code@ck-marketplace are distinct plugin ids, so neither shadows the other: both
-  # load, every /ck-code:* command is listed twice, and the vendored one never updates.
-  if [ -f .claude/skills/ck-code/.claude-plugin/plugin.json ]; then
-    row "vendored copy" "left by the removed vendor skill" WARN
-    note "delete .claude/skills/ck-code/ and the ck-code@skills-dir key in .claude/settings.json"
-    note "then: /plugin install ck-code@ck-marketplace"
   fi
   return 0
 }

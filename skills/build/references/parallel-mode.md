@@ -1,8 +1,7 @@
 # Parallel Mode — Orchestration Detail (P1–P9)
 
-Detail for `SKILL.md` § PARALLEL MODE. Read when two or more stories are in scope, when
-`--epic NN` orchestrates a single remaining story, or for the sections SINGLE-STORY DISPATCH
-links (P3 team gate, P5 solo integrity, model tier, affected tests). The orchestrator decides, verifies, and
+Read **first** when two or more stories are in scope, or `--epic NN` orchestrates (even one remaining
+story). A single-story build reads [single-story.md](single-story.md) instead. The orchestrator decides, verifies, and
 merges; it never builds, tests, or reads source.
 **It never waits on a run either**: read [qa-lane.md](../../../references/qa-lane.md) before P7.
 
@@ -117,7 +116,7 @@ trunk**. So when `resolve_parent` returns the default branch, do not check it ou
 plan a dispatch: carry the switch into P3's single question — **Switch this plan to epic
 level** (`ck-plan set _ck-code/tasks/<Plan> integration=epic`, create `epic/<NN>-<slug>` from
 `<trunk>`, and that branch becomes `$TARGET`) or **Cancel** (the stories stay untouched;
-build them one at a time, each by SINGLE-STORY DISPATCH). P2 may be planned meanwhile; nothing is dispatched until
+build them one at a time, each by [single-story.md](single-story.md)). P2 may be planned meanwhile; nothing is dispatched until
 the answer lands.
 
 **Check out `$TARGET` and verify HEAD, before the announce.** Creating it when absent is part
@@ -163,7 +162,7 @@ every plan ([`data-model.md`](../../../references/data-model.md#epic-and-story-n
 so an `--epic NN` — or the `EE` of any story ID — names exactly one plan folder:
 
 ```bash
-find tasks -mindepth 3 -maxdepth 3 -type d -path '_ck-code/tasks/*/epics/NN_*'
+find _ck-code/tasks -mindepth 3 -maxdepth 3 -type d -path '*/epics/NN_*'
 ```
 
 - exactly one match → its `_ck-code/tasks/<Plan>/` is the plan; proceed
@@ -191,7 +190,7 @@ step 4).
 
 **One story in scope from anything other than `--epic NN`** — an explicit story path, a lone
 story ID, a single-story pick from the 1.2 menu — **is never orchestrated here**: hand it to
-SKILL.md Phase 1.3 and on to SINGLE-STORY DISPATCH (still one solo agent, on the story's own
+SKILL.md Phase 1.3 and on to [single-story.md](single-story.md) (still one solo agent, on the story's own
 branch, so the plan's level is never switched for it).
 **`--epic NN` always orchestrates**, even when one story remains: it dispatches that story
 solo at P4 (no worktree), because an epic run keeps the orchestrator's context clean and lands
@@ -206,7 +205,7 @@ worktrees are reported only, never swept.
 
 **Background check, last.** With `$TARGET` checked out, run `ck-headless`. `ck-headless: OK` →
 go on. `FOREGROUND` lines → before any wave, dispatch the one
-[Background conversion](agent-prompts.md#background-conversion-p1) agent on `$TARGET`, then
+[background conversion](#background-conversion-p1-agent) agent on `$TARGET`, then
 verify from git: one new commit, a clean tree, and `ck-headless: OK` on a re-run. A wave never
 starts on a foreground suite: every peer's QA would open the window. A conversion that returns
 `blocked` stops the run with its reason. Under `--auto` the conversion still runs, with no
@@ -216,6 +215,35 @@ question ([background-tests.md](../../../references/background-tests.md)).
 touches. The suites go into every dispatch as `Heavy:` lines, and `CANDIDATE` lines add one question to
 P3's call. A new `.ck-heavy-tests` is committed on `$TARGET` before any wave, because a worktree
 sees only committed work ([heavy-tests.md](../../../references/heavy-tests.md)).
+
+### Background conversion (P1 agent)
+
+PARALLEL MODE P1 dispatches this once, when `ck-headless` printed `FOREGROUND` lines, before any
+wave. It runs solo on `$TARGET` in the main checkout. There is no story: the job is the
+conversion and nothing else.
+
+```
+subagent_type: general-purpose
+model: sonnet
+description: "Run e2e suites in the background"
+prompt: |
+  You are in the main checkout on branch <$TARGET>. Before any edit, run
+  `git rev-parse --abbrev-ref HEAD`; if it does not print <$TARGET>, change nothing and
+  return `blocked: on <branch>`. Never create, switch, rebase or reset a branch.
+
+  These setups open a window in front of the user while tests run:
+    <the ck-headless FOREGROUND lines, verbatim>
+
+  Read <absolute path of ck-code/references/background-tests.md> once and apply its
+  conversion for each line, merging into the existing code. Change nothing else, and never
+  write a `ck-headless: allow` marker. Then:
+    1. `ck-headless` must print `ck-headless: OK`.
+    2. Run the e2e suite once: `ck-qa run bg --reuse e2e='<the project's e2e command>'`
+       (600000 ms Bash timeout; on `ck-qa: RUNNING`, `ck-qa wait bg`). It must pass.
+    3. Stage only the files you changed and commit once:
+       `test(e2e): run e2e suites in the background`. No AI references.
+  Return exactly one line: `converted: <files>` or `blocked: <reason>`.
+```
 
 ## P2 — Plan the waves
 
@@ -246,7 +274,7 @@ ls .claude/skills/expert-*/SKILL.md .claude/skills/guide-*/SKILL.md 2>/dev/null
 Empty output means `/ck-code:team` has never run and every dispatched agent would write
 generic code with no project experts, guides, or QA rules. When `_ck-code/tasks/SETTINGS.md` sets
 `experts: none` the gate never fires — dispatch as-is. Otherwise warn per
-[`skill-detection.md`](../../../references/skill-detection.md) § 4a.1: **Run /ck-code:team
+[`team-gate.md`](../../../references/team-gate.md): **Run /ck-code:team
 first** (recommended) → `Skill({ skill: "ck-code:team" })`, then dispatch with the generated
 skills in place; **Continue without experts this time** → dispatch as-is; **Never ask in this
 project** → write `experts: none` to the `_ck-code/tasks/SETTINGS.md` frontmatter, then dispatch as-is.
@@ -286,7 +314,7 @@ It offers exactly these two options, never a path into the trunk:
   say so when stories of the plan are already merged. `OVERVIEW.md` is now modified; the P4
   wave-start commit records it.
 - **Cancel** — dispatch nothing and leave every story's status exactly as it is; a
-  `story`-level plan is built one story at a time (SKILL.md SINGLE-STORY DISPATCH), each on
+  `story`-level plan is built one story at a time ([single-story.md](single-story.md)), each on
   its own `story/…` branch with its own PR.
 
 Never synthesize an epic branch without this answer, and never fall back to the trunk.
@@ -362,7 +390,7 @@ they run concurrently. Per story (full prompt: [agent-prompts.md](agent-prompts.
 - `isolation: "worktree"` — the harness cuts each agent its own git worktree from `$TARGET`;
   no manual `git worktree add`, no base-SHA pinning, no branch-collision guard. Changed
   worktrees persist for merge; unchanged ones auto-clean.
-- `subagent_type: "ck-code:story-implementer"` (falls back to `general-purpose`).
+- `subagent_type: "ck-code:story-implementer"`.
 - A stable **name** per agent (`story-EE-SS`) so P5 can resume it with `SendMessage`.
 - A prompt beginning `MODE: delegated` that names the absolute path of
   [story-cycle.md](story-cycle.md), which the agent follows in place of the `build` skill
@@ -672,3 +700,14 @@ option follows the level:
 Never tell the user to ship each story. When stories remain held or blocked, say so in the
 question: promotion waits until the epic is complete, so the hand-off becomes
 `/ck-code:track next` for the remaining work.
+
+## Hard gates and rules
+
+- **P1 / P3** — `$TARGET` is resolved, created, checked out and verified before any dispatch, and it is **never the trunk**: a `story`-level plan switches to `integration: epic` (`ck-plan set`) through the P3 question, or the run cancels. This mode never commits or merges on `main`/`develop`/`<trunk>`.
+- **P3 / P4 / P5 / P7** — team gate asked once per batch (never under `--auto`; skipped for `experts: none`); every story implemented by an agent, worktrees only for waves of ≥ 2; "done" derived from git; nothing merged without a review `QA: PASS`, nothing promoted without a green gate; never two waves ahead of a background run that is not green.
+- **Never send an explicitly-requested single story through PARALLEL MODE** — a story path, a single 1.2 pick, or a `fix`/`plan --quick` hand-off takes [single-story.md](single-story.md) on its own branch, so the plan's level is never switched for it. `--epic NN` is the exception: it always orchestrates, dispatching even a lone remaining story solo (P4).
+- **Never cut a worktree for a one-story wave** — solo dispatch runs in the main checkout. Worktrees are for concurrency; without a peer they buy nothing and cost a cold install.
+- **Never leave a merged story's worktree standing** — remove it before `git branch -d`, after `ck-reclaim` (or its test containers and volumes outlive it in the Docker VM); `git worktree prune` deletes nothing. A worktree kept for a held, blocked or conflicted story is passed to `ck-reclaim`, which frees its build output and Docker containers and keeps its source.
+- **Never build, test, lint, or read source in the orchestrator context** — it sees counts, names, statuses, SHAs and structured returns only.
+- **Never let a dispatched agent run `ck-index` or edit a generated index** — it changes only its own story's frontmatter (`status`, `files:`); this context runs `ck-index` and `ck-project sync` once per wave after merge and commits no view.
+- **Never span epics in one run** — every wave and every batch is scoped to a single epic.

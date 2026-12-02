@@ -9,7 +9,6 @@ the field specs and the manual-test bug-fix sub-loop steps.
 The Implementation Summary block (template in `story-template.md`) must record:
 
 - TDD iteration count
-- QA iteration count
 - tests written
 - files created / modified counts
 - **unplanned changes count** (from `## Unplanned Changes` if present, else "none")

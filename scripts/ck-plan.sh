@@ -30,7 +30,7 @@ esac
 PLAN="${PLAN%/}"
 [ -n "$PLAN" ] && [ -d "$PLAN" ] || die "no such plan directory: ${PLAN:-<empty>}"
 OV="$PLAN/OVERVIEW.md"
-[ -f "$OV" ] || die "$PLAN has no OVERVIEW.md — run /ck-code:migrate if this is a v6 plan"
+[ -f "$OV" ] || die "$PLAN has no OVERVIEW.md"
 shift 2
 
 if [ "$CMD" = get ]; then

@@ -146,7 +146,7 @@ let turn: Turn | undefined;
 // ---- project probes ------------------------------------------------------------------
 
 // Kept word for word in both plugins' mods. The project is the nearest folder, from the
-// session's cwd up, holding _ck-code-lite/, _ck-code/, tasks/ or docs/ — never past the repository's top (.git) — so a
+// session's cwd up, holding _ck-code-lite/, _ck-code/ or a pre-v8 tasks/ (see preV8Marker) — never past the repository's top (.git) — so a
 // shell cd into a subfolder keeps the band, the routing and the guards.
 async function projectRoot($: EngineInterface): Promise<string> {
   const cwd = await $.session.cwd();
@@ -154,8 +154,7 @@ async function projectRoot($: EngineInterface): Promise<string> {
     if (
       (await $.fs.exists(`${dir}/_ck-code-lite`)) ||
       (await $.fs.exists(`${dir}/_ck-code`)) ||
-      (await $.fs.exists(`${dir}/tasks`)) ||
-      (await $.fs.exists(`${dir}/docs`))
+      (await preV8Marker($, dir))
     )
       return dir;
     const up = dir.replace(/\/[^/]+$/, "");
@@ -165,6 +164,23 @@ async function projectRoot($: EngineInterface): Promise<string> {
   }
 }
 
+// A pre-v8 project keeps tasks/ and docs/ at its root. A bare tasks/ or docs/ folder is
+// every monorepo package's own, so it counts only with a stamp, a lite plan or a plan's
+// epics folder beside it.
+async function preV8Marker($: EngineInterface, dir: string): Promise<boolean> {
+  if (
+    (await $.fs.exists(`${dir}/tasks/VERSION.md`)) ||
+    (await $.fs.exists(`${dir}/tasks/PLAN.md`))
+  )
+    return true;
+  if (!(await $.fs.exists(`${dir}/tasks`))) return false;
+  for (const entry of await $.fs.list(`${dir}/tasks`)) {
+    if (entry.kind === "dir" && (await $.fs.exists(`${dir}/tasks/${entry.name}/epics`)))
+      return true;
+  }
+  return false;
+}
+
 // A lite layout (isLiteLayout, shared with ck-code-lite's mod and the skills' plugin guards)
 // is ck-code-lite's, and that plugin owns it. Otherwise a ck-code project has a stamp,
 // _ck-code/docs/architecture, _ck-code/docs/specs or a _ck-code/tasks/<plan>/epics. Each
@@ -172,15 +188,18 @@ async function projectRoot($: EngineInterface): Promise<string> {
 // owner until /ck-code:migrate moves it.
 async function projectKind($: EngineInterface): Promise<ProjectKind> {
   const root = await projectRoot($);
+  const preV8 = await preV8Marker($, root);
   const either = async (now: string, before: string) =>
-    (await $.fs.exists(`${root}/${now}`)) || (await $.fs.exists(`${root}/${before}`));
+    (await $.fs.exists(`${root}/${now}`)) ||
+    (preV8 && (await $.fs.exists(`${root}/${before}`)));
   const stamp = await either("_ck-code/tasks/VERSION.md", "tasks/VERSION.md");
   const architectureDir = await either("_ck-code/docs/architecture", "docs/architecture");
   const lite = isLiteLayout({
     stamp,
     plan: await either("_ck-code-lite/tasks/PLAN.md", "tasks/PLAN.md"),
     architectureDir,
-    architectureDoc: await either("_ck-code-lite/docs/ARCHITECTURE.md", "docs/ARCHITECTURE.md"),
+    // a root docs/ARCHITECTURE.md is the project's own: a pre-1.28 lite project is caught by its plan
+    architectureDoc: await $.fs.exists(`${root}/_ck-code-lite/docs/ARCHITECTURE.md`),
   });
   if (lite) return "lite";
   if (stamp || architectureDir) return "code";
@@ -241,6 +260,8 @@ async function refreshBand($: EngineInterface): Promise<void> {
     }
     // Story-id completion reads these, band or no band.
     if (!bandOn) {
+      // The views are not committed: regenerate a missing or stale one first, as the band path does.
+      await script($, "ck-view.sh", ["state"]);
       stories = await loadStories($);
       return;
     }

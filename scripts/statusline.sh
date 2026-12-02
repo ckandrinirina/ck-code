@@ -266,15 +266,10 @@ feat_name=""
 epic_name=""
 if [ -n "$plan" ]; then
   feat_name=${plan##*/}
-  # Strip the date stamp (and the `feature-` prefix older plan folders carry): filing
-  # metadata, identical on every row, and never what distinguishes one plan.
+  # Strip the date stamp: filing metadata, identical on every row, and never what
+  # distinguishes one plan.
   case "$feat_name" in
     [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_*) feat_name=${feat_name#*_} ;;
-    [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*) feat_name=${feat_name#????-??-??-} ;;
-  esac
-  case "$feat_name" in
-    feature-*) feat_name=${feat_name#feature-} ;;
-    feat-*)    feat_name=${feat_name#feat-} ;;
   esac
 
   if [ -n "$epic_ctx" ]; then

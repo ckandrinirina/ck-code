@@ -55,10 +55,9 @@ brief it parses with regex. Define the return shape in the dispatch prompt (e.g.
 `status`, `findings: [...]`, `path`, `remaining: [...]`) and collect fields, never
 sentences. A schema return is machine-checkable — a missing or malformed field is caught
 at collection instead of silently mis-parsed — and it keeps the orchestrator's context
-lean because it never re-reads the subagent's working prose. The v3 "return a brief the
-orchestrator scans" convention is replaced: state the schema, require the schema, read the
-schema. This applies to every registered ck-code agent too — `story-implementer` returns
-`{status, branch, commits, remaining, criteria_met}`, `qa-validator` returns a
+lean because it never re-reads the subagent's working prose. State the schema, require the
+schema, read the schema. This applies to every registered ck-code agent too — `story-implementer` returns
+`{status, branch, commits, remaining, criteria_met, route}`, `qa-validator` returns a
 `QA: PASS/FAIL` verdict line, `conflict-analyzer` returns `{order, report[], error}`.
 
 ## Model tier (pass `model:` on every dispatch)

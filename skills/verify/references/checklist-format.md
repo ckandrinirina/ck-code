@@ -32,7 +32,6 @@ ticks story human checks and tracks the session. `verify` edits only the Markdow
 | `ck-checklist record <plan> C-NN pass\|fail\|blocked\|skip ["words"]` | write an answer; prints the files to stage |
 | `ck-checklist set <plan> C-NN key=value…` | `detail`, `after`, `source`, `title`, `criterion`, `fix` |
 | `ck-checklist close <plan>` | end the session |
-| `ck-checklist import <plan>` | convert a format-1 `CHECKLIST.md` in place, or group 7.4.0's flat `checklist/C-NN_*.md` items into epic folders |
 
 ## Index — `CHECKLIST.md`
 
@@ -64,7 +63,7 @@ session_at: 2026-09-30
 
 | Key | Meaning |
 |---|---|
-| `format` | `2`. An index without it that holds `### C-NN` headings is format 1 → `import` |
+| `format` | `2` |
 | `session` | the last session number, never reused |
 | `session_scope` | `all` or `epic NN` while a session is open, empty once closed |
 | `session_all` | `true` when the session retests `pass` and `skip` items too |
@@ -162,14 +161,3 @@ A refresh (a re-run after more stories reach `done`) changes the checklist in pl
 4. A story leaving `done` for `bug` does not reset its items. A `fail` item whose stories are
    back at `done` is a Retest. Its status stays `fail` until the tester passes it.
 5. `## Not yet testable` in the index is rewritten to list the stories not `done`.
-
-## Format 1
-
-Before format 2, the whole checklist was one `CHECKLIST.md` with each item as a
-`### C-NN · <status> · <ids> — <name>` heading. `ck-checklist import` converts it in place:
-the index keeps Before you test and Not yet testable, each item becomes a file in its epic folder, `(was …)`
-and `→ fix NN-SS` become `was` and `fix`, and a human-check source finds its `criterion` in
-the story (a WARN asks for `set criterion=…` when the story has several).
-
-7.4.0 wrote items flat, as `checklist/C-NN_*.md`. Every command but `import` refuses them, and
-`import` moves each into its epic folder, contents unchanged.

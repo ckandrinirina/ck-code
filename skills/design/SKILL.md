@@ -84,10 +84,10 @@ Applies in ALL modes, and runs **once, in the orchestrator** — never inside a 
 
 Read `$ARGUMENTS`:
 
-- `optimize` → go to **PHASE O** (skip the design flow).
-- `sync` → go to **PHASE S** (skip the design flow).
-- `ds` (alone, or followed by a link) → go to **PHASE DS** (skip the design flow).
-- `replicate` (alone, or followed by a source) → go to **PHASE R**; it ends by handing its
+- `optimize` → `Read` [maintenance-playbook.md](references/maintenance-playbook.md), run **PHASE O** (skip the design flow).
+- `sync` → `Read` the same file, run **PHASE S** (skip the design flow).
+- `ds` (alone, or followed by a link) → `Read` [ds-mode.md](references/ds-mode.md), run **PHASE DS** (skip the design flow).
+- `replicate` (alone, or followed by a source) → `Read` [replicate-mode.md](references/replicate-mode.md), run **PHASE R**; it ends by handing its
   `REPLICA.md` to the design flow as the spec.
 - a spec path, or empty → the **design flow** below (New Project / Feature).
 
@@ -259,7 +259,7 @@ and the cache both draw on them):
   to the clipboard (`pbcopy`, else `wl-copy`, else `xclip -selection clipboard`, best-effort)
   and print spec PHASE 5.3's three-line hand-off. Never call `DesignSync` for it.
 - **Link one I have** → with a spec folder set `designSystem.status: "awaiting-link"`,
-  `briefPath: null`; then run [PHASE DS](#phase-ds-claude-design-system-optional), whose
+  `briefPath: null`; then run [PHASE DS](references/ds-mode.md), whose
   step 3 closes that `awaiting-link` to `linked`.
 - **Skip** → with a spec folder set `designSystem.status: "none"`, the other four sub-keys
   `null`. Without one nothing is written — the offer cannot recur, because a second design run
@@ -408,217 +408,12 @@ work this run added and flips it to `planned`.
 
 ---
 
-## PHASE O: OPTIMIZE (maintenance)
+## MAINTENANCE AND DS PHASES
 
-The token diet. Operates on the existing feature docs + `_shared.md` — never invents
-content, only restructures and reports. Dedup rules and the token report format live in
-[references/maintenance-playbook.md](references/maintenance-playbook.md).
-
-1. **Detect state (read-only):** Glob `_ck-code/docs/architecture/*.md` and
-   `_ck-code/docs/architecture/features/*/index.md`. If `_ck-code/docs/architecture/` does not exist, tell
-   the user to run `/ck-code:design` first and stop.
-2. **Measure** — report a per-doc token estimate (playbook format) and a total. Count the
-   feature docs from step 1 and announce the branch **before measuring the first one**:
-   at **≥3 feature docs**, dispatch one **read-only** `general-purpose` Agent per
-   `features/<slug>/index.md` (investigation variant, `model: haiku`) per
-   [../../references/subagent-fanout.md](../../references/subagent-fanout.md); each returns
-   `{token estimate, candidate shared sections}` and writes nothing. Merge here. Below 3
-   docs, measure inline. All writes stay sequential in the orchestrator.
-3. **Plan the dedup (no writes).** Find content that appears in 2+ feature docs (shared
-   components, base tables, common middleware) and build the **hoist plan** — one row per
-   block: the docs that hold it, the `_shared.md` heading it would land under, and the lines
-   it saves. Keep feature-specific extensions in the feature doc; only the shared core is
-   ever a candidate. Write nothing yet: a hoist removes content from a feature doc, so it
-   goes through step 4's gate.
-4. **Plan the prune, then gate both.** Flag sections that are empty, stale
-   `[TO BE DEFINED]`, or duplicate the global docs. Present the **hoist plan (step 3) and
-   the prune list together**, then ask **one `AskUserQuestion`** — `Apply both` /
-   `Hoists only` / `Prunes only` / `Cancel`. Apply only what the answer covers: a hoist
-   moves the canonical copy into `_shared.md` and replaces each occurrence with a link under
-   `## Shared dependencies`; a prune removes redundant prose and keeps tables/lists. Nothing
-   in either list is written before the answer.
-5. **Right-size** — if a feature doc really covers two features, propose a split; on
-   confirmation create the second doc + a note for the user to wire the new slug into `plan`.
-6. **Reindex** — if any feature doc was created/renamed, run
-   `ck-index` and update the `README.md` index.
-7. Report before/after token totals per doc and the total saved (playbook format).
-
----
-
-## PHASE S: SYNC (maintenance)
-
-Bring the doc set into lockstep with `EPICS_INDEX` — the "as the project grows" pass. This
-does **not** do layout migration (flat→subfolder, legacy layer docs) — that is `/ck-code:migrate`.
-
-1. **Detect state:** read `_ck-code/tasks/EPICS_INDEX.md`. If missing or lacking the generated
-   header, regenerate it (`ck-index`, local only) then read it. If
-   `_ck-code/docs/architecture/` does not exist, tell the user to run `/ck-code:design` and stop.
-2. For each epic in `EPICS_INDEX`, check whether
-   `_ck-code/docs/architecture/features/<slug>/index.md` exists.
-3. **Missing** → `mkdir -p features/<slug>/` and scaffold `features/<slug>/index.md` from the
-   Feature Doc template (frontmatter `slug`, header + section stubs + a `[TO BE DEFINED]`
-   note), using the epic's description for `## Summary`. Set `design:` from whether an epic
-   already routes to the slug
-   (`find tasks -path '*/epics/*' -name EPIC.md -exec grep -lx 'slug: <slug>' {} +`):
-   a match → `design: planned` (the work is already planned; a `pending` stub would make
-   `plan` plan it twice); none → `design: pending`. Do NOT invent
-   component/API/data detail — leave stubs for a real `design`/`build` pass to fill.
-4. **Slug drift** → a feature doc under a different slug than its epic (design used `roles`,
-   plan's epic is `role-management`) leaves `EPICS_INDEX.Docs` unresolved. Fix it in three
-   steps, confirming with `AskUserQuestion` before renaming whenever the pairing is
-   ambiguous (two candidate docs, or two epics claiming one doc):
-
-   ```bash
-   git mv _ck-code/docs/architecture/features/roles _ck-code/docs/architecture/features/role-management
-   ```
-
-   `git mv`, never copy-then-delete — the doc's history is the design history.
-
-   Then fix the **inbound links**, which are exactly these three places and no others: the
-   `_ck-code/docs/architecture/README.md` Feature Documents table row; any other feature doc's
-   `## Shared dependencies` entry or prose link pointing at the old folder; and the renamed
-   `index.md`'s own `slug:` frontmatter (set it to the epic slug). Its `../../` links to
-   `_shared.md` and the globals are unaffected — the folder moved sideways, not deeper.
-
-   Verify with a grep that must come back **empty** before the step is done:
-
-   ```bash
-   grep -rn 'features/roles' _ck-code/docs/architecture/ _ck-code/tasks/ 2>/dev/null
-   ```
-
-   Any surviving hit is an inbound link the rename missed; fix it and re-run the grep.
-5. **Reindex** — run `ck-index` so each generated
-   `EPICS_INDEX.Docs` cell resolves to the doc, and update the `README.md` Feature
-   Documents table.
-6. Report: docs scaffolded, renamed, and any features still lacking real design content (the
-   stubs) so the user knows what needs a `/ck-code:design` pass.
-
----
-
-## PHASE R: REPLICATE AN EXISTING APP
-
-Capture an app the user wants copied and distil it into `_ck-code/docs/replica/<slug>/REPLICA.md` — a
-spec the design flow turns into architecture docs, so the plan rebuilds it screen by screen.
-[`replicate.md`](../../references/replicate.md) owns the sources, copy policy, pack layout and
-template; run them, never restate them.
-
-Everything after `replicate` is the **source**: a URL, an app name or path (`.app`, an
-executable, an `.apk`), `cli <command>`, a source-tree path, or screenshot paths.
-
-### R.1 Identify and ask — one round
-
-Match the source to a row of [§ Sources](../../references/replicate.md#sources): an http(s)
-URL → web; a macOS `.app` or app name → `ck-replicate mac "<app>" --out _ck-code/docs/replica/<slug> --static-only`,
-whose toolkit line routes an Electron app to the `electron` row; a connected phone or an
-`.apk` → android; `cli <command>` → cli; a directory with source → source tree; image paths →
-screenshots. Announce `Replicate: <source> — <kind> → _ck-code/docs/replica/<slug>/`.
-
-Then **one `AskUserQuestion`, at most 3 questions** (the source too, when `$ARGUMENTS` named none):
-
-1. **Copy policy** — `Own app` / `Reference only` ([§ Copy policy](../../references/replicate.md#copy-policy)). Always asked.
-2. **Fidelity** — `Pixel` (Recommended for an own app) / `Structural` (Recommended otherwise).
-3. **Scope** (web only) — `Whole site, up to 12 pages` / `Specific sections` (Other → the paths, passed as `--include`).
-
-### R.2 Capture
-
-`mkdir -p _ck-code/docs/replica/<slug>`; append the three ignore lines from
-[§ Pack layout](../../references/replicate.md#pack-layout) to `.gitignore` when absent. Web and
-Electron → `ck-replicate doctor` first. Run the row's command; snap-per-screen kinds loop as
-§ Sources says. Relay each command's last line; on a failure take § Sources' fallback.
-
-### R.3 Distil
-
-Write `REPLICA.md` by [§ REPLICA.md](../../references/replicate.md#replicamd), then print:
-
-```
-=== REPLICA READY ===
-Source:  <source> (<kind>) · policy <own app|reference only> · fidelity <pixel|structural>
-Screens: <n> (S-01 … S-NN) · tokens <n> · components <n> · entities <n>
-Gaps:    <n> — listed in REPLICA.md § Gaps
-Pack:    _ck-code/docs/replica/<slug>/  (screenshots are git-ignored; REPLICA.md has the recapture command)
-```
-
-### R.4 Hand off
-
-One `AskUserQuestion`:
-
-- **Design from it now** (Recommended) → continue into the design flow with
-  `_ck-code/docs/replica/<slug>/REPLICA.md` as the spec path; Phase 2's questions start from its
-  `## Gaps`, and each feature doc lists the `S-NN` screens it owns
-  ([§ Planning from a replica](../../references/replicate.md#planning-from-a-replica)).
-- **Write a Claude Design brief first** → the design-first **Design first** answer, with
-  `REPLICA.md` as the requirement and its reference screenshots named for the user to attach.
-- **Stop here** → print `/ck-code:design _ck-code/docs/replica/<slug>/REPLICA.md`.
-
----
-
-## PHASE DS: CLAUDE DESIGN SYSTEM (optional)
-
-Link a `claude.ai/design` design system to this project and keep a git-tracked cache of it
-current, so `build` reproduces its components exactly. Entirely optional — a project that
-never runs this is unaffected by it.
-
-[`design-system.md`](../../references/design-system.md) owns the procedure. Do not restate
-its rules here; run them.
-
-Everything after `ds` in `$ARGUMENTS` is the **link** — a `claude.ai/design` URL, a
-`claude.ai/artifact/…` or `claude.ai/code/artifact/…` URL (a design moved to claude.ai), a
-`figma.com` URL, a bare project uuid, or a project name. Empty means "pick from a list" or
-"refresh". Two words are sub-modes instead:
-
-- **`ds preview`** — no `_ck-code/docs/architecture/design-system/` → say so and stop. Otherwise start
-  [§ Preview](../../references/design-system.md#preview) with `run_in_background`, relay its URL
-  and counts in two lines, say how to stop it, and that a reload shows a later build's shots.
-  Nothing else runs.
-- **`ds figma`** — create the design in Figma from the newest brief
-  (`_ck-code/docs/specs/*/design-brief.md` whose `.metadata.json` reads `awaiting-link`, else
-  `_ck-code/docs/design-brief.md`); none → hand off to `/ck-code:spec` to write one, and stop. Then
-  [figma.md § Create in Figma](../../references/figma.md#create-in-figma); a file URL coming back
-  continues as a Figma link below.
-
-**A `figma.com` link** → [figma.md](../../references/figma.md): probe the tier (§ Tiers) and run
-§ Import for it — `mkdir -p _ck-code/docs/architecture/design-system/cards` first, a linked project of
-another source pairs or replaces as in step 2 — then steps 3–5 below. No `DesignSync` is needed,
-so step 1 is skipped; a cache that is already Figma refreshes by re-running its import with
-`figmaSource`. The report adds the tier and names every frame whose rebuild matched under 98 %.
-
-**A claude.ai artifact link** (checked before any uuid in it) →
-[§ Link from an artifact](../../references/design-system.md#link-from-an-artifact) —
-`mkdir -p _ck-code/docs/architecture/design-system/cards` first, pairing or replacing as in step 2 — then
-steps 3–5. It needs `Artifact`, not `DesignSync`, so step 1 is skipped; a cache whose manifest
-has `artifactUrl` refreshes from that artifact by § Freshness protocol, never `DesignSync`.
-
-1. **Tool check** (skipped when the cached `manifest.json` has `artifactUrl` — that refresh
-   needs `Artifact`). If the `DesignSync` tool is unavailable in this session, print the one
-   line from [§ When DesignSync is unavailable](../../references/design-system.md#when-designsync-is-unavailable)
-   and STOP cleanly. Never error.
-2. **Branch on `_ck-code/docs/architecture/design-system/`:**
-   - **Absent, link given** → run
-     [§ From a handed-back URL](../../references/design-system.md#from-a-handed-back-url),
-     then steps 4–7 of § Linking a project. No picker.
-   - **Absent, no link** → run [§ Linking a project](../../references/design-system.md#linking-a-project)
-     steps 1–7. `mkdir -p _ck-code/docs/architecture/design-system/cards` before the first write.
-   - **Present** → run [§ Freshness protocol](../../references/design-system.md#freshness-protocol)
-     from Tier 0. Announce which tier the run started at in one line. A link resolving to a
-     **different** `projectId` than the cached one pairs or replaces per
-     [§ Design system and design together](../../references/design-system.md#design-system-and-design-together)
-     — asked via `AskUserQuestion` before anything is written, since a replace invalidates
-     every cached card.
-3. **Close every pending link** (first successful link only). Glob
-   `_ck-code/docs/specs/*/.metadata.json`; for each whose `designSystem.status` is `awaiting-link`,
-   set `status: "linked"`, `projectId`, `projectUrl` (the URL the user supplied, or the
-   project's own when picked), and `linkedAt` = today — re-emitting the whole file in the
-   canonical key order from
-   [`templates.md`](../spec/references/templates.md#write-procedure). Leaving one pending
-   makes the session-start reminder fire forever. Say how many specs were closed.
-4. **Report** with the DS Sync Report block in
-   [references/qna-examples.md](references/qna-examples.md). A Tier-0 stop reports
-   `up to date — 1 call` and nothing else.
-5. **Next step.** When this run created the cache for the first time, offer via
-   `AskUserQuestion` to run `/ck-code:team --regenerate` right now, per
-   [`skill-invocation.md`](../../references/skill-invocation.md) — that is what generates
-   `guide-design-system` and makes UI stories pick up the fidelity rules automatically. On
-   Skip, print the command.
+Their procedures are mode-specific references, read only in that mode (MODE ROUTING above):
+PHASE O (optimize) and PHASE S (sync) in [maintenance-playbook.md](references/maintenance-playbook.md),
+PHASE R in [replicate-mode.md](references/replicate-mode.md), PHASE DS in
+[ds-mode.md](references/ds-mode.md).
 
 ---
 

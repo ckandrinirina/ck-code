@@ -69,6 +69,7 @@ branch:       <the branch you worked on>   # the orchestrator needs it to merge 
 commits:      <number of commits you made>
 remaining:    [<unfinished acceptance criteria>, …]   # [] when status: done
 criteria_met: <checked criteria> / <total criteria>
+route:        QUICK | LEAN | FULL   # the final effort route (it may have stepped up)
 ```
 
 Report the branch with `git rev-parse --abbrev-ref HEAD`. In a worktree the harness named it
@@ -93,18 +94,12 @@ and its own check (6.3) green. If you did no work or hit a blocker, return
    no branch question, no `ck-index`, no manual-test gate (the orchestrator runs manual
    testing, after the merge for a wave), and no ship. A later `SendMessage` carrying review
    findings, a red background run or a manual-test report is a resume: fix on the same branch by the same cycle,
-   commit, and return the verdict again. You cannot prompt the user. No `Cycle:` line (an
-   older orchestrator) → `Skill({ skill: "ck-code:build", args: "<story path>" })`, whose
-   DELEGATED MODE sends you to the same file.
+   commit, and return the verdict again. You cannot prompt the user.
 3. **Commit after every TDD cycle / phase on the branch you are on** —
    that committed state is the only thing the orchestrator can resume (via `SendMessage`)
    if you stop early, so never suppress the per-phase commits or leave work uncommitted.
-4. At done (8.6), in your worktree (or solo branch), flip and record your own story
-   with no sync, then commit the story file with your last cycle: set the status as the
-   Cycle file's 8.6 says — `ck-story set <story path> status=done --no-sync` in Story Mode,
-   `ck-story set <story path> status=<prior_status> prior_status= --no-sync` in Bug-Fix Mode — and
-   `ck-story files <story path> $(git diff --name-only <Base SHA>...HEAD -- . ':!tasks')`.
-   In a story worktree `ck-story` refuses the board sync by itself anyway.
+4. At done (8.6), flip and record your own story exactly as the Cycle file's 8.6 says (`--no-sync`;
+   `files:` diffed against your `Base SHA`) and commit the story file with your last cycle.
 5. Return the structured verdict above.
 
 ## Constraints

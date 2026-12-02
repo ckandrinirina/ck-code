@@ -1,7 +1,7 @@
 # Branch Topology — Where Work Lands (Shared Source of Truth)
 
 Three integration levels, chosen **once per plan** and stored in the plan record,
-`_ck-code/tasks/<plan>/OVERVIEW.md`, as `integration:` ([`data-model.md`](data-model.md#plan-record-tasksplanoverviewmd)).
+`_ck-code/tasks/<plan>/OVERVIEW.md`, as `integration:` ([`data-model.md`](data-model.md#plan-record-_ck-codetasksplanoverviewmd)).
 Everything else on this page is derived from it. `build`, `ship` and `track` link here;
 none of them restates the rule.
 
@@ -85,7 +85,7 @@ asked for**; it is derived from the level.
 
 **`trunk_branch` settles the `main`/`develop` question once.** A team whose integration
 branch is not the repo default sets it in `_ck-code/tasks/SETTINGS.md`
-([`data-model.md`](data-model.md#project-settings-taskssettingsmd)) and `ship` stops asking
+([`data-model.md`](data-model.md#project-settings-_ck-codetaskssettingsmd)) and `ship` stops asking
 per PR. It is also the branch a PR must merge into for a story to reach
 `delivery: merged` ([`github-projects.md`](github-projects.md#reconciliation--how-delivery-merged-happens)):
 one trunk, one definition, no way for the PR base and the delivered test to disagree.

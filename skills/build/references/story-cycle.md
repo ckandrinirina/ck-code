@@ -54,9 +54,7 @@ commands, never from skipping a check:
   after you return ([qa-lane.md](../../../references/qa-lane.md)). Your own commands are the fast
   ones below. A slow command you do need (a heavy file, a compile) goes through `ck-qa`, is never
   re-run on an unchanged tree to see another slice of its log, and past 170 s prints
-  `ck-qa: RUNNING`: continue it with `ck-qa wait <id>` in the foreground, and never write an
-  `until`/`while … sleep` loop, a `pgrep` wait or a poll of a task's output file — it outlives
-  the agent, and some never end.
+  `ck-qa: RUNNING`: continue it with `ck-qa wait <id>` in the foreground, never a hand-written wait loop.
 - **Keep the inner loop targeted.** Every RED (4.4) and GREEN (5.2/5.3) of each cycle, and each
   refactoring (6.2) run the story's own test files — on Catch2, the test binaries with
   `-# '[#ClipTests]'`, never the whole `ctest` ([`qa-scope.md` § Catch2](qa-scope.md#catch2--one-process-per-binary)). Lint only the files the story touched,
@@ -66,7 +64,8 @@ commands, never from skipping a check:
   in the own check (6.3), and the build never runs here. A
   test run that compiles first (CMake, cargo, Swift, Gradle, Xcode, .NET) goes through `ck-qa`
   too, so worktrees building at once share the machine's CPU slots instead of each taking every
-  core ([§ QA runs go through `ck-qa`](../../../references/rtk.md#qa-runs-go-through-ck-qa)).
+  core. Write `npm run test` / `pnpm run test`, never `npm test`, never pipe a stack command into
+  `tail`/`grep`, and never write an `rtk` prefix: the user's output filter rewrites only the plain long form.
   A linter that takes no file paths waits for the background run.
 - **A heavy suite waits for the PR.** Never run a database, container or e2e file you did not
   write or edit, whatever `ck-affected` says: measured at 5–15 min per call, several calls a story.
@@ -89,7 +88,7 @@ Scale the *ceremony* to the story, never the guarantees. Read `size:` and fix th
 | `S`, prompt says `Route: QUICK` | **QUICK** | none | 2-task chain: change → check | none |
 
 **QUICK** is decided by the orchestrator, never here: the dispatch prompt's `Route: QUICK`
-line, set for a cosmetic `S` story ([SKILL.md § QUICK ROUTE](../SKILL.md#quick-route)). It
+line, set for a cosmetic `S` story ([single-story.md § QUICK ROUTE](single-story.md#quick-route)). It
 changes four phases and nothing else:
 
 - **2** loads `guide-conventions` alone when present. No arch-doc reads, no expert skills, no
@@ -136,9 +135,7 @@ re-run — a non-empty project must never reach Phase 3 with zero skills loaded,
 
 Follow [`skill-detection.md`](../../../references/skill-detection.md) end to end — it owns this
 phase: the arch-doc reads (Step 1), manifest-driven detection (Steps 2–3), the `ls` +
-**team gate** for a project with no skills (Step 4a / 4a.1 — `Run /ck-code:team first`
-invokes `Skill({ skill: "ck-code:team" })`, then redo this phase; `Never ask in this project`
-writes `experts: none` to `_ck-code/tasks/SETTINGS.md`, and with `experts: none` the gate never fires), the `Read`-only loading (Step 4b),
+empty-set handling (Step 4a — a delegated builder reports it and continues; the orchestrator's team gate runs before dispatch), the `Read`-only loading (Step 4b),
 and the mandatory "Skills loaded" report (Step 5). Do not restate its gates here; run them.
 
 Two build-specific bindings on top of that procedure:
@@ -297,7 +294,7 @@ widen this call to look for one.
 ### 6.4 Visual fidelity (UI stories with a linked design or a cited `S-NN` only)
 
 - **Linked Claude Design** (`_ck-code/docs/architecture/design-system/index.md` exists, the story touched
-  UI files) → run [`design-system.md` § Design fidelity loop](../../../references/design-system.md#design-fidelity-loop)
+  UI files) → run [`design-fidelity.md` § Design fidelity loop](../../../references/design-fidelity.md#design-fidelity-loop)
   now — shoot each mapped card and the built screen, diff, compare, up to 3 fix passes, record
   the `Design fidelity` line with the design map.
 - **Cited replica screen** → run [`replicate.md` § Fidelity loop](../../../references/replicate.md#fidelity-loop)
@@ -316,7 +313,7 @@ finding or a red run comes back as a resume: fix it (Phase 6 rules, a failing te
 behaviour defect), run the own check, commit, return the verdict again.
 
 **Inline fallback** (no `Agent` tool): commit, start the lane run as `qa-lane.md` says, review
-the diff here with [`qa-validation.md`](../../../references/qa-validation.md) in `review` mode,
+the diff here with [`qa-validation.md`](../../../references/qa-validation.md) in `review` mode (then [`qa-validation-inline.md`](../../../references/qa-validation-inline.md)),
 then 8.5. Iteration cap = 3, then `FIX MANUALLY / ACCEPT AS-IS / ABORT` (wording in output-blocks).
 
 **Known fixes.** A `lesson:` line under a `ck-qa` failure is a fix another project already
@@ -394,13 +391,13 @@ the work it must hold what was actually touched, because parallel conflict detec
 working tree included (inline-fallback work is not committed until `ship`), `_ck-code/tasks/` excluded:
 
 ```bash
-ck-story files <story-path> $(git diff --name-only "$(git merge-base <base> HEAD)" -- . ':!tasks') $(git ls-files --others --exclude-standard -- . ':!tasks')
+ck-story files <story-path> $(git diff --name-only "$(git merge-base <base> HEAD)" -- . ':!_ck-code/tasks') $(git ls-files --others --exclude-standard -- . ':!_ck-code/tasks')
 ```
 
 `ck-story files` merges (sorted, de-duplicated, never shrunk) and touches nothing else — no
 regenerate, no sync. An empty diff makes it print a usage error; ignore it.
 **Delegated**, diff the committed work against the `Base SHA` the dispatch prompt names
-(`git diff --name-only <base-sha>...HEAD -- . ':!tasks'`) and commit the story file with the
+(`git diff --name-only <base-sha>...HEAD -- . ':!_ck-code/tasks'`) and commit the story file with the
 last cycle.
 
 ---
@@ -434,7 +431,7 @@ read as `partial`, and the orchestrator verifies from git either way.
 - **Never ship code that reimplements what the repo already has** — 6.1 scans the diff for it, 6.2 collapses it, QA Step 3.5 verifies the scan ran ([`reuse-first.md`](../../../references/reuse-first.md#redundancy-scan-implementation)).
 - **Never ship a comment that restates the code or runs longer than it needs, or code that needs one to be read** — 6.1 runs the comment & readability scan, 6.2 fixes each hit, QA Step 3.5 verifies it ran ([`code-craft.md`](../../../references/code-craft.md#comment--readability-scan-implementation)).
 - **Never touch a file outside the story's `files:` without logging it** to `## Unplanned Changes` in the same Edit pass (5.2/6.2).
-- **Never run the suite, the full lint or the build in a builder, and never wait on one** — they run once, in the background, after the return ([qa-lane.md](../../../references/qa-lane.md)). The inner loop and the own check are the story's test files, lint on touched files and one typecheck. Never re-run a slow command on an unchanged tree.
+- **Never run the suite, the full lint or the build in a builder** (see TOOL-CALL DISCIPLINE) — the inner loop and the own check are the story's test files, lint on touched files and one typecheck.
 - **Never `find /` or search outside the repo** — resolve this file's links against its own directory and dependency types in the repo's `node_modules`.
 - **Never widen a bug fix beyond its recorded Fix Plan** (Bug-Fix Mode).
 - **Delegated, never ask, never ship, never run `ck-index`, and never change branch** — and never return `done` without every criterion checked and the own check green.

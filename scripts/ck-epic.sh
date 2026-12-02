@@ -69,11 +69,15 @@ fi
 
 pad() { printf '%02d' "$((10#$1))"; }
 
+# IDs are two digits everywhere (epic NN, story NN-SS, folders, the index): never mint a third.
+epic_cap() { [ "$1" -le 99 ] || die "epic numbers stop at 99 (IDs are two digits); this project already holds 99 — start a new project or retire old plans"; }
+story_cap() { [ "$1" -le 99 ] || die "story numbers stop at 99 within an epic (IDs are two digits); split the epic"; }
+
 # fetch — refresh remote branches and mirror every reservation into the local refs/ck-code/*,
 # so `next` and `check` see what teammates pushed. A failure only switches to offline.
 fetch() {
   [ "$ONLINE" = 1 ] || return 0
-  if ! git fetch --quiet --no-tags "$REMOTE" "+refs/heads/*:refs/remotes/$REMOTE/*" "+$NS/*:$NS/*" 2>"$TMP/fetch.err"; then
+  if ! git -c http.lowSpeedLimit=1 -c http.lowSpeedTime=15 fetch --quiet --no-tags "$REMOTE" "+refs/heads/*:refs/remotes/$REMOTE/*" "+$NS/*:$NS/*" 2>"$TMP/fetch.err"; then
     ONLINE=0; REASON="fetch from \`$REMOTE\` failed: $(grep -v '^$' "$TMP/fetch.err" | head -1)"
   fi
 }
@@ -143,7 +147,7 @@ push_reserve() {
     | git -c user.name="${by}" -c user.email="$(git config user.email 2>/dev/null || echo ck-code@localhost)" commit-tree "$tree")" || return 1
   for r in "$@"; do args="$args --force-with-lease=$r: $commit:$r"; done
   # shellcheck disable=SC2086  # $args is a list of plain ref specs, no spaces inside
-  if git push --porcelain --atomic "$REMOTE" $args >"$TMP/push.out" 2>&1; then
+  if git -c http.lowSpeedLimit=1 -c http.lowSpeedTime=15 push --porcelain --atomic "$REMOTE" $args >"$TMP/push.out" 2>&1; then
     for r in "$@"; do git update-ref "$r" "$commit"; done
     return 0
   fi
@@ -152,7 +156,7 @@ push_reserve() {
   # that refuses custom refs says something else again. Any of our refs now existing
   # there means someone holds the number.
   # shellcheck disable=SC2068
-  [ -n "$(git ls-remote "$REMOTE" $@ 2>/dev/null)" ] && return 2
+  [ -n "$(git -c http.lowSpeedLimit=1 -c http.lowSpeedTime=15 ls-remote "$REMOTE" $@ 2>/dev/null)" ] && return 2
   REASON="push to \`$REMOTE\` failed: $(grep -E '^(fatal|error|!|remote:)' "$TMP/push.out" | head -1)"
   return 1
 }
@@ -168,6 +172,7 @@ reserve_loop() {
   fetch
   for _ in 1 2 3 4 5 6 7 8; do
     if [ "$kind" = epics ]; then start="$(next_epic)"; else start="$(next_story "$ee")"; fi
+    if [ "$kind" = epics ]; then epic_cap $((start + count - 1)); else story_cap "$start"; fi
     if [ "$ONLINE" = 0 ]; then break; fi
     refs_list=""; i=0
     while [ "$i" -lt "$count" ]; do
@@ -256,6 +261,7 @@ renumber() {
   fi
   new="$(reserve_loop epics "$plan" 1 2>"$TMP/reserve.err")"
   grep -q 'WARN' "$TMP/reserve.err" && sed 's/^/  /' "$TMP/reserve.err"
+  [ -n "$new" ] || { sed 's/^/  /' "$TMP/reserve.err" >&2; return 1; }
   if git ls-files --error-unmatch "_ck-code/tasks/$ed" >/dev/null 2>&1; then
     git mv "_ck-code/tasks/$ed" "_ck-code/tasks/$plan/epics/${new}_$slug" || return 1
   else
@@ -274,8 +280,8 @@ renumber() {
   done
   for f in "_ck-code/tasks/$plan/ROADMAP.md" "_ck-code/tasks/$plan/OVERVIEW.md"; do
     [ -f "$f" ] || continue
-    sed -E -e "s/(^|[^0-9])${old}_$slug/\\1${new}_$slug/g" -e "s/(^|[^0-9])$old-([0-9]{2})([^0-9]|$)/\\1$new-\\2\\3/g" \
-           -e "s/(Epic )$old([^0-9]|$)/\\1$new\\2/g" "$f" > "$f.ck.tmp" && mv "$f.ck.tmp" "$f"
+    sed -E -e "s/(^|[^0-9])${old}_$slug/\\1${new}_$slug/g" -e "s/(Epic )$old([^0-9]|$)/\\1$new\\2/g" "$f" \
+      | OLD="$old" NEW="$new" perl -pe 's/(?<![0-9])$ENV{OLD}-(?=[0-9]{2}(?![0-9]))/$ENV{NEW}-/g' > "$f.ck.tmp" && mv "$f.ck.tmp" "$f"
   done
   echo "ck-epic: renumbered epic $old → $new in $plan (it clashed with $2)"
   echo "moved _ck-code/tasks/$ed _ck-code/tasks/$plan/epics/${new}_$slug"
@@ -322,10 +328,10 @@ CMD="${1:-}"
 case "$CMD" in
   next)
     fetch; [ "$ONLINE" = 1 ] || echo "ck-epic: WARN — remote not consulted ($REASON); the number may already be taken elsewhere" >&2
-    pad "$(next_epic)"; echo ;;
+    n="$(next_epic)"; epic_cap "$n"; pad "$n"; echo ;;
   next-story)
-    [ -n "${2:-}" ] || die "next-story needs an epic number"
-    fetch; pad "$(next_story "$(pad "$2")")"; echo ;;
+    case "${2:-}" in ''|*[!0-9]*) die "next-story needs an epic number" ;; esac
+    fetch; n="$(next_story "$(pad "$2")")"; story_cap "$n"; pad "$n"; echo ;;
   reserve)
     case "${2:-}" in ''|*[!0-9]*|0) die "reserve needs a positive count" ;; esac
     [ -n "${3:-}" ] || die "reserve needs the plan folder (_ck-code/tasks/<plan>)"

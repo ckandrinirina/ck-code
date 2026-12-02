@@ -23,6 +23,11 @@ case "$file" in
   /*) case "$file" in "$PWD"/*) ;; *) exit 0 ;; esac ;;
 esac
 
+# ck-code's own state (plans, stories, architecture docs) is never project source: no
+# formatter reflows it, whatever config the project has.
+rel="${file#"$PWD"/}"
+case "$rel" in _ck-code/*|_ck-code-lite/*|*/_ck-code/*|*/_ck-code-lite/*) exit 0 ;; esac
+
 have() { command -v "$1" >/dev/null 2>&1; }
 
 # Prettier runs ONLY when the project opts into it (a config is present). Otherwise
@@ -89,6 +94,26 @@ shfmt_opted_in() {
   return 1
 }
 
+# The Rust edition the project declares: the nearest rustfmt.toml / .rustfmt.toml, else the
+# nearest Cargo.toml that names one (a workspace member inheriting it finds the root's).
+rust_edition() {
+  local dir e f
+  case "$file" in
+    /*) dir=$(dirname "$file") ;;
+    *)  dir=$PWD/$(dirname "$file") ;;
+  esac
+  while :; do
+    for f in "$dir/rustfmt.toml" "$dir/.rustfmt.toml" "$dir/Cargo.toml"; do
+      [ -f "$f" ] || continue
+      e=$(sed -n 's/^[[:space:]]*edition[[:space:]]*=[[:space:]]*"\([0-9]*\)".*/\1/p' "$f" 2>/dev/null | head -1)
+      [ -n "$e" ] && { printf '%s' "$e"; return 0; }
+    done
+    [ "$dir" = "$PWD" ] || [ "$dir" = "/" ] && break
+    dir=$(dirname "$dir")
+  done
+  return 1
+}
+
 case "$file" in
   *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs|*.json|*.css|*.scss|*.less|*.html|*.vue|*.md|*.yaml|*.yml)
     if prettier_opted_in; then
@@ -96,12 +121,17 @@ case "$file" in
       elif have npx; then npx --no-install prettier --write "$file" >/dev/null 2>&1; fi
     fi ;;
   *.rs)
-    # Bare rustfmt assumes edition 2015 and chokes on modern syntax; try newest first.
-    # Language-standard formatter — always runs, no opt-in config to gate on.
+    # Language-standard formatter — always runs, no opt-in config to gate on. The edition
+    # is the project's own; only a project that names none gets newest-first guessing
+    # (bare rustfmt assumes 2015 and chokes on modern syntax).
     if have rustfmt; then
-      rustfmt --edition 2024 "$file" >/dev/null 2>&1 \
-        || rustfmt --edition 2021 "$file" >/dev/null 2>&1 \
-        || rustfmt "$file" >/dev/null 2>&1
+      if ed=$(rust_edition); then
+        rustfmt --edition "$ed" "$file" >/dev/null 2>&1
+      else
+        rustfmt --edition 2024 "$file" >/dev/null 2>&1 \
+          || rustfmt --edition 2021 "$file" >/dev/null 2>&1 \
+          || rustfmt "$file" >/dev/null 2>&1
+      fi
     fi ;;
   *.py)
     if python_opted_in; then

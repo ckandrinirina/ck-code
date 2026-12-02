@@ -104,11 +104,11 @@ Both axes below are gated by **real detection**: TIER gates *breadth*, detection
 
 - (none) → **GENERATE** the derived skill set (merge-safe: existing skills are handled per [THE MERGE RULE](#the-merge-rule)).
 - `--check` → audit which skills are missing/present **for the resolved tier**, then STOP (report only — never prompts).
-- `--refresh` → bring the team back in line with the docs **and** the code: regenerate **only** the owned skills `ck-team stale` lists or a documented dependency change affects, after one approval → [PHASE R](#phase-r-refresh). **Merge-safe.** This is what `/ck-code:design` and `/ck-code:ship` hand off to.
+- `--refresh` → bring the team back in line with the docs **and** the code: regenerate **only** the owned skills `ck-team stale` lists or a documented dependency change affects, after one approval → [PHASE R](references/modes.md#phase-r-refresh). **Merge-safe.** This is what `/ck-code:design` and `/ck-code:ship` hand off to.
 - `--regenerate` → refresh **every** team-owned skill with fresh research, stale or not, **merge-safe** (see below).
-- `--conventions` → run **only** the house-rules capture → [PHASE C](#phase-c-conventions-capture). Not needed for a normal run: generation and `--regenerate` already offer it inline at [2.4](#24-present-the-plan-and-settle-house-conventions).
-- `--new expert <slug>` / `--new guide <slug>` → scaffold a custom skill → [PHASE N](#phase-n-new-custom-skill).
-- `--adjust <slug>` → edit one existing generated skill → [PHASE A](#phase-a-adjust).
+- `--conventions` → run **only** the house-rules capture → [PHASE C](references/modes.md#phase-c-conventions-capture). Not needed for a normal run: generation and `--regenerate` already offer it inline at [2.4](#24-present-the-plan-and-settle-house-conventions).
+- `--new expert <slug>` / `--new guide <slug>` → scaffold a custom skill → [PHASE N](references/modes.md#phase-n-new-custom-skill).
+- `--adjust <slug>` → edit one existing generated skill → [PHASE A](references/modes.md#phase-a-adjust).
 
 A depth flag combines with `--check`/`--regenerate` (e.g. `--max --check`). `--refresh`,
 `--conventions`, `--new`, and `--adjust` route to their own phase and ignore the depth flag
@@ -120,10 +120,12 @@ enforced schemas, scripted retry, resume — when their ≥8 thresholds and the 
 
 ## MODE ROUTING
 
-- `--refresh` → [PHASE R](#phase-r-refresh), then STOP.
-- `--conventions` → [PHASE C](#phase-c-conventions-capture), then STOP.
-- `--new …` → [PHASE N](#phase-n-new-custom-skill), then STOP.
-- `--adjust …` → [PHASE A](#phase-a-adjust), then STOP.
+For the four modes below, `Read` [references/modes.md](references/modes.md) first (the phase text lives there).
+
+- `--refresh` → [PHASE R](references/modes.md#phase-r-refresh), then STOP.
+- `--conventions` → [PHASE C](references/modes.md#phase-c-conventions-capture), then STOP.
+- `--new …` → [PHASE N](references/modes.md#phase-n-new-custom-skill), then STOP.
+- `--adjust …` → [PHASE A](references/modes.md#phase-a-adjust), then STOP.
 - otherwise → the generation pipeline (Phase 0.5 → Phase 4), which settles house conventions
   inline at [2.4](#24-present-the-plan-and-settle-house-conventions)/[2.5](#25-capture-house-conventions-inline).
 
@@ -162,7 +164,7 @@ Per target path, in **every** generation, `--refresh` and `--regenerate` run:
    ([`design-system.md`](../../references/design-system.md)), and a stale guide would keep
    enforcing tokens that no longer have a source. It applies to that one slug and no other —
    a `guide-<tech>` whose technology left `tech-stack.md` is reported as `? extra` and is
-   deleted only when the user picks it in [PHASE R](#phase-r-refresh) step 4. A
+   deleted only when the user picks it in [PHASE R](references/modes.md#phase-r-refresh) step 4. A
    `guide-design-system` whose marker the user removed falls under rule 2: PROTECTED,
    reported as preserved, the user deletes it.
 
@@ -396,7 +398,7 @@ conventions answer forward. On **Cancel**, STOP; nothing is captured. Layout:
 
 ### 2.5 Capture house conventions (inline)
 
-**Capture now** / **Refresh & merge** → run [PHASE C](#phase-c-conventions-capture) here, before
+**Capture now** / **Refresh & merge** → run [PHASE C](references/modes.md#phase-c-conventions-capture) here, before
 any file is written, so every prompt is front-loaded and Phase 3 runs unattended.
 **Skip** / **Keep as-is** → straight to Phase 3; record the choice for the 4.2 summary.
 
@@ -491,7 +493,7 @@ is the integration's off switch:
   report it as preserved, and say the cache it describes is gone.
 - **Present** → generate or refresh it, as below.
 
-When `index.md` exists, read it plus [`design-system.md`](../../references/design-system.md) and
+When `index.md` exists, read it plus [`design-fidelity.md`](../../references/design-fidelity.md) and
 write `.claude/skills/guide-design-system/SKILL.md` (both marker lines as the first body
 lines, `user-invocable: false`, same merge rule as every other guide):
 
@@ -518,15 +520,15 @@ Cached at `_ck-code/docs/architecture/design-system/`. Refresh with `/ck-code:de
 [the full ## Components table from index.md, verbatim]
 
 ## Before implementing a component
-[the numbered steps from design-system.md § Component lookup order, verbatim]
+[the numbered steps from design-fidelity.md § Component lookup order, verbatim]
 
 ## After GREEN
-Run the Design fidelity loop of ck-code's `references/design-system.md` — shoot the card and
+Run the Design fidelity loop of ck-code's `references/design-fidelity.md` — shoot the card and
 the built screen (`--fonts` the app's font folder), diff, fix up to 3 passes, record the
 `Design fidelity` line.
 
 ## Rules
-[the rules from design-system.md § Fidelity rules, verbatim]
+[the rules from design-fidelity.md § Fidelity rules, verbatim]
 ```
 
 The tables are copied **verbatim**, never summarized: this guide is what sits in context
@@ -584,163 +586,10 @@ experts are invoked directly, and state the 2.5 house-conventions outcome on its
 
 ---
 
-## PHASE R: REFRESH
+## PHASE R, C, N, A (mode-specific)
 
-**Goal:** bring the owned skills back in line with the architecture docs **and** the code,
-spending research only on what a change actually broke. Two sources of change: `design`
-edited `tech-stack.md`/`folder-structure.md` (`ck-team stale`), or the code moved under the
-docs — a package migration, a major bump, a removed library (`ck-team drift`). `ck-team` is
-the contract; never re-implement its comparisons by reading marker lines yourself.
-
-**Nothing is written before the step 4 approval** — no doc edit, no skill, no snapshot.
-
-1. **Detect** — all four, one message:
-
-   ```bash
-   ck-team digest
-   ck-team stale
-   ck-team drift
-   ck-team drift --relevant
-   ```
-
-   An empty digest means neither `tech-stack.md` nor `folder-structure.md` exists → say
-   there is nothing to compare against and STOP. `stale` prints one path per owned skill
-   whose SOURCES stamp differs from the digest or is missing (PROTECTED files never appear).
-   `drift` prints every code change since the last snapshot (`~ dep npm react 18 -> 19`,
-   `- dep npm redux 4`, `+ dep npm zustand 4`, `+ dir worker`); `--relevant` keeps only the
-   removed or major-bumped dependencies a guide, `tech-stack.md` or `guide-conventions`
-   already covers. **No `.claude/skills/.ck-team-stack` yet** → `drift` is empty; step 6
-   records the first snapshot.
-2. **Scope — the major-need filter.** Only these earn work:
-   - a skill `stale` lists — **unless** it is stale only because of this run's own doc
-     edits (step 5), which is restamped, never regenerated;
-   - for each `--relevant` line: the `guide-<tech>` for that library, any owned expert whose
-     body names it, the `tech-stack.md` row, and — when it names the library — a
-     **targeted** edit of `guide-conventions` (PROTECTED: only the lines that name it);
-   - a library **replacing** a removed one (a `+` line beside a relevant `-`, e.g. redux →
-     zustand): a new `guide-<tech>` only if it passes the 2.2 idiom bar;
-   - an owned `guide-<tech>` whose technology left the stack → **deletion candidate**, never
-     refreshed.
-
-   Everything else in `drift` — a new utility, a dev tool, a minor bump, a new folder no
-   expert's `paths:` misses — is **not** worked on: it is recorded by the snapshot and named
-   in one line of the plan. A minor or patch bump never reaches this list at all (the
-   fingerprint keeps majors only).
-3. **Nothing in scope** → `stale` empty and nothing scoped from drift: print
-   `Team is current (digest <digest>).`, and when `drift` printed anything or no snapshot
-   exists, ask one **AskUserQuestion** — **Record snapshot** / **Leave** — then STOP.
-4. **Present the plan — one AskUserQuestion, before any write.** Show, one line each: doc
-   edits (`tech-stack.md: React 18 → 19`), skills to refresh with the reason, guides to
-   create, the `guide-conventions` lines to change (quoted), and skills that will only be
-   restamped. Options:
-   - **Apply** — everything listed, then the deletion question below.
-   - **Pick** — a multi-select follow-up, nothing pre-selected, one option per item.
-   - **Record only** — change no doc and no skill; take the snapshot so these changes stop
-     being reported.
-   - **Cancel** — write nothing; the next `ship` or session start reports them again.
-
-   When deletion candidates exist and the user did not cancel, ask a second, multi-select
-   question, nothing pre-selected (`guide-redux — redux removed from package.json`). Delete
-   only what is picked (`rm -rf .claude/skills/guide-<tech>`); an unpicked one stays and is
-   reported as `? extra`.
-5. **Apply what was approved, in this order.**
-   1. Note which owned skills `ck-team stale` listed **before** any edit — only those are
-      regenerated for doc reasons.
-   2. Make the approved **minimal** edits to `tech-stack.md` / `folder-structure.md` —
-      the version cell, the added or removed row; never rewrite a section. These are the
-      docs `design` owns; touch only the facts the drift proved.
-   3. Research — Phase 1.6, **for the changed technologies only** (the 1.6a fan-out decision
-      applies to that count) — then rewrite each approved skill **inline** per THE MERGE RULE
-      step 3 and the 3.2/3.3/3.4 contracts: both marker lines with the new digest, every
-      MANUAL fence re-inserted verbatim. Every refreshed path already exists, so none goes to
-      an `Agent` or `Workflow` (3.1); a new guide follows 3.3 like any generation.
-   4. Edit `guide-conventions` only on the lines the user approved — the PHASE A minimal
-      edit, never a rewrite, never a GENERATED marker.
-   5. Restamp every owned skill the step 2 edits staled but no change concerns — they link
-      the docs, so a fact they do not mention cannot have made them wrong:
-
-      ```bash
-      ck-team restamp .claude/skills/expert-backend/SKILL.md .claude/skills/guide-sql/SKILL.md
-      ```
-
-   `guide-design-system` with its cache gone follows THE MERGE RULE step 4.
-6. **Snapshot and verify** — unless the user cancelled:
-
-   ```bash
-   ck-team snapshot
-   ck-team stale
-   ck-team drift
-   ```
-
-   `stale` must print nothing, or only a skill the user left out of **Pick**; `drift` must
-   print nothing. Then apply the Phase 4.1 size check to the rewritten files.
-7. **Report** refreshed, created, restamped, deleted and kept paths, one line each, and the
-   doc lines changed. Name `/ck-code:ship` to commit them when the run did not come from
-   `ship`. Then STOP — no hand-off to `plan`.
-
-## PHASE C: CONVENTIONS CAPTURE
-
-**Goal:** produce or refresh `guide-conventions/SKILL.md` from the project's real house
-rules — the conventions research cannot supply. This file is PROTECTED: it never carries the
-GENERATED marker, so `--refresh` and `--regenerate` never touch it.
-
-**Two entry points, never both in one run.** *Standalone* (`--conventions`) runs steps 1–4 in
-full, then STOPs. *Inline* (from [2.5](#25-capture-house-conventions-inline)) applies the two
-deltas marked below and continues to Phase 3.
-
-1. **Infer from the code first** (so questions are concrete): sample 3–6 representative
-   files per primary language (naming case, file/folder layout, import ordering, error
-   style, comment density); read lint/format configs (`.eslintrc`, `rustfmt.toml`,
-   `.prettierrc`, `ruff.toml`, `.editorconfig`) and any `CONVENTIONS.md`/`STYLE.md`/`CLAUDE.md`/`AGENTS.md`;
-   note the architectural shape (layering, module boundaries).
-   **Inline delta:** Phase 1.3 already located the source files, test layout, and lint/format
-   configs — open only the sampled files and convention docs not yet read. Never re-scan.
-2. **Confirm and fill gaps with the user.** Present what you inferred as a draft, then have
-   the user confirm/correct and add rules the code cannot reveal. Cover: naming; file &
-   folder structure; code style/formatting; architectural rules (layering, allowed/forbidden
-   deps); preferred & banned libraries/patterns; project-specific must/never rules. **Capture
-   only rules the user actually has** — never invent house rules to fill the template.
-3. **Write** `guide-conventions/SKILL.md` from the
-   [conventions template](references/guide-templates.md#guide-conventions-template):
-   `user-invocable: false`, `paths: ["**/*"]`, **no GENERATED marker**. If it already exists,
-   MERGE — keep sections the user did not change, update the rest. Every rule concrete, paired
-   with a short correct/incorrect example where useful.
-4. Report the rule areas covered; remind the user it auto-loads in `build`/`fix`, is read by
-   every expert, and is safe from `--refresh` and `--regenerate`.
-   **Inline delta:** skip this report — Phase 4.2 states the outcome once.
-
-## PHASE N: NEW CUSTOM SKILL
-
-**Goal:** scaffold a custom skill `team` would not derive, in the namespaces `build`/`fix`
-already scan. Its output is PROTECTED (no GENERATED marker).
-
-1. Confirm slug, prefix (`expert-` or `guide-`), and a one-sentence purpose.
-2. **Expert** → write `expert-<slug>/SKILL.md` from the
-   [base template](references/expert-templates.md#the-base-expert-template): frontmatter
-   (`name: expert-<slug>`, `description`), the resolved **Project context** links, and the
-   standard sections; the standards section must reference `/guide-conventions`.
-3. **Guide** → write `guide-<slug>/SKILL.md` with `user-invocable: false` and the
-   conventions/patterns/anti-patterns the user dictates.
-4. **`paths`/`keywords` — decided once, here, for both kinds.** Ask the user whether the
-   skill should auto-load. Auto-load → set `paths` (a real glob into the code it governs)
-   and `keywords`, which is what makes `build`/`fix` pick it up
-   ([`skill-detection.md`](../../references/skill-detection.md) Step 2). Invoke-only
-   (`/expert-<slug>`) → omit both keys. A guide with neither key never loads at all, so
-   confirm the choice rather than defaulting silently.
-5. Do **not** write the GENERATED or SOURCES marker — this file is hand-authored and permanent.
-
-## PHASE A: ADJUST
-
-**Goal:** refine one existing generated skill without a full regenerate.
-
-1. Read the target (`expert-<slug>/SKILL.md` or `guide-<slug>/SKILL.md`) fully. If absent →
-   report and STOP.
-2. Confirm the exact change with the user (add a rule, revise a section, add an example). Make
-   the **minimal targeted edit** — never rewrite the whole file. Preserve the marker lines, the
-   Project context section and the frontmatter.
-3. If the file is team-owned (GENERATED marker present) and the user wants the edit to survive
-   `--refresh`/`--regenerate`, wrap it in a `<!-- ck-code:team MANUAL START/END -->` fence — or move a
-   durable house rule into `guide-conventions` (`--conventions`) instead.
+`Read` [references/modes.md](references/modes.md) before any of them: PHASE R (refresh),
+PHASE C (conventions capture), PHASE N (new custom skill), PHASE A (adjust).
 
 ---
 

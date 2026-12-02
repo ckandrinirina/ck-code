@@ -126,13 +126,10 @@ l=$(awk -F: '/^layout:/{gsub(/[ v\t]/,"",$2); print $2; exit}' _ck-code/tasks/VE
 [ -n "$l" ] && [ "$l" -gt 8 ] 2>/dev/null && echo NEWER                                      # a later ck-code wrote this
 [ -f tasks/VERSION.md ] && echo V7                                                            # pre-v8 stamp at the root
 find tasks -mindepth 2 -maxdepth 2 -name epics 2>/dev/null | grep -q . && echo V7               # pre-v8 plan at the root
+find _ck-code/tasks -mindepth 3 -maxdepth 3 -type d -path '*/epics/*' 2>/dev/null | sed 's|.*/epics/||;s|_.*||' | sort | uniq -d | grep -q . && echo LEGACY  # one epic number in more than one plan
 [ "$l" = 6 ] && echo V6                                                                       # v6 stamp
 find tasks _ck-code/tasks -mindepth 2 -maxdepth 2 \( -name PROJECT_OVERVIEW.md -o -name FEATURE_OVERVIEW.md \) 2>/dev/null | grep -q . && echo V6  # v6 plan record
 git ls-files 'tasks/*STORIES_INDEX.md' tasks/FEATURE_INDEX.md '_ck-code/tasks/*STORIES_INDEX.md' _ck-code/tasks/FEATURE_INDEX.md 2>/dev/null | grep -q . && echo V6  # v6 committed views
-find tasks _ck-code/tasks -mindepth 3 -maxdepth 3 -type d -path '*/epics/*' 2>/dev/null | sed 's|.*/epics/||;s|_.*||' | sort | uniq -d | grep -q . && echo LEGACY  # v5 colliding epic numbers
-find .claude/skills/experts .claude/skills/guides -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null | grep -q . && echo LEGACY  # v4 nested team skills
-find docs/architecture _ck-code/docs/architecture -maxdepth 2 \( -name DESIGN_LEDGER.md -o -path '*/architecture/features/*.md' \) 2>/dev/null | grep -q . && echo LEGACY  # v3 ledger, pre-v3 flat docs
-find tasks _ck-code/tasks -type f -path '*/epics/*/stories/*.md' -exec grep -L '^id: ' {} + 2>/dev/null | grep -q . && echo LEGACY  # pre-v4 story
 [ -f _ck-code-lite/tasks/PLAN.md ] || { [ -f tasks/PLAN.md ] && [ ! -f tasks/VERSION.md ]; } && echo LITE   # ck-code-lite flat plan
 [ -f .ck-oneshot/PLAN.md ] && [ "$(cat .ck-oneshot/mode 2>/dev/null || echo shot)" = shot ] && echo ONESHOT  # a stopped /ck-oneshot:shot run
 ```
@@ -140,9 +137,11 @@ find tasks _ck-code/tasks -type f -path '*/epics/*/stories/*.md' -exec grep -L '
 - **`NEWER`** → BLOCK with the update message. Never offer `migrate`.
 - **`LITE`** → [redirect to ck-code-lite](#lite--redirect-to-ck-code-lite). Never the migrate hand-off.
 - **`ONESHOT`** → print `⛔ A /ck-oneshot:shot run stopped here before its hand-over. Resume it with /ck-oneshot:shot, or take it over with /ck-code:migrate.` and stop. Never stamp.
-- **`V7`**, **`V6`** or **`LEGACY`** → BLOCK with the migrate message. `migrate` detects
-  which conversion applies. Every older project ends on v8 in the same run and the same
-  commit: a legacy one through v6, a v6 one through v7, and every one moved into `_ck-code/`.
+- **`LEGACY`** (one epic number in more than one plan) → BLOCK with the migrate message; `migrate` runs its renumber phase.
+- **`V7`** → BLOCK with the migrate message. `migrate` moves the project into `_ck-code/` and ends it on v8
+  in one commit.
+- **`V6`** (a v6-or-older plan record, committed views or stamp) → BLOCK with the v6 message below. No hand-off:
+  this plugin no longer converts a layout below v7.
 - **No marker** → the project is v8-shaped or greenfield. Write the stamp (below) and
   **PASS**.
 
@@ -160,10 +159,17 @@ For `NEWER`, print exactly, then stop the skill with no hand-off:
    Never run /ck-code:migrate on it; a newer layout cannot be converted down.
 ```
 
-For `V7`, `V6` or `LEGACY`, print:
+For `V6`, print, then stop with no hand-off:
 
 ```
-⛔ This project uses an older ck-code layout (v7 or earlier).
+⛔ This project uses a ck-code layout older than v7 (v6 or earlier).
+   Install ck-code 7.36.x, run /ck-code:migrate there, then update to ck-code 8.
+```
+
+For `V7` or `LEGACY`, print:
+
+```
+⛔ This project uses an older ck-code layout (v7).
    /ck-code:migrate converts it to v8 in one revertable commit.
    Migrate with /ck-code:migrate  →  [see the hand-off prompt below]
 ```
@@ -246,7 +252,7 @@ template above, with `layout:` = `LAYOUT` and `requires: ck-code >= <MIN_PLUGIN>
 | `ship` STANDALONE (no `_ck-code/tasks/` in the repo at all)                                     | **Exempt** — a standalone commit on a never-planned repo touches no ck-code state. Skip the gate; never stamp. The moment `_ck-code/tasks/` exists, the hard-block row applies.                                                                                                                                                                                                                                                                                        |
 | `explain`, `guide`, `track`, `doctor` (no `--fix`)                                     | **Hint only** — Tier 1 alone, from the injected stamp. `LITE` → the wrong-plugin BLOCK, stop (the one case a hint-only skill blocks). On any other non-`layout: v8`, emit one line (`ℹ older ck-code layout — run /ck-code:migrate`, or `ℹ newer ck-code layout — update the plugin`) and continue read-only. Never run Tier 2, never block, never stamp.                                                                                                     |
 | `migrate`                                                                              | **Never gates** — it is the migrator. It writes the stamp. It refuses a `NEWER` project.                                                                                                                                                                                                                                                                                                                                                                      |
-| `init`                                                                                 | **Gate owner for an unstamped project** — on anything but `layout: v8` it runs Tier 2 itself: `NEWER` → update message; `LITE` → redirect to `ck-code-lite:start` (`--deps-only` → the wrong-plugin BLOCK); `V7`/`V6`/`LEGACY` → BLOCK and the `migrate` hand-off; no marker → it stamps and runs `ck-bootstrap install` in its dependency phase. On `layout: v8` it passes; its dependency phase is idempotent.                                                   |
+| `init`                                                                                 | **Gate owner for an unstamped project** — on anything but `layout: v8` it runs Tier 2 itself: `NEWER` → update message; `LITE` → redirect to `ck-code-lite:start` (`--deps-only` → the wrong-plugin BLOCK); `V7`/`LEGACY` → BLOCK and the `migrate` hand-off, `V6` → the v6 BLOCK; no marker → it stamps and runs `ck-bootstrap install` in its dependency phase. On `layout: v8` it passes; its dependency phase is idempotent.                                                   |
 
 A change-producing skill lists this gate in its **HARD GATES** block and links here. It
 inlines the Tier-1 stamp check and never restates Tier 2.

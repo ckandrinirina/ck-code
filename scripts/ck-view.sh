@@ -48,8 +48,17 @@ while [ "$#" -gt 0 ]; do
     --epic)   EPIC_ARG="${2:-}"; shift 2 || shift ;;
     --epic=*) EPIC_ARG="${1#*=}"; shift ;;
     -h|--help) usage; exit 0 ;;
-    _ck-code/tasks/*)  PLAN_ARG="${1%/}"; shift ;;
-    *)        echo "ck-view: WARN — ignoring unrecognised argument: $1" >&2; shift ;;
+    -*)       echo "ck-view: WARN — ignoring unrecognised option: $1" >&2; shift ;;
+    *)        # A plan: _ck-code/tasks/<slug>, ./_ck-code/tasks/<slug>, an absolute path to it,
+              # or the bare <slug>. Anything else is an error, never a silent "all plans".
+              a="${1%/}"; a="${a#./}"; a="${a#"$PWD"/}"
+              case "$a" in
+                _ck-code/tasks/*) PLAN_ARG="$a" ;;
+                */*|"") echo "ck-view: ERROR — not a plan: $1 (expected _ck-code/tasks/<slug> or <slug>)" >&2; exit 1 ;;
+                *) if [ -d "_ck-code/tasks/$a" ]; then PLAN_ARG="_ck-code/tasks/$a"
+                   else echo "ck-view: ERROR — no such plan: $1" >&2; exit 1; fi ;;
+              esac
+              shift ;;
   esac
 done
 

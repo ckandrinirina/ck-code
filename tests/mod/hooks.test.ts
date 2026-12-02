@@ -119,7 +119,7 @@ test('a stamped project is ck-code’s even with a _ck-code-lite/tasks/PLAN.md',
 
 test('a shell cd into a subfolder is still the ck-code project', async ($, on) => {
   on('session.cwd', () => ({ value: '/p/src/app' }))
-  on('fs.exists', (_$, e) => ({ value: ['/p/docs', '/p/_ck-code/docs/architecture', '/p/.git'].includes(e.path) }))
+  on('fs.exists', (_$, e) => ({ value: ['/p/_ck-code', '/p/_ck-code/docs/architecture', '/p/.git'].includes(e.path) }))
   on('fs.list', () => ({ value: [] }))
   on('attribution.text', (_$, e) => ({ text: e.text }))
   expect((await $.attribution.text({ kind: 'commit', text: 'x' })).text).toBe('')
@@ -261,4 +261,26 @@ test('/ck-profile counts tool calls and agents from the responses', async ($, on
   await $.turn.complete({ turnId: 't1', reason: 'answer', answer: '', durationMs: 1000, isAborted: false })
   const report = await $.command.run({ command: 'ck-profile', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 160 } })
   expect(JSON.stringify(report)).toContain('| 1 | 1s | 1s | 3 | 1 |')
+})
+
+// A monorepo package with its own tasks/ and docs/ folders is not a pre-v8 ck-code project.
+test('a bare tasks/ and docs/architecture folder is not a ck-code project', async ($, on) => {
+  on('session.cwd', () => ({ value: '/p' }))
+  on('fs.exists', (_$, e) => ({
+    value: ['/p/tasks', '/p/docs', '/p/docs/architecture'].includes(e.path),
+  }))
+  on('fs.list', (_$, e) => ({ value: e.path === '/p/tasks' ? [{ name: 'todo.md', kind: 'file', size: 1, mtimeMs: 0, isLink: false }] : [] }))
+  on('tool.call', () => ({ result: 'written' }))
+  const r = await $.tool.call({ tool: 'Write', file_path: '/p/_ck-code/tasks/v1/STORIES_INDEX.md', content: 'x' })
+  expect(JSON.stringify(r)).toContain('written')
+})
+
+test('a pre-v8 tasks/ with its stamp beside docs/architecture still is one', async ($, on) => {
+  on('session.cwd', () => ({ value: '/p' }))
+  on('fs.exists', (_$, e) =>
+    ({ value: ['/p/tasks', '/p/tasks/VERSION.md', '/p/docs', '/p/docs/architecture'].includes(e.path) }))
+  on('fs.list', () => ({ value: [] }))
+  on('tool.call', () => ({ result: 'written' }))
+  const r = await $.tool.call({ tool: 'Write', file_path: '/p/_ck-code/tasks/v1/STORIES_INDEX.md', content: 'x' })
+  expect(JSON.stringify(r)).toContain('generated view')
 })

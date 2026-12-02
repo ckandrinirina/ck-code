@@ -1,8 +1,8 @@
 # Sub-Agent Dispatch, Resume & Return Schema
 
 Prompt templates and the structured return contract for every sub-agent `build` dispatches:
-the per-story implementer (P4), its resume (P5), and the [reviewer](#reviewer-s5-and-p7) (S5, P7), plus the
-[single-story dispatch](#single-story-dispatch) (S4) and `fix` Phase 4's reproduction.
+the per-story implementer (P4), its resume (P5), and the [reviewer](#reviewer-s5-and-p7) (S5, P7), plus `fix` Phase 4's
+reproduction. The single-story dispatch (S4) is in [single-story.md](single-story.md#single-story-dispatch-prompt-s4).
 
 ## The structured return schema (all implementer agents)
 
@@ -33,7 +33,7 @@ Dispatched with `isolation: "worktree"` (the harness creates and places the work
 the agent never runs `git worktree add`, `checkout -b`, `rebase`, or `reset`).
 
 ```
-subagent_type: ck-code:story-implementer   # unregistered → general-purpose + the Instructions line
+subagent_type: ck-code:story-implementer
 name: story-EE-SS                            # stable — P5 resumes it via SendMessage
 model: sonnet                                # literal alias only — see the tier map below
 isolation: worktree
@@ -54,11 +54,6 @@ the suite, the return object — is in its definition (`agents/story-implementer
 restate those steps or constraints here: each restatement costs about a thousand output tokens
 per story and stays in this context for the rest of the run.
 
-**Unregistered agent type** → `subagent_type: general-purpose` and one more line after
-`MODE: delegated`: `Instructions: <absolute path of ck-code/agents/story-implementer.md> — read
-it first and follow it as your own definition.` (this skill's base directory +
-`/../../agents/story-implementer.md`).
-
 ## Per-story implementer, solo (P4, wave of exactly 1)
 
 The dispatch above with two deltas — everything else is identical:
@@ -71,26 +66,6 @@ The dispatch above with two deltas — everything else is identical:
    `checkout -b`, `switch -c`, `rebase`, `reset` or a `git worktree` command. Never dispatch
    solo without the line: with no worktree holding the agent in place, it is the only thing
    keeping it off another branch.
-
-## Single-story dispatch
-
-`build` SINGLE-STORY DISPATCH (S4) sends the **solo** dispatch above, with these deltas — the
-return object and the resume below are unchanged:
-
-1. **Branch.** `Placement: solo on <branch>` names the story's own `story/…` or `fix/…` branch
-   from S3, not an epic `$TARGET`; `Base SHA:` is the S3 `git rev-parse HEAD`.
-2. **Put the S2 answers in `Settled:`** — each acceptance criterion the user clarified and their
-   reading of it (or the `--auto` assumption). The agent cannot ask; this is all it gets.
-3. **Add the route and any foreground hits** after `Settled:`:
-   `Route: QUICK` (or `LEAN`/`FULL`, the route S2 announced), then one
-   `Background: FOREGROUND <file>:<line> <kind> — <text>` line per S1 `ck-headless` hit (the
-   cycle converts each before RED, per its `Background:` row).
-4. **Add one `Heavy: <suite> — <globs>` line per suite** S1's `ck-heavy list` printed. A
-   fan-out or solo wave dispatch carries the same lines.
-
-A review finding, a red background run or a manual-test report goes back to the **same agent** by `SendMessage`, worded
-like the resume below with the findings, the failing labels with their excerpt and log path, or the user's report in place of
-`remaining`, and on the same branch in the main checkout.
 
 ### Tier map — write the alias, never the tier name
 
@@ -108,38 +83,7 @@ invalid call. Translate before dispatch:
 Those three placeholders are substituted into this file at load time from the plugin's
 `userConfig`, so the table already shows the operator's real choice. They are configured in
 `/plugin` → ck-code, not by exporting environment variables. A value that is not one of the
-three aliases is invalid — report it rather than dispatching it. On Claude Code ≥ 2.1.271
-`/plugin` offers only those three as fixed choices (`userConfig` `options`), so this case
-remains only for a value set before that release.
-
-## Background conversion (P1)
-
-PARALLEL MODE P1 dispatches this once, when `ck-headless` printed `FOREGROUND` lines, before any
-wave. It runs solo on `$TARGET` in the main checkout. There is no story: the job is the
-conversion and nothing else.
-
-```
-subagent_type: general-purpose
-model: sonnet
-description: "Run e2e suites in the background"
-prompt: |
-  You are in the main checkout on branch <$TARGET>. Before any edit, run
-  `git rev-parse --abbrev-ref HEAD`; if it does not print <$TARGET>, change nothing and
-  return `blocked: on <branch>`. Never create, switch, rebase or reset a branch.
-
-  These setups open a window in front of the user while tests run:
-    <the ck-headless FOREGROUND lines, verbatim>
-
-  Read <absolute path of ck-code/references/background-tests.md> once and apply its
-  conversion for each line, merging into the existing code. Change nothing else, and never
-  write a `ck-headless: allow` marker. Then:
-    1. `ck-headless` must print `ck-headless: OK`.
-    2. Run the e2e suite once: `ck-qa run bg --reuse e2e='<the project's e2e command>'`
-       (600000 ms Bash timeout; on `ck-qa: RUNNING`, `ck-qa wait bg`). It must pass.
-    3. Stage only the files you changed and commit once:
-       `test(e2e): run e2e suites in the background`. No AI references.
-  Return exactly one line: `converted: <files>` or `blocked: <reason>`.
-```
+three aliases is invalid — report it rather than dispatching it.
 
 ## Resume an incomplete story (P5)
 
@@ -170,7 +114,7 @@ One per ✓-complete story, dispatched in the same message as `ck-qa start`
 It reads; the commands are the lane's. It never waits for them, and they never wait for it.
 
 ```
-subagent_type: ck-code:qa-validator     # unregistered → review inline instead
+subagent_type: ck-code:qa-validator
 model: haiku
 description: "Review story EE-SS: <title>"
 prompt: |

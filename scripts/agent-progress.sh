@@ -116,7 +116,13 @@ while IFS="$US" read -r agent id cwd; do
       { i = 0; d = 0
         if (match($0, /[0-9]+ insertion/)) i = substr($0, RSTART, RLENGTH) + 0
         if (match($0, /[0-9]+ deletion/))  d = substr($0, RSTART, RLENGTH) + 0
-        if (i || d) printf "+%d/-%d", i, d }')
+        print i, d }')
+    # New files are untracked until the builder commits, and git diff never counts them:
+    # their lines are insertions too (first 200 files, which is all a pane can use).
+    ui=$(pgit -C "$cwd" ls-files -o --exclude-standard 2>/dev/null | head -n 200 | tr '\n' '\0' \
+           | (cd "$cwd" 2>/dev/null && xargs -0 cat 2>/dev/null) | wc -l | tr -d ' ')
+    dstat=$(printf '%s\n' "${dstat:-0 0}" | awk -v u="${ui:-0}" '
+      { i = $1 + u; d = $2; if (i || d) printf "+%d/-%d", i, d }')
   fi
 
   line=$crit
