@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.0.1] — 2026-12-02
+
+### Fixed
+- **Scripts under the Claude Code sandbox**: `ck-epic`, `ck-index`, `ck-view`, `ck-doctor`, `ck-issues` and `ck-project` called `mktemp` with no template. On macOS that ignores `TMPDIR` and writes under `/var/folders`, which the sandbox refuses, so `build` stopped at `ck-epic resolve` and the views came out empty. Every temp file now names `${TMPDIR:-/tmp}/<script>.XXXXXX`, and smoke fails if a template-less call comes back. Found by a live `build --epic 01 --auto` run in the sandbox.
+
 ## [8.0.0] — 2026-12-02
 
 A stabilization major: every finding of a five-auditor review, verified and fixed, plus a mode-split token diet. Layout stays v8.
