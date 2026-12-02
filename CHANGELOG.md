@@ -5,6 +5,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.0.0] — 2026-12-02
+
+A stabilization major: every finding of a five-auditor review, verified and fixed, plus a mode-split token diet. Layout stays v8.
+
+### Breaking
+- **migrate**: layouts v6 and older are no longer converted. `legacy-v6.md` and the v6→v7 conversion in `ck-migrate` are gone; such a project is told to install ck-code 7.36.x, run `/ck-code:migrate`, then update. The v7 → v8 move, the lite path and the renumbering of colliding epics (now `references/renumber-epics.md`) stay.
+- Removed: checklist format 1 and the 7.4.0 flat items (`ck-checklist import`), vendored-copy support, the nested `.claude/skills/experts/` flatten, the PROJECT_/FEATURE_OVERVIEW names, the pre-7.0 flag reject lists, the `team layout` and `vendored copy` doctor rows.
+- `ck-view` refuses a plan argument it cannot resolve instead of silently showing every plan; `./x`, an absolute path and a bare slug now resolve.
+
+### Fixed
+- **Layout v8 leftovers**: six `find tasks` probes (build `--epic NN`, plan `--quick`/`--publish`, guide, config, design) looked in the old root folder, so `--epic NN` found no plan and design could plan a feature twice; builders recorded their own story files in `files:` (`':!tasks'`); init created `tasks/`; five links pointed at renamed anchors.
+- **QA**: a project's own `tasks/` or `docs/` folder (a Celery `tasks/` package, Sphinx `docs/conf.py`) was treated as docs, so changes there ran no tests and kept a stale PASS; non-ASCII file names (`café.test.ts`) were dropped from affected and heavy tests; a hyphenated label failed in `ck-qa start`; removing label `test` cut the front off `test_e2e`; an invalid `CK_QA_WAIT` disabled the wait cap; a crashing `ck-affected` was hidden from `ck-heavy`.
+- **Scripts**: `ck-epic` renumbering skipped every second id in a list; `ck-index` picked the wrong EPIC.md when the plan folder shares the epic's number; a deleted story stayed in the views; views and stories were rewritten `0600`; a block-list `files:` was corrupted; `next-story` took a non-numeric epic; epic and story 100+ are refused; session start from a subfolder skipped the layout checks and the guard; an ordinary `tasks/` folder was taken for an old ck-code layout; the guard's SessionStart hook has a 120 s timeout (guard v4); `agent-progress` counts untracked files; git network calls give up on a stalled link; `format.sh` follows the crate's Rust edition and never formats `_ck-code/`.
+- **Mod**: the `git clean -x` guard also catches `bash -c`, `$(…)`, heredocs fed to a shell, `--git-dir`, and wrappers (`time`, `nohup`, `eval`, `xargs`, `{ … }`, `if … then`); a monorepo package with its own `docs/` or `tasks/` no longer switches the band off; story autocomplete regenerates a stale view; a root `docs/ARCHITECTURE.md` is the project's own, never a lite marker.
+- **Prose**: rtk.md no longer tells builders to run suites (contradicted the QA lane); `route:` is in the builder's return schema; delegated builders never ask the team-skills question; `ck-worktree` is pre-approved in build; reverted stories return to `in-progress`; `release` is in the guide's command table.
+
+### Changed (tokens)
+- Mode-only sections moved to references read only in that mode: build single-story (`single-story.md`) and parallel parts, design ds/replicate/optimize/sync, team R/C/N/A (`modes.md`), plan `--quick`/`--publish`, the team gate, the inline QA steps, the design-fidelity sections. build/SKILL.md 47 → 32 KB, design 39 → 27 KB, plan 47 → 38 KB, team 48 → 39 KB; skills + agents 404 → 356 KB. Sub-phase numbers are unchanged.
+
 ## [7.36.0] — 2026-12-02
 
 ### Changed
