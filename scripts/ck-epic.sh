@@ -55,7 +55,7 @@ git rev-parse --git-dir >/dev/null 2>&1 || die "not inside a git repository"
 
 REMOTE="${CK_EPIC_REMOTE:-origin}"
 NS="refs/ck-code"
-TMP="$(mktemp -d 2>/dev/null || mktemp -d -t ck-epic)" || die "cannot create a temp folder in ${TMPDIR:-/tmp}"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/ck-epic.XXXXXX")" || die "cannot create a temp folder in ${TMPDIR:-/tmp}"
 trap 'rm -rf "$TMP"' EXIT
 
 # Never let a network call stop to ask for a password or hang on an unreachable host.

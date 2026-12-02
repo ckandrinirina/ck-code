@@ -73,7 +73,7 @@ if [ -n "$PLAN_ARG" ] && [ ! -d "$PLAN_ARG" ]; then
   exit 1
 fi
 
-TSV="$(mktemp)" || { echo "ck-view: ERROR — cannot create a temp file in ${TMPDIR:-/tmp}; nothing was read" >&2; exit 1; }
+TSV="$(mktemp "${TMPDIR:-/tmp}/ck-view.XXXXXX")" || { echo "ck-view: ERROR — cannot create a temp file in ${TMPDIR:-/tmp}; nothing was read" >&2; exit 1; }
 FILESMAP=""
 trap 'rm -f "$TSV" "$FILESMAP"' EXIT
 trap 'exit 130' INT TERM
@@ -554,7 +554,7 @@ render_waves() {
   # files: per story — frontmatter only, one bounded awk over the epic's story files.
   # FILESMAP is intentionally NOT `local`: the top-level EXIT/INT/TERM trap cleans it
   # up too, so a signal mid-function never leaks the temp file.
-  FILESMAP="$(mktemp)" || { echo "ck-view: ERROR — cannot create a temp file in ${TMPDIR:-/tmp}" >&2; exit 1; }
+  FILESMAP="$(mktemp "${TMPDIR:-/tmp}/ck-view.XXXXXX")" || { echo "ck-view: ERROR — cannot create a temp file in ${TMPDIR:-/tmp}" >&2; exit 1; }
   find "$plan/epics/${epic}_"*/stories -name '*.md' 2>/dev/null | sort | while IFS= read -r f; do
     awk -v f="$f" '
       FNR==1 && $0!="---" { exit } FNR==1 { next } $0=="---" { exit }

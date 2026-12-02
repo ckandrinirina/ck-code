@@ -2187,6 +2187,11 @@ assert_eq "ck-view: an absolute plan path is the same plan" "$V_A" "$V_C"
 assert_eq "ck-view: a bare slug is the same plan" "$V_A" "$V_D"
 ck-view status no-such-plan >/dev/null 2>&1; assert_exit "ck-view: an unknown plan is an error, not all plans" 1 "$?"
 
+# macOS mktemp without a template ignores TMPDIR and writes under /var/folders, which the
+# Claude Code sandbox refuses: every temp file must name "${TMPDIR:-/tmp}/…XXXXXX" itself
+assert_eq "mktemp: every call names its template under TMPDIR" "" \
+  "$(cd "$PLUGIN_ROOT" && grep -nE '\$\(mktemp( -d)?( 2>[^)]*)?\)|mktemp -d -t ' scripts/*.sh scripts/lib/*.sh bin/* 2>/dev/null)"
+
 if command -v shellcheck >/dev/null 2>&1; then
   SC_OUT=$(cd "$PLUGIN_ROOT" && shellcheck -x -S warning scripts/*.sh scripts/lib/*.sh bin/* tests/fake-gh/gh 2>&1); SC_RC=$?
   if [ "$SC_RC" -eq 0 ]; then

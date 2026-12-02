@@ -120,7 +120,7 @@ case "$CMD" in
   *) command -v gh >/dev/null 2>&1 || { echo "ck-project: gh not found on PATH" >&2; exit 1; } ;;
 esac
 
-WORK="$(mktemp -d)" || { echo "ck-project: ERROR — cannot create a temp folder in ${TMPDIR:-/tmp}" >&2; exit 1; }
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/ck-project.XXXXXX")" || { echo "ck-project: ERROR — cannot create a temp folder in ${TMPDIR:-/tmp}" >&2; exit 1; }
 trap 'rm -rf "$WORK"' EXIT
 trap 'exit 130' INT TERM
 mkdir -p "$WORK/opt" "$WORK/item" "$WORK/status" "$WORK/issue" "$WORK/pr" "$WORK/prseen"
