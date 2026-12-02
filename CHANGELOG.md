@@ -14,6 +14,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 - **version gate**: Tier 1 also reads a stamp still at `tasks/VERSION.md`. Tier 2 gains `V7` (pre-v8 at the root) and `ONESHOT` (a stopped one-shot run: resume it or migrate it, never stamped over). A root `docs/architecture/` alone no longer marks an old ck-code project, so a project's own architecture folder is never mistaken for ck-code's.
 - **ck-replicate**: copied from ck-code-lite 1.28.0 (byte-identical engine, new paths in a message).
 
+### Fixed
+- **ck-index, ck-view, ck-doctor, ck-epic, ck-issues, ck-project, ck-migrate**: a temp file or folder that cannot be created now stops the script with `ERROR — cannot create a temp … in <dir>` and a non-zero exit. These scripts never checked `mktemp`, so under the Claude Code sandbox `ck-index` wrote empty views and still reported them regenerated, and `ck-doctor` printed OK rows for checks that never ran.
+
 ## [7.35.7] — 2026-11-27
 
 ### Fixed
