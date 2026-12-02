@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [7.36.0] — 2026-12-02
+
+### Changed
+- **Layout v8 — one folder.** Everything ck-code writes into a project now lives under `_ck-code/` (`_ck-code/tasks/`, `_ck-code/docs/architecture/`, `_ck-code/docs/specs/`, `_ck-code/docs/replica/`, `_ck-code/docs/design-brief.md`), so its docs never collide with the project's own `docs/` or `tasks/`. The underscore, unlike a dot, keeps the folder visible to ripgrep, Grep and Glob. `docs/RELEASE.md` and the root dotfiles (`.ck-heavy-tests`, `.ck-test-areas`, `.ck-qa-lane`) stay where tools read them. `LAYOUT` is `v8` and `MIN_PLUGIN` is `7.36.0`.
+- **migrate**: `ck-migrate v8` moves a v7 project, or a v6 one that it then converts, into `_ck-code/` with `git mv`, so history follows. Paths written inside the moved Markdown and JSON follow too, while code paths such as `src/tasks/` are never touched. It refuses a target that already exists and lands as one revertable commit. The version gate, the session start and both mods recognise a project still at the root and send it to `/ck-code:migrate`.
+- **migrate** (LITE path): a new step L0, `ck-migrate lite`, gathers the lite sources into `_ck-code-lite/` first. It takes a project from before ck-code-lite 1.28.0 (`tasks/PLAN.md` at the root), or a `/ck-oneshot:shot` run that stopped before its hand-over (`.ck-oneshot/PLAN.md`; the run ends there). Both then follow the usual lite map straight to v8. A lite design cache, brief and replica pack now `git mv` into `_ck-code/`. The migrate skill grew 13 % for these two paths.
+- **version gate**: Tier 1 also reads a stamp still at `tasks/VERSION.md`. Tier 2 gains `V7` (pre-v8 at the root) and `ONESHOT` (a stopped one-shot run: resume it or migrate it, never stamped over). A root `docs/architecture/` alone no longer marks an old ck-code project, so a project's own architecture folder is never mistaken for ck-code's.
+- **ck-replicate**: copied from ck-code-lite 1.28.0 (byte-identical engine, new paths in a message).
+
 ## [7.35.7] — 2026-11-27
 
 ### Fixed
