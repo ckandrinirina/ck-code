@@ -1,14 +1,14 @@
 ---
 name: config
-description: Use when setting up or changing ck-code project settings — turning GitHub issue tracking on or off, setting the trunk branch every PR targets, creating or adopting the GitHub Project board that mirrors story status, re-mapping board columns, changing how a plan's work merges (story, epic or plan level), turning the team-skills question back on, or showing what is configured. Argument is `show`, `board`, `trunk <branch>`, `integration <tasks/plan> <level>`, `experts ask|none`, `on`, or `off`.
-argument-hint: "[show | board | trunk <branch> | integration <tasks/plan> <story|epic|plan> | experts ask|none | on | off]"
+description: Use when setting up or changing ck-code project settings — turning GitHub issue tracking on or off, setting the trunk branch every PR targets, creating or adopting the GitHub Project board that mirrors story status, re-mapping board columns, changing how a plan's work merges (story, epic or plan level), turning the team-skills question back on, or showing what is configured. Argument is `show`, `board`, `trunk <branch>`, `integration <plan> <level>`, `experts ask|none`, `on`, or `off`.
+argument-hint: "[show | board | trunk <branch> | integration <_ck-code/tasks/plan> <story|epic|plan> | experts ask|none | on | off]"
 effort: low
 allowed-tools: Bash(ck-project*) Bash(ck-plan*) Bash(ck-doctor*) Bash(ck-bootstrap*) Bash(gh auth status*) Bash(git rev-parse*) Bash(git ls-files*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Read Edit Write Skill
 ---
 
 # Config — Project Settings, Board & Integration Level
 
-Reads and writes `tasks/SETTINGS.md`, the per-project settings file — GitHub issue
+Reads and writes `_ck-code/tasks/SETTINGS.md`, the per-project settings file — GitHub issue
 tracking, the trunk branch, the Projects board mapping, and `experts:` — and, through
 `ck-plan set`, one plan record's integration level. It is the only skill that creates or
 adopts a Projects board.
@@ -32,18 +32,18 @@ Parse `$ARGUMENTS`:
 - `show` (or empty) → **SHOW MODE**.
 - `board` → **BOARD MODE**.
 - `trunk <branch>` → **TRUNK MODE** (Phase 5).
-- `integration <tasks/plan> <story|epic|plan>` → **INTEGRATION MODE** (Phase 6).
+- `integration <_ck-code/tasks/plan> <story|epic|plan>` → **INTEGRATION MODE** (Phase 6).
 - `experts ask` / `experts none` → **EXPERTS MODE** (Phase 7).
 - `on` / `off` → set `github_issues` and stop (Phase 4).
 
 ## PHASE 0: VERSION GATE
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
-Reads `layout: v7` → PASS. Anything else → run the shared
+Reads `layout: v8` → PASS. Anything else → run the shared
 [version gate](../../references/version-gate.md) (HARD GATE) before touching project state.
 
-`LITE — tasks/PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout: print the
+`LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout: print the
 [wrong-plugin BLOCK](../../references/version-gate.md#lite--wrong-plugin-block), naming the
 `/ck-code-lite:` command to use, and **stop**. Never offer to run `/ck-code:migrate` for it.
 
@@ -51,14 +51,14 @@ Reads `layout: v7` → PASS. Anything else → run the shared
 
 ```bash
 ck-project show
-grep '^experts:' tasks/SETTINGS.md
+grep '^experts:' _ck-code/tasks/SETTINGS.md
 find tasks -mindepth 2 -maxdepth 2 -name OVERVIEW.md
 ```
 
-Then `ck-plan get tasks/<plan> integration branch` for each plan found. Present the result
+Then `ck-plan get _ck-code/tasks/<plan> integration branch` for each plan found. Present the result
 as prose — settings, `experts:` (when `none`: "the team-skills question is off; `config
 experts ask` turns it back on"), and each plan's integration level — then name what is
-unconfigured and the command that fixes it. If `tasks/SETTINGS.md` does not exist, say so
+unconfigured and the command that fixes it. If `_ck-code/tasks/SETTINGS.md` does not exist, say so
 and offer BOARD MODE — do not write a settings file the user did not ask for.
 
 ## BOARD MODE
@@ -78,7 +78,7 @@ The board needs the `project` scope. If it is missing, stop and tell the user to
 ck-project discover
 ```
 
-One call returns the repo, the owner, whether `tasks/SETTINGS.md` exists, its current
+One call returns the repo, the owner, whether `_ck-code/tasks/SETTINGS.md` exists, its current
 values, and every project the owner already has. **Never call `gh project list`
 yourself** — this is that call. This mode is the only place a board is created or
 adopted: `plan --publish` publishes issues and points here for the board.
@@ -113,7 +113,7 @@ appends missing ones at the *end* (it never disturbs
 the user's order), so offer `--reorder` only when the user says the order bothers them —
 it rewrites the whole option set and therefore re-places every card afterwards.
 
-The command prints the resolved column per role and writes `tasks/SETTINGS.md`.
+The command prints the resolved column per role and writes `_ck-code/tasks/SETTINGS.md`.
 **Relay that mapping to the user verbatim** — a role showing "no column on this
 board" is a transition that will be silently skipped forever, and this is the only
 moment the user sees it.
@@ -171,7 +171,7 @@ before starting.
 
 ## PHASE 4: TOGGLE (`on` / `off`)
 
-Edit `github_issues` in `tasks/SETTINGS.md`. `off` leaves every other key intact, so
+Edit `github_issues` in `_ck-code/tasks/SETTINGS.md`. `off` leaves every other key intact, so
 turning it back `on` restores the mapping without re-running BOARD MODE. Say which
 commands go quiet: the board and issue calls in `build`, `ship` and `doctor --fix`.
 `on` with no board configured turns on issue reconciliation only; say so and offer
@@ -179,7 +179,7 @@ BOARD MODE.
 
 ## PHASE 5: TRUNK (`trunk <branch>`)
 
-Set `trunk_branch:` in `tasks/SETTINGS.md` — the branch every PR targets and the one a
+Set `trunk_branch:` in `_ck-code/tasks/SETTINGS.md` — the branch every PR targets and the one a
 story must merge into to count as delivered
 ([`branch-topology.md`](../../references/branch-topology.md#resolution)). Set it when the
 integration branch is not the repo default, e.g. a `develop` workflow; leaving it empty
@@ -196,7 +196,7 @@ that value; the next `ck-project reconcile` re-checks each PR against the *new* 
 warns about any that merged elsewhere. Say so before writing, so a surprise warning later
 reads as expected.
 
-## PHASE 6: INTEGRATION (`integration <tasks/plan> <story|epic|plan>`)
+## PHASE 6: INTEGRATION (`integration <_ck-code/tasks/plan> <story|epic|plan>`)
 
 Changes how one plan's work is proposed for review
 ([`branch-topology.md`](../../references/branch-topology.md)). `plan` asked it once when
@@ -204,11 +204,11 @@ it created the plan; this is the only later way to change it.
 
 1. Validate the plan path (it holds an `OVERVIEW.md`) and the level. Missing path with one
    plan in the project → use it and say so; several → ask which.
-2. Read the current record: `ck-plan get tasks/<plan> integration branch`.
+2. Read the current record: `ck-plan get _ck-code/tasks/<plan> integration branch`.
 3. Write it through the record's one writer:
 
    ```bash
-   ck-plan set tasks/<plan> integration=<level>
+   ck-plan set _ck-code/tasks/<plan> integration=<level>
    ```
 
    At `plan` it also records `branch: plan/<slug>` when the field is empty; a migrated plan
@@ -222,7 +222,7 @@ it created the plan; this is the only later way to change it.
 
 ## PHASE 7: EXPERTS (`experts ask` / `experts none`)
 
-`experts: none` in `tasks/SETTINGS.md` means the project runs without team skills, so the
+`experts: none` in `_ck-code/tasks/SETTINGS.md` means the project runs without team skills, so the
 build/fix team gate never asks ([`skill-detection.md`](../../references/skill-detection.md)).
 `experts none` writes the key (create the file with a frontmatter fence if absent);
 `experts ask` removes it, so the gate asks again the next time no team skills exist. Edit
@@ -230,7 +230,7 @@ only that key.
 
 ## RULES
 
-- **Never write `tasks/SETTINGS.md` by hand when `ck-project init` can write it** — the script resolves the project id, the field id and every option id in one pass; a hand-written file carries stale ids that only fail at the next sync.
+- **Never write `_ck-code/tasks/SETTINGS.md` by hand when `ck-project init` can write it** — the script resolves the project id, the field id and every option id in one pass; a hand-written file carries stale ids that only fail at the next sync.
 - **Never call `gh project` directly** — `ck-project` is the only board interface ([github-projects.md](../../references/github-projects.md)).
 - **Never mutate an existing board's columns without the user choosing "Add missing columns"** — adopting a board must leave it exactly as it was. `--reorder` is a separate, explicit ask; it never rides along with `--extend`.
 - **Never set `trunk_branch` to a branch that does not exist** — verify with `git rev-parse` first; a wrong value silently mis-targets every future PR.

@@ -4,7 +4,7 @@ One definition, six consumers (`config`, `plan`, `ship`, `build`, `fix`, `doctor
 restate these rules in a skill file — link here.
 
 **A board is optional.** Delivery reconciliation (`ck-project sync`, `reconcile`, `landed`)
-works in a project with no board, no `tasks/SETTINGS.md` and `github_issues` off: it
+works in a project with no board, no `_ck-code/tasks/SETTINGS.md` and `github_issues` off: it
 reconciles `delivery:` from the recorded PRs and from git, regenerates the views, and skips
 only the card moves. A board is provisioned with `/ck-code:config board`.
 
@@ -20,7 +20,7 @@ that is half-synced take the identical code path. The first sync of a plan publi
 before the board existed back-fills every card; the next sync of an unchanged plan
 costs **two** `gh` calls and changes nothing.
 
-## Configuration — `tasks/SETTINGS.md`
+## Configuration — `_ck-code/tasks/SETTINGS.md`
 
 Written by `/ck-code:config board` (and `config on|off|trunk`). Flat frontmatter, same
 format contract as story files (one key per line, no block scalars). `github_issues` is
@@ -108,7 +108,7 @@ is the answer for that case, and git supplies it:
 
 | Tier | Evidence | Applied |
 |---|---|---|
-| certain | the trunk's own copy of the story file reads `status: done`, and that flip arrived with code (its commit touched a path outside `tasks/`, or every `files:` path is present on the trunk) | automatically, inside step 4 of every `sync` |
+| certain | the trunk's own copy of the story file reads `status: done`, and that flip arrived with code (its commit touched a path outside `_ck-code/tasks/`, or every `files:` path is present on the trunk) | automatically, inside step 4 of every `sync` |
 | likely | no such proof, but a `story/EE-SS-*`/`fix/EE-SS-*` branch is an ancestor of the trunk, or every `files:` path exists there | reported by `ck-project landed`; written only under `--include-likely` |
 
 The certain test reads the **story file on the trunk**, not the branch graph, because
@@ -141,13 +141,13 @@ ck-project init --project 7              # adopt an existing board (never mutate
 ck-project init --project 7 --extend     # adopt it AND add any missing preset columns
 ck-project init --project 7 --reorder    # rewrite the existing option order to the preset
 ck-project init --create "My Roadmap"    # create, link to the repo, provision 7 columns
-ck-project reconcile [tasks/<plan>]      # THE full pass: landed + PR delivery + views + board + issues
-ck-project sync [tasks/<plan>]           # delivery + views + board (no board: delivery + views)
-ck-project landed [tasks/<plan>]         # find work merged to the trunk with no PR
+ck-project reconcile [_ck-code/tasks/<plan>]      # THE full pass: landed + PR delivery + views + board + issues
+ck-project sync [_ck-code/tasks/<plan>]           # delivery + views + board (no board: delivery + views)
+ck-project landed [_ck-code/tasks/<plan>]         # find work merged to the trunk with no PR
 ck-project landed --include-likely       # also apply the candidates git cannot prove
-ck-project backfill [tasks/<plan>]       # recover pr: for work shipped before 6.4
+ck-project backfill [_ck-code/tasks/<plan>]       # recover pr: for work shipped before 6.4
 ck-project closes <story|epic-dir|plan>  # print a PR body's Closes footer
-ck-project issues [tasks/<plan>]         # close delivered issues, tick epic and plan checklists
+ck-project issues [_ck-code/tasks/<plan>]         # close delivered issues, tick epic and plan checklists
 ck-project show                          # print resolved settings
 ```
 
@@ -159,7 +159,7 @@ the trunk. There is no command that moves one card by hand; change the frontmatt
 (`ck-story set`) and the next sync places the card.
 
 `discover` and `init` are driven by `/ck-code:config board`, which creates or adopts the
-board and writes its mapping to `tasks/SETTINGS.md`.
+board and writes its mapping to `_ck-code/tasks/SETTINGS.md`.
 
 `--dry-run` on `init`, `reconcile`, `sync`, `landed`, `backfill` and `issues` prints every
 change and makes none. **`landed` needs neither `gh` nor a board** — it reads git and frontmatter, so
@@ -193,7 +193,7 @@ closed none. `ck-project closes` answers it from frontmatter instead:
 |---|---|
 | a story `.md` | `Closes #<story issue>` |
 | an epic directory (or its `EPIC.md`) | the epic issue, then every non-`skip` story issue under it |
-| a plan directory `tasks/<plan>` | the plan issue, then every epic of the plan with its stories, only when `OVERVIEW.md` says `integration: plan` (otherwise nothing, with a warning: no single PR carries the plan) |
+| a plan directory `_ck-code/tasks/<plan>` | the plan issue, then every epic of the plan with its stories, only when `OVERVIEW.md` says `integration: plan` (otherwise nothing, with a warning: no single PR carries the plan) |
 
 It reads frontmatter only — no `gh`, no network, no board — so `ship` can build a body on a
 machine that never authenticated. No output means no linked issues (a valid answer, printed

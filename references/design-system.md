@@ -12,12 +12,12 @@ a design system; this file states *how*.
 
 ## The off switch
 
-`docs/architecture/design-system/` **not existing IS the off switch.** There is no config
+`_ck-code/docs/architecture/design-system/` **not existing IS the off switch.** There is no config
 flag and no feature toggle. Every touchpoint starts with that existence check and no-ops
 when it fails, so a project that never opts in behaves exactly as it did before this
 integration shipped.
 
-**Off-ramp:** delete `docs/architecture/design-system/`, then run
+**Off-ramp:** delete `_ck-code/docs/architecture/design-system/`, then run
 `/ck-code:team --regenerate` to drop `guide-design-system`. Nothing else references it.
 
 Never create the directory implicitly. It is created only by an explicit
@@ -48,14 +48,14 @@ linked Figma file is read the same way ([figma.md § RULES](figma.md#rules)).
 ## Cache layout
 
 ```
-docs/architecture/design-system/
+_ck-code/docs/architecture/design-system/
   index.md          # distilled and human-readable: tokens, inventory, fidelity rules (no frontmatter)
   manifest.json     # all machine state: project id/name, timestamps, tokensPath, per-card sha256
   cards/…           # verbatim card sources, mirroring remote paths
 ```
 
 `cards/` mirrors the remote path exactly: remote `components/button/index.html` caches to
-`docs/architecture/design-system/cards/components/button/index.html`.
+`_ck-code/docs/architecture/design-system/cards/components/button/index.html`.
 
 **The cache is git-tracked, never ignored.** Parallel `build` runs happen in separate git
 worktrees; a gitignored cache would not exist in a fresh worktree and every agent would
@@ -111,7 +111,7 @@ The one home of the design-system metadata.
 `sha256` is computed locally over the cached bytes:
 
 ```bash
-shasum -a 256 docs/architecture/design-system/cards/components/button/index.html
+shasum -a 256 _ck-code/docs/architecture/design-system/cards/components/button/index.html
 ```
 
 It detects local tampering and lets a refresh rewrite only what actually moved. A card
@@ -129,7 +129,7 @@ with `cached: false` has no `sha256`.
 
 ## Linking a project
 
-Run only from `/ck-code:design ds` when `docs/architecture/design-system/` does not exist.
+Run only from `/ck-code:design ds` when `_ck-code/docs/architecture/design-system/` does not exist.
 
 1. `DesignSync { method: "list_projects" }` — it lists design systems only. Empty result →
    tell the user to create a design system at `claude.ai/design`, or to paste the URL of a
@@ -288,15 +288,15 @@ brief and stops; the user may return in an hour or next week, in a new Claude Co
 with none of that conversation in context. The gap is bridged on disk.
 
 **With no spec folder** (`design` run on a free-text description, or a project migrated from
-ck-code-lite) the brief is written to `docs/design-brief.md`, and that file **is** the pending
-marker: `docs/design-brief.md` present and `docs/architecture/design-system/` absent reads as
+ck-code-lite) the brief is written to `_ck-code/docs/design-brief.md`, and that file **is** the pending
+marker: `_ck-code/docs/design-brief.md` present and `_ck-code/docs/architecture/design-system/` absent reads as
 `awaiting-link`. Linking needs no write-back for it — the cache directory supersedes it — and
 the file stays as the record of what was asked for.
 
-**The state lives in the spec's `.metadata.json`** (`docs/specs/<date>_<slug>/.metadata.json`,
+**The state lives in the spec's `.metadata.json`** (`_ck-code/docs/specs/<date>_<slug>/.metadata.json`,
 beside `spec.md` and the handed-out `design-brief.md`), in the `designSystem` block whose key
 contract is in [`templates.md`](../skills/spec/references/templates.md#designsystem-block).
-There is no second state file and no marker in `docs/architecture/` — a pending link is a
+There is no second state file and no marker in `_ck-code/docs/architecture/` — a pending link is a
 property of the spec that asked for it.
 
 | `designSystem.status` | Meaning | Written by |
@@ -307,10 +307,10 @@ property of the spec that asked for it.
 
 **Who reads it, and what each does — no other touchpoint may act on it:**
 
-- `session-start.sh` — greps `docs/specs/*/.metadata.json` for `awaiting-link` (or finds
-  `docs/design-brief.md`) and appends
-  one line naming the resume command. This runs before its `tasks/` early-exit: a project
-  that has only ever run `spec` has no `tasks/` directory, and that is exactly the project
+- `session-start.sh` — greps `_ck-code/docs/specs/*/.metadata.json` for `awaiting-link` (or finds
+  `_ck-code/docs/design-brief.md`) and appends
+  one line naming the resume command. This runs before its `_ck-code/tasks/` early-exit: a project
+  that has only ever run `spec` has no `_ck-code/tasks/` directory, and that is exactly the project
   waiting for a link.
 - `doctor` — one WARN row, never an ERROR.
 - `design ds` — on a successful link, rewrites **every** spec metadata still reading
@@ -320,7 +320,7 @@ property of the spec that asked for it.
 
 **Never re-offer.** `spec` asks at most once per project: the offer is skipped when any
 sibling spec metadata reads `awaiting-link` or `linked`, or when
-`docs/architecture/design-system/` or `docs/design-brief.md` already exists. A user who declined chose `none`, and
+`_ck-code/docs/architecture/design-system/` or `_ck-code/docs/design-brief.md` already exists. A user who declined chose `none`, and
 `none` is a decision, not a gap to re-fill.
 
 **A pending link never blocks anything.** `design`, `plan`, `build`, and `ship` run
@@ -351,7 +351,7 @@ loads the fresh cache. `Build without it` → the dispatch prompt's settled answ
 build without it. The probe:
 
 ```bash
-ls -d docs/architecture/design-system docs/design-brief.md 2>/dev/null; grep -l '"awaiting-link"' docs/specs/*/.metadata.json 2>/dev/null
+ls -d _ck-code/docs/architecture/design-system _ck-code/docs/design-brief.md 2>/dev/null; grep -l '"awaiting-link"' _ck-code/docs/specs/*/.metadata.json 2>/dev/null
 ```
 
 Pending = no `design-system` line and at least one other line.
@@ -437,7 +437,7 @@ throwaway `127.0.0.1` server so its relative assets and fonts load.
 2. **Reference**, into the git dir so nothing is ever committed:
 
    ```bash
-   OUT="$(git rev-parse --git-dir)/ck-fidelity"; DS="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/docs/architecture/design-system"
+   OUT="$(git rev-parse --git-dir)/ck-fidelity"; DS="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/_ck-code/docs/architecture/design-system"
    ck-replicate shot "$DS/cards/screens/settings/index.html" --root "$DS/cards" --fonts public/fonts --out "$OUT/settings-card" --viewport both
    ```
 
@@ -495,7 +495,7 @@ each Figma frame beside its HTML rebuild, and the last fidelity shots — design
 with an opacity overlay and a difference blend for spotting a 1 px shift.
 
 ```bash
-ck-replicate preview docs/architecture/design-system --fidelity "$(git rev-parse --git-dir)/ck-fidelity" --open
+ck-replicate preview _ck-code/docs/architecture/design-system --fidelity "$(git rev-parse --git-dir)/ck-fidelity" --open
 ```
 
 Run it with `run_in_background`: it serves on `127.0.0.1` until stopped, opens the system
@@ -527,7 +527,7 @@ link never needs `DesignSync`.
 - **Never call a `DesignSync` write method, or `Artifact` `publish`/`delete` on a design.** Pull-only, no exceptions.
 - **Never cache an artifact's own `index.html`, `SKILL.md` or `artifact-type/`** — only
   `project/*`; and never refresh an `artifactUrl` manifest through `DesignSync`.
-- **Never create `docs/architecture/design-system/` implicitly** — only an explicit
+- **Never create `_ck-code/docs/architecture/design-system/` implicitly** — only an explicit
   `ds` run or an affirmative answer to the single opt-in question creates it.
 - **Never gitignore the cache** — parallel builds run in separate worktrees and would each
   re-download it.

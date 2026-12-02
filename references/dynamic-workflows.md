@@ -87,7 +87,7 @@ Stated once here so no `SKILL.md` repeats them. They apply when authoring a file
   completion in the orchestrator before the call, or after it. A gate between two fan-outs means
   **two separate `Workflow` calls**, never one fused script.
 - **No shared or generated writes from a script's subagent** — `ck-index`, `_shared.md`,
-  `tasks/VERSION.md`, README index rows stay orchestrator-owned. A write subagent touches only its
+  `_ck-code/tasks/VERSION.md`, README index rows stay orchestrator-owned. A write subagent touches only its
   own unique path.
 - **Cap every retry loop** (3 rounds) and `log()` each round, so the journal shows what was retried.
 - **The script returns data only** — the orchestrator converges, merges, and summarizes.

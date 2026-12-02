@@ -35,14 +35,14 @@ one command and relays it.
 
 ## PHASE 0: VERSION GATE (hint only — Tier 1)
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
-Read the injected stamp; never spend a `Read` call on `tasks/VERSION.md`. `layout: v7` →
+Read the injected stamp; never spend a `Read` call on `_ck-code/tasks/VERSION.md`. `layout: v8` →
 proceed silently. A newer layout → emit `ℹ newer ck-code layout — update the plugin`;
 `LITE …` → print the [wrong-plugin
 BLOCK](../../references/version-gate.md#lite--wrong-plugin-block) and **stop**, never offering
 to run `/ck-code:migrate`; anything else
-(older, or `ABSENT` with a `tasks/` folder) → emit `ℹ older ck-code layout — run
+(older, or `ABSENT` with a `_ck-code/tasks/` folder) → emit `ℹ older ck-code layout — run
 /ck-code:migrate` and **continue read-only**. Never run Tier 2, never block on anything but
 `LITE`, never stamp. See
 [`../../references/version-gate.md`](../../references/version-gate.md#scope).
@@ -51,13 +51,13 @@ to run `/ck-code:migrate`; anything else
 
 ```bash
 ck-view status                  # or: ck-view next  /  ck-view progress
-ck-view status tasks/<slug>     # optional: restrict to one plan
+ck-view status _ck-code/tasks/<slug>     # optional: restrict to one plan
 ```
 
 Relay its stdout **verbatim** — that output is the deliverable. `ck-view` already:
 
 - regenerates any view that is missing, unstamped or older than the frontmatter it
-  projects (`STORIES_INDEX.md` per plan and `tasks/EPICS_INDEX.md`). The views are
+  projects (`STORIES_INDEX.md` per plan and `_ck-code/tasks/EPICS_INDEX.md`). The views are
   gitignored and disposable, so this invents no state and changes nothing git tracks;
 - applies **The Ready rule** ([`../guide/SKILL.md`](../guide/SKILL.md#the-ready-rule)): a
   story is ready when `status: todo` and every `blocked_by` story is `done` or `skip`, or
@@ -88,7 +88,7 @@ If `ck-view: command not found` appears, the plugin is disabled or predates `bin
 The integration level belongs to the plan, not the epic. Read it once per plan:
 
 ```bash
-ck-plan get tasks/<plan> integration branch
+ck-plan get _ck-code/tasks/<plan> integration branch
 ```
 
 **If every plan is at `story` level (or has no level set), skip this phase entirely** —

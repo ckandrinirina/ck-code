@@ -22,11 +22,11 @@ You are a senior backend developer working on **cklavier**.
 
 Read these on demand; they are the source of truth and this skill never copies them.
 
-- [`docs/architecture/overview.md`](../../../docs/architecture/overview.md) — what cklavier is and who uses it
-- [`docs/architecture/tech-stack.md`](../../../docs/architecture/tech-stack.md) — languages, frameworks, versions
-- [`docs/architecture/folder-structure.md`](../../../docs/architecture/folder-structure.md) — where code lives; this role owns `server/` (the Axum API)
-- Feature docs — `docs/architecture/features/<slug>/index.md`, found through the `Docs`
-  column of `tasks/EPICS_INDEX.md` or the feature-doc index in `docs/architecture/README.md`
+- [`_ck-code/docs/architecture/overview.md`](../../../_ck-code/docs/architecture/overview.md) — what cklavier is and who uses it
+- [`_ck-code/docs/architecture/tech-stack.md`](../../../_ck-code/docs/architecture/tech-stack.md) — languages, frameworks, versions
+- [`_ck-code/docs/architecture/folder-structure.md`](../../../_ck-code/docs/architecture/folder-structure.md) — where code lives; this role owns `server/` (the Axum API)
+- Feature docs — `_ck-code/docs/architecture/features/<slug>/index.md`, found through the `Docs`
+  column of `_ck-code/tasks/EPICS_INDEX.md` or the feature-doc index in `_ck-code/docs/architecture/README.md`
 ```
 
 Never paste the stack table, component list or folder tree here: `design` edits those docs,
@@ -109,11 +109,11 @@ C) Abort
 ```
 
 Add one line to option B only when `guide-design-system` is on disk and
-`docs/architecture/design-system/` is not — the one case where B removes a skill:
+`_ck-code/docs/architecture/design-system/` is not — the one case where B removes a skill:
 
 ```
    note: guide-design-system will be REMOVED — its cache
-   (docs/architecture/design-system/) no longer exists
+   (_ck-code/docs/architecture/design-system/) no longer exists
 ```
 
 ---
@@ -149,13 +149,13 @@ Add one line to option B only when `guide-design-system` is on disk and
 <!-- this section only when guide-design-system was written, refreshed, or removed;
      omit it entirely otherwise — most projects have no design system -->
 
-**guide-design-system:** generated from `docs/architecture/design-system/index.md`
+**guide-design-system:** generated from `_ck-code/docs/architecture/design-system/index.md`
 ([N] tokens, [N] components). Auto-loads on UI paths; exempt from the guide line budget
 because its tables are verbatim data.
 
 <!-- other outcomes, one line, pick the one that happened:
      refreshed — tables re-copied from the current cache
-     REMOVED — docs/architecture/design-system/ was deleted, so the guide went with it
+     REMOVED — _ck-code/docs/architecture/design-system/ was deleted, so the guide went with it
      preserved unchanged — marker removed by you, so the refresh left it alone
        (its cache is gone; delete the skill when you are done with it)  -->
 
@@ -244,5 +244,5 @@ never counted as EXTRA. **? extra** = an owned skill for a technology no longer 
 tech-stack.md; never deleted automatically — `--refresh` offers it for deletion (multi-select,
 nothing pre-selected) and the user decides. **⊘ cache deleted** = the one
 auto-removal in the whole skill: an *owned* `guide-design-system` whose
-`docs/architecture/design-system/` cache has been deleted (THE MERGE RULE step 4). No other
+`_ck-code/docs/architecture/design-system/` cache has been deleted (THE MERGE RULE step 4). No other
 slug is ever deleted without asking, and a *protected* `guide-design-system` is `● protected`.

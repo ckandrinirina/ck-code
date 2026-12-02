@@ -19,15 +19,15 @@
 #   ck-project.sh init --project N [--extend]        # adopt an existing project
 #   ck-project.sh init --project N --reorder         # rewrite the column order to the preset
 #   ck-project.sh init --create "<title>"            # create one, provision the 7 columns
-#   ck-project.sh reconcile [tasks/<slug>] [--dry-run] # sync, then issues: the one full pass
-#   ck-project.sh sync [tasks/<slug>] [--dry-run]    # refresh delivery, then every card
-#   ck-project.sh landed [tasks/<slug>]              # find work merged to trunk with no PR
-#   ck-project.sh backfill [tasks/<slug>]            # recover pr: for pre-6.4 work
+#   ck-project.sh reconcile [_ck-code/tasks/<slug>] [--dry-run] # sync, then issues: the one full pass
+#   ck-project.sh sync [_ck-code/tasks/<slug>] [--dry-run]    # refresh delivery, then every card
+#   ck-project.sh landed [_ck-code/tasks/<slug>]              # find work merged to trunk with no PR
+#   ck-project.sh backfill [_ck-code/tasks/<slug>]            # recover pr: for pre-6.4 work
 #   ck-project.sh closes <story|epic-dir|plan-dir>   # print the PR body's Closes footer
-#   ck-project.sh issues [tasks/<slug>] [--dry-run]  # close delivered issues, tick checklists
+#   ck-project.sh issues [_ck-code/tasks/<slug>] [--dry-run]  # close delivered issues, tick checklists
 #   ck-project.sh show                               # print resolved settings
 #
-# `sync` needs no board. Without one (no tasks/SETTINGS.md, github_issues off, or no
+# `sync` needs no board. Without one (no _ck-code/tasks/SETTINGS.md, github_issues off, or no
 # project configured) it still reconciles delivery from the recorded PRs and from git,
 # regenerates the views, and skips only the card moves. It asks GitHub nothing when no
 # story, epic or plan carries a PR whose answer could still change.
@@ -39,7 +39,7 @@
 #   --dry-run        print every change that would be made; change nothing
 #   --include-likely (landed) also write the candidates git cannot prove — see below
 #
-# Config lives in tasks/SETTINGS.md as flat frontmatter, read by the same awk helpers
+# Config lives in _ck-code/tasks/SETTINGS.md as flat frontmatter, read by the same awk helpers
 # ck-issues.sh uses. Column NAMES are authoritative; the *_id values beside them are a
 # cache — on any miss the ids are re-resolved from the live board and rewritten, so
 # renaming a column in the GitHub UI self-heals instead of failing.
@@ -52,7 +52,7 @@
 
 set -uo pipefail
 
-SETTINGS_REL="tasks/SETTINGS.md"
+SETTINGS_REL="_ck-code/tasks/SETTINGS.md"
 CMD=""
 PLAN=""
 DRY=0
@@ -103,7 +103,7 @@ CK_HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
 # shellcheck source=scripts/lib/ck-common.sh
 . "$CK_HERE/lib/ck-common.sh"
 
-# Run from the repo root so tasks/ and tasks/SETTINGS.md resolve identically no
+# Run from the repo root so _ck-code/tasks/ and _ck-code/tasks/SETTINGS.md resolve identically no
 # matter which subdirectory the caller sat in.
 ck_root || true
 SETTINGS="$SETTINGS_REL"
@@ -193,9 +193,9 @@ resolve_repo() {
   return 0
 }
 
-write_settings() { # write_settings — create or update tasks/SETTINGS.md
+write_settings() { # write_settings — create or update _ck-code/tasks/SETTINGS.md
   local f="$SETTINGS" r
-  mkdir -p tasks
+  mkdir -p _ck-code/tasks
   if [ ! -f "$f" ]; then
     cat > "$f" <<'EOF'
 ---
@@ -352,10 +352,10 @@ EOF
 
 # build_status_map — id → status for EVERY story in the project. blocked_by may
 # name a story in another plan (data-model.md: ids are globally unique), so this
-# always scans all of tasks/ even when sync is scoped to one plan.
+# always scans all of _ck-code/tasks/ even when sync is scoped to one plan.
 build_status_map() {
   local f id
-  find tasks -type f -path '*/epics/*/stories/*.md' -print0 2>/dev/null |
+  find _ck-code/tasks -type f -path '*/epics/*/stories/*.md' -print0 2>/dev/null |
   while IFS= read -r -d '' f; do
     id=$(fm "$f" id)
     [ -n "$id" ] && printf '%s' "$(fm "$f" status)" > "$WORK/status/$id"
@@ -444,7 +444,7 @@ TRUNK=""
 DELIV_CHANGED=0
 
 # resolve_trunk — the branch a PR must merge into to count as delivered. The project
-# gets the first word (tasks/SETTINGS.md), the repo default is the fallback. Same
+# gets the first word (_ck-code/tasks/SETTINGS.md), the repo default is the fallback. Same
 # resolution as references/branch-topology.md, so the PR base and the delivered test
 # can never disagree.
 resolve_trunk() {
@@ -552,14 +552,14 @@ resolve_one() {
 # most people do the moment a merge lands.
 #
 #   CERTAIN  the trunk's copy reads `status: done` AND that flip travelled with code (its
-#            commit touched something outside tasks/, or every `files:` path is present).
+#            commit touched something outside _ck-code/tasks/, or every `files:` path is present).
 #            Applied automatically, exactly like a PR sync finds merged.
 #   LIKELY   no such proof, but a story/fix branch for this id is an ancestor of the
 #            trunk, or every `files:` path exists there. Consistent with a direct commit
 #            on main — and equally consistent with a later story having created those
 #            files. Reported always, written only under --include-likely.
 #
-# The tasks/-only exclusion is what stops the `/ck-code:doctor --fix` bookkeeping commit from
+# The _ck-code/tasks/-only exclusion is what stops the `/ck-code:doctor --fix` bookkeeping commit from
 # reading as a delivery: that commit carries the story file to the trunk and nothing else.
 
 TRUNK_REF=""
@@ -596,12 +596,12 @@ landed_done_on_trunk() {
 }
 
 # landed_with_code FILE → 0 when the newest trunk commit touching FILE also touched a
-# path outside tasks/. A plan-only commit is bookkeeping, not a delivery.
+# path outside _ck-code/tasks/. A plan-only commit is bookkeeping, not a delivery.
 landed_with_code() {
   local c
   c=$(git log -1 --format=%H "$TRUNK_REF" -- "$1" 2>/dev/null)
   [ -n "$c" ] || return 1
-  git show --name-only --format= "$c" 2>/dev/null | grep -q -v -e '^$' -e '^tasks/'
+  git show --name-only --format= "$c" 2>/dev/null | grep -q -v -e '^$' -e '^_ck-code/tasks/'
 }
 
 # landed_files_present FILE → 0 when `files:` is non-empty and every path is on the trunk.
@@ -1112,7 +1112,7 @@ require_board() {
   reconcile_ids
 }
 
-# board_configured — 0 when tasks/SETTINGS.md turns issue tracking on AND names a
+# board_configured — 0 when _ck-code/tasks/SETTINGS.md turns issue tracking on AND names a
 # project. Anything less is a project with no board, which sync serves without one.
 board_configured() {
   load_settings >/dev/null 2>&1 || return 1
@@ -1228,7 +1228,7 @@ cmd_reconcile() {
 cmd_landed() {
   load_settings >/dev/null 2>&1
   git rev-parse --git-dir >/dev/null 2>&1 || { echo "ck-project: not a git repository" >&2; exit 1; }
-  [ -d tasks ] || { echo "ck-project: no tasks/ in this project" >&2; exit 1; }
+  [ -d _ck-code/tasks ] || { echo "ck-project: no _ck-code/tasks/ in this project" >&2; exit 1; }
 
   resolve_trunk_ref || {
     echo "ck-project: no '$TRUNK' branch in this clone — nothing to compare against" >&2

@@ -29,7 +29,7 @@ ${s.research}
 
 Requirements:
 - Resolve EVERY [bracketed placeholder] from the data above. Leave none.
-- Keep the template's "Project context" section as links to docs/architecture/. Never copy the
+- Keep the template's "Project context" section as links to _ck-code/docs/architecture/. Never copy the
   stack table, component list or folder tree into the file.
 - Emit detection frontmatter: ${s.triggers}
 - Reference /guide-conventions in the standards section so house rules override defaults.

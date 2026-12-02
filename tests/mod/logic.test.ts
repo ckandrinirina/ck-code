@@ -66,9 +66,9 @@ describe('ck-view state', () => {
 
 describe('guards', () => {
   test('generated views are refused, story files are not', async () => {
-    expect(generatedViewReason('/p/tasks/2026-08-05_v1/STORIES_INDEX.md')).toContain('generated view')
-    expect(generatedViewReason('tasks/EPICS_INDEX.md')).toContain('EPICS_INDEX')
-    expect(generatedViewReason('/p/tasks/v1/epics/01_a/stories/01_b.md')).toBe(undefined)
+    expect(generatedViewReason('/p/_ck-code/tasks/2026-08-05_v1/STORIES_INDEX.md')).toContain('generated view')
+    expect(generatedViewReason('_ck-code/tasks/EPICS_INDEX.md')).toContain('EPICS_INDEX')
+    expect(generatedViewReason('/p/_ck-code/tasks/v1/epics/01_a/stories/01_b.md')).toBe(undefined)
     expect(generatedViewReason('/p/docs/STORIES_INDEX.md')).toBe(undefined)
   })
   test('git clean with x or X is refused', async () => {
@@ -127,15 +127,15 @@ describe('misc', () => {
   test('checklist next', async () => {
     const r = parseChecklistNext(
       '# session 2 · scope all · last C-03\n' +
-      'C-04\ttodo\ttasks/v1/checklist/C-04_login-works.md\n' +
-      'C-05\tretest\ttasks/v1/checklist/C-05_logout-works.md\n',
+      'C-04\ttodo\t_ck-code/tasks/v1/checklist/C-04_login-works.md\n' +
+      'C-05\tretest\t_ck-code/tasks/v1/checklist/C-05_logout-works.md\n',
     )
     expect(r.header).toBe('session 2 · scope all · last C-03')
     expect(r.items.map(i => i.id)).toEqual(['C-04', 'C-05'])
-    expect(r.items[0]?.path).toBe('tasks/v1/checklist/C-04_login-works.md')
+    expect(r.items[0]?.path).toBe('_ck-code/tasks/v1/checklist/C-04_login-works.md')
   })
   test('a checklist item reads its title, else its slug', async () => {
-    const item = { id: 'C-04', status: 'todo', path: 'tasks/v1/checklist/C-04_login-works.md' }
+    const item = { id: 'C-04', status: 'todo', path: '_ck-code/tasks/v1/checklist/C-04_login-works.md' }
     expect(checklistLine(item, '---\nid: C-04\ntitle: "Login \\"works\\""\nstatus: todo\n---\nbody')).toBe('C-04  Login "works"')
     expect(checklistLine(item, '')).toBe('C-04  login works')
     expect(checklistLine({ ...item, status: 'retest' }, '')).toBe('C-04  login works · retest')

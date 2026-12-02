@@ -1,6 +1,6 @@
-# Data Model — v7 (Shared Source of Truth)
+# Data Model — v8 (Shared Source of Truth)
 
-The v7 layout has **one writable source of truth for story state: the story file's
+The v8 layout has **one writable source of truth for story state: the story file's
 YAML frontmatter.** What belongs to a whole plan lives in that plan's record,
 `OVERVIEW.md`. Every index (`STORIES_INDEX.md`, `EPICS_INDEX.md`) is a **generated,
 read-only view** of that frontmatter: never hand-edited, never committed, never
@@ -11,15 +11,15 @@ whole repair. `ck-project reconcile` (run by `/ck-code:doctor --fix`) reconciles
 separate axis instead: `delivery`, the GitHub Projects board, and Issues state against
 what GitHub actually did ([`github-projects.md`](github-projects.md)).
 
-The layout constant is `v7` (see [`version-gate.md`](version-gate.md)). An older project
+The layout constant is `v8` (see [`version-gate.md`](version-gate.md)). An older project
 is blocked and routed to `/ck-code:migrate`. What earlier layouts did differently is in
 `CHANGELOG.md`, not here.
 
 ## Layout
 
 ```
-tasks/
-  VERSION.md            layout: v7 / requires: ck-code >= 7.0.0   (rewritten only by migrate or project creation)
+_ck-code/tasks/
+  VERSION.md            layout: v8 / requires: ck-code >= 7.36.0   (rewritten only by migrate or project creation)
   .gitignore            STORIES_INDEX.md, EPICS_INDEX.md           (written by ck-index when missing; committed)
   SETTINGS.md           optional project settings                  (committed)
   EPICS_INDEX.md        GENERATED, gitignored — one row per epic across all plans
@@ -31,12 +31,12 @@ tasks/
     STORIES_INDEX.md    GENERATED, gitignored — one row per story of this plan
     epics/NN_<slug>/EPIC.md
     epics/NN_<slug>/stories/SS_<slug>.md
-docs/specs/<date>_<slug>/
+_ck-code/docs/specs/<date>_<slug>/
   spec.md               stakeholder spec (`spec` output)
   .metadata.json        spec metadata (below)
   design-brief.md       only when a design-system brief was handed out
-docs/architecture/features/<slug>/index.md    feature doc (`design` output)
-docs/architecture/design-system/
+_ck-code/docs/architecture/features/<slug>/index.md    feature doc (`design` output)
+_ck-code/docs/architecture/design-system/
   index.md              human-readable body only, no frontmatter
   manifest.json         the one home of the design-system metadata
 ```
@@ -44,7 +44,7 @@ docs/architecture/design-system/
 ## Epic and story numbers are globally unique
 
 **An epic number is unique across every plan in the project, and therefore so is a
-story `id`.** `EE-SS` names exactly one story anywhere in `tasks/`. Everything that
+story `id`.** `EE-SS` names exactly one story anywhere in `_ck-code/tasks/`. Everything that
 consumes an ID (`build --epic NN`, `build EE-SS`, `blocked_by`, the `epic/<NN>-*` branch
 glob in [`branch-topology.md`](branch-topology.md), `ck-doctor`'s dependency graph)
 resolves it on its own, with no plan to disambiguate against.
@@ -56,9 +56,9 @@ on a teammate's machine is invisible there, and that is how two plans both mint 
 | Call | Does |
 |---|---|
 | `ck-epic next` / `next-story EE` | the next free number: max over the working tree, every local and remote-tracking branch, and the remote's reservations, after one fetch. Reserves nothing |
-| `ck-epic reserve <n> tasks/<plan>` / `reserve-story EE tasks/<plan>` | takes the number(s) with one atomic, create-only push of `refs/ck-code/epics/<NN>` (`refs/ck-code/stories/<EE>-<SS>`); a lost race retries with the next free number |
+| `ck-epic reserve <n> _ck-code/tasks/<plan>` / `reserve-story EE _ck-code/tasks/<plan>` | takes the number(s) with one atomic, create-only push of `refs/ck-code/epics/<NN>` (`refs/ck-code/stories/<EE>-<SS>`); a lost race retries with the next free number |
 | `ck-epic check` | offline: every number used by more than one plan across the working tree and all fetched branches (`ck-doctor`'s `ids in flight`) |
-| `ck-epic resolve [tasks/<plan>…]` | auto-fix: renumbers each local epic that loses its number to another plan. `plan` (1.0), `build` (1.0) and `doctor --fix` (3.2) run it first |
+| `ck-epic resolve [_ck-code/tasks/<plan>…]` | auto-fix: renumbers each local epic that loses its number to another plan. `plan` (1.0), `build` (1.0) and `doctor --fix` (3.2) run it first |
 
 The git remote is the only state collaborators share, so the reservation lives there, in a
 namespace no branch list, tag list or default fetch shows. A reserved number is never
@@ -77,7 +77,7 @@ drift from the folders.
 Team-generated skills live in flat `.claude/skills/expert-*/` and `guide-*/` folders,
 never nested under `experts/` or `guides/`.
 
-## Plan record (`tasks/<plan>/OVERVIEW.md`)
+## Plan record (`_ck-code/tasks/<plan>/OVERVIEW.md`)
 
 Written by `plan` when it creates the plan. The frontmatter is the plan's record; the
 body below it is prose (Vision, Architecture, …) that `ck-issues --mode plan` reads for
@@ -105,16 +105,16 @@ delivery:               # empty | pr | merged | direct
 | `pr` | number or empty | the plan PR (plan branch → trunk) | `ship --promote` |
 | `delivery` | empty \| `pr` \| `merged` \| `direct` | the plan PR's state | `ship --promote` (`pr`), reconciled by `ck-project` |
 
-Keys appear in exactly this order. `ck-plan set tasks/<plan> key=value…` is the writer for
+Keys appear in exactly this order. `ck-plan set _ck-code/tasks/<plan> key=value…` is the writer for
 `integration`, `branch`, `pr` and `delivery` and validates each enum; `ck-issues` writes
-`issue` when the plan is published (`--mode plan`). `ck-plan get tasks/<plan> [key…]` reads
+`issue` when the plan is published (`--mode plan`). `ck-plan get _ck-code/tasks/<plan> [key…]` reads
 it. A plan's
 integration level is chosen **once**, when `plan` creates it; changing it later is an
-explicit `/ck-code:config integration <tasks/plan> <level>`, never a side effect.
+explicit `/ck-code:config integration <_ck-code/tasks/plan> <level>`, never a side effect.
 
 ## Story file (the source of truth)
 
-`tasks/<plan>/epics/NN_<epic-slug>/stories/SS_<story-slug>.md`
+`_ck-code/tasks/<plan>/epics/NN_<epic-slug>/stories/SS_<story-slug>.md`
 
 ```markdown
 ---
@@ -233,12 +233,12 @@ files exist on `main`" is also true of files a later story created.
 
 ## Epic file (`plan` output)
 
-`tasks/<plan>/epics/NN_<epic-slug>/EPIC.md` carries frontmatter the generator reads:
+`_ck-code/tasks/<plan>/epics/NN_<epic-slug>/EPIC.md` carries frontmatter the generator reads:
 
 | Key | Values | Meaning |
 |---|---|---|
 | `epic` | `NN` | epic number, the rollup key; **must match the folder prefix**, and **unique across every plan** |
-| `slug` | text | routes the `EPICS_INDEX` `Docs` cell to `docs/architecture/features/<slug>/index.md`; set it to the owning feature-doc dir name (defaults to the folder slug) |
+| `slug` | text | routes the `EPICS_INDEX` `Docs` cell to `_ck-code/docs/architecture/features/<slug>/index.md`; set it to the owning feature-doc dir name (defaults to the folder slug) |
 | `title` | text | epic display title |
 | `description` | text | one line, the `EPICS_INDEX` Description cell |
 | `issue` | number or empty | linked GitHub issue, written by `plan --publish` |
@@ -259,7 +259,7 @@ avoid it anyway.
 
 ## Feature doc (`design` output)
 
-`docs/architecture/features/<slug>/index.md` carries frontmatter too:
+`_ck-code/docs/architecture/features/<slug>/index.md` carries frontmatter too:
 
 ```markdown
 ---
@@ -281,7 +281,7 @@ always holds current truth.
 
 ## Spec metadata (`spec` output)
 
-`docs/specs/<date>_<slug>/spec.md` is the stakeholder spec. Beside it,
+`_ck-code/docs/specs/<date>_<slug>/spec.md` is the stakeholder spec. Beside it,
 `.metadata.json` holds its machine state in a fixed key order: `slug`, `title`,
 `language`, `audience`, `createdAt`, `updatedAt`, `status`, `tags`, `github`,
 `linkedDesign`, `designSystem`. There is no `stage` key. `status` is one of `draft`,
@@ -291,17 +291,17 @@ is in [`templates.md`](../skills/spec/references/templates.md).
 
 ## Design-system metadata
 
-`docs/architecture/design-system/manifest.json` is the **one** home of the design-system
+`_ck-code/docs/architecture/design-system/manifest.json` is the **one** home of the design-system
 metadata: `projectId`, `projectName`, `projectType`, `projectUpdatedAt`, `syncedAt`,
 `tokensPath`, the optional `pairedProject`, and the per-card `cards[]`. `index.md` beside it has no frontmatter; it is the human-readable
 body (tokens, inventory, fidelity rules). See [`design-system.md`](design-system.md).
 
-## Project settings (`tasks/SETTINGS.md`)
+## Project settings (`_ck-code/tasks/SETTINGS.md`)
 
 Optional, one per project, written by `/ck-code:config` (including `config board`) and by
 `plan --publish` on first use. Flat frontmatter, same format contract as story files. It
 holds *project* configuration, never story or plan state: nothing here is derived from,
-or feeds back into, any frontmatter under `tasks/<plan>/`. Absent file ≡ every optional
+or feeds back into, any frontmatter under `_ck-code/tasks/<plan>/`. Absent file ≡ every optional
 integration off, which is why no skill may require it to exist.
 
 | Key | Meaning |
@@ -315,14 +315,14 @@ integration off, which is why no skill may require it to exist.
 ## Generated views (read-only, never committed)
 
 Both are produced by `scripts/ck-index.sh` and carry a `GENERATED by ck-code … DO NOT
-EDIT` header. `tasks/.gitignore` excludes them (ck-index writes that file when it is
+EDIT` header. `_ck-code/tasks/.gitignore` excludes them (ck-index writes that file when it is
 missing), so a clone, a checkout or a pull can leave one missing or behind the
 frontmatter. That is harmless: every reader regenerates first.
 
-- **`tasks/<plan>/STORIES_INDEX.md`**: one row per story in that plan, from each
+- **`_ck-code/tasks/<plan>/STORIES_INDEX.md`**: one row per story in that plan, from each
   story's frontmatter. The selection/dependency source for `build`, `track`, `fix`
   ([`stories-index.md`](stories-index.md)).
-- **`tasks/EPICS_INDEX.md`**: one row per epic across all plans, rolled up from
+- **`_ck-code/tasks/EPICS_INDEX.md`**: one row per epic across all plans, rolled up from
   story statuses. `build` reads it first to pick an epic ([`epics-index.md`](epics-index.md)).
 
 **Who regenerates them:**
@@ -333,7 +333,7 @@ frontmatter. That is harmless: every reader regenerates first.
 | `ck-view` (`track`, dashboards) | before rendering, when a view is missing or stale |
 | `ck-story set` | after every state write |
 | `ck-project sync` / `reconcile` | after any `delivery` change |
-| `ck-index [tasks/<plan>]` | on demand |
+| `ck-index [_ck-code/tasks/<plan>]` | on demand |
 
 Status rollup (computed, never stored): an epic is `MERGED` when every non-`skip` story
 is `done` **and** `delivery: merged` **or** `direct`; `DONE` when every non-`skip` story
@@ -350,7 +350,7 @@ reports a committed view as an ERROR (a v6 leftover, fixed by `/ck-code:migrate`
 
 ```bash
 ck-index                 # every plan + the epic index
-ck-index tasks/<plan>    # one plan + the epic index
+ck-index _ck-code/tasks/<plan>    # one plan + the epic index
 ```
 
 The script reads only frontmatter (not story bodies), so it is cheap and deterministic.
@@ -360,7 +360,7 @@ the orchestrator runs `ck-index` once on the target branch after merges.
 
 ## VERSION stamp
 
-`tasks/VERSION.md` records `layout: v7` and `requires: ck-code >= 7.0.0`. The version
+`_ck-code/tasks/VERSION.md` records `layout: v8` and `requires: ck-code >= 7.36.0`. The version
 gate reads it for a one-line fast path. Nothing rewrites it except a migration or the
 creation of a new project ([`version-gate.md`](version-gate.md)).
 
@@ -375,7 +375,7 @@ creation of a new project ([`version-gate.md`](version-gate.md)).
 - **Never write the plan record by hand**: `ck-plan set` is its one writer and validates every enum.
 - **Never put `integration:` on an epic**: the level is a plan property, stored once in `OVERVIEW.md`.
 - **Never write a delta/journal doc**: commits are the history.
-- **Always change story state with `ck-story set`**, which writes the field, regenerates the views and syncs the board in one call. After a structural edit by hand, run `ck-index tasks/<plan>`.
+- **Always change story state with `ck-story set`**, which writes the field, regenerates the views and syncs the board in one call. After a structural edit by hand, run `ck-index _ck-code/tasks/<plan>`.
 - **Frontmatter stays generator-readable**: one `key: value` per line, inline `[...]` lists, no block scalars.
 - **Never restart epic numbering in a new plan**: allocate from the project-wide maximum, or two plans collide and every ID consumer silently picks the wrong one.
 - **Never store the next epic number**: derive it on every run, through `ck-epic` — never from the working tree alone.

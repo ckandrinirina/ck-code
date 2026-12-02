@@ -10,8 +10,8 @@ export type ProjectKind = "code" | "lite" | "none";
 
 // Kept word for word in both plugins' mods, and agreeing with the skills' plugin guards
 // (version-gate.md, plugin-redirect.md): a stamped project is ck-code's; a lite plan stays
-// lite's even beside an unstamped docs/architecture/ (half-migrated); a bare
-// docs/ARCHITECTURE.md is lite's only when no docs/architecture/ sits beside it.
+// lite's even beside an unstamped _ck-code/docs/architecture/ (half-migrated); a bare
+// _ck-code-lite/docs/ARCHITECTURE.md is lite's only when no _ck-code/docs/architecture/ sits beside it.
 export function isLiteLayout(has: {
   stamp: boolean;
   plan: boolean;
@@ -429,7 +429,7 @@ function addTokens(a: Tokens, b: Tokens): Tokens {
 export type ChecklistItem = { id: string; status: string; path: string };
 
 // `ck-checklist.sh next <plan> -n N`: a `# session …` header, then `C-01<TAB>todo<TAB>
-// tasks/…/C-01_login-works.md` per item, or `# nothing left in this session`.
+// _ck-code/tasks/…/C-01_login-works.md` per item, or `# nothing left in this session`.
 export function parseChecklistNext(stdout: string): {
   header: string;
   items: ChecklistItem[];

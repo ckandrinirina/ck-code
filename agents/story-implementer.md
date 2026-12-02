@@ -50,7 +50,7 @@ Your prompt carries only these lines; every instruction is in this file and the 
 
 - `Placement:` — `worktree`, or `solo on <branch>` (the branch the orchestrator placed you on)
 - `Main checkout:` — the absolute path of the main checkout (`$ROOT`)
-- Repo-relative story-file path (e.g. `tasks/<slug>/epics/02_auth/stories/01_login.md`) —
+- Repo-relative story-file path (e.g. `_ck-code/tasks/<slug>/epics/02_auth/stories/01_login.md`) —
   resolved inside your worktree, or in the main checkout when dispatched solo
 - The story `id` (e.g. `02-01`)
 - `Base SHA:` — the target commit your work started from; `files:` is recorded against it

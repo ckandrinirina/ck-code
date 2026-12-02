@@ -35,7 +35,7 @@ for this project."
 
 ## README.md (Index)
 
-**File:** `docs/architecture/README.md`
+**File:** `_ck-code/docs/architecture/README.md`
 
 ```markdown
 # Architecture Documentation
@@ -194,7 +194,7 @@ best practices (research via context7/WebSearch if needed).
 
 ## features/&lt;slug&gt;/index.md (Feature Doc)
 
-**File:** `docs/architecture/features/<slug>/index.md` — one per feature (= one epic).
+**File:** `_ck-code/docs/architecture/features/<slug>/index.md` — one per feature (= one epic).
 Self-contained: holds everything a `build`/`fix` story for this feature needs, so the
 story never opens another feature's doc. `index.md` is the canonical current truth — `design`
 writes no dated delta/journal siblings. `<slug>` matches the epic folder slug so
@@ -207,10 +207,10 @@ always writes `pending`; only `plan` flips it to `planned`. `/ck-code:init` writ
 for a doc that describes code which already exists; its other as-built changes live in
 [`init/references/as-built.md`](../../init/references/as-built.md#template-deltas).
 
-> **Relative links:** `index.md` sits two levels under `docs/architecture/`, so
+> **Relative links:** `index.md` sits two levels under `_ck-code/docs/architecture/`, so
 > links to `_shared.md` and sibling globals use `../../` (e.g. `../../_shared.md`,
 > `../../folder-structure.md`) — two hops up from `features/<slug>/` to
-> `docs/architecture/`.
+> `_ck-code/docs/architecture/`.
 
 ````markdown
 ---
@@ -288,7 +288,7 @@ back into the feature doc.
 
 ## \_shared.md
 
-**File:** `docs/architecture/_shared.md` — cross-cutting infrastructure used by more
+**File:** `_ck-code/docs/architecture/_shared.md` — cross-cutting infrastructure used by more
 than one feature. Feature docs link here instead of duplicating it. `design`'s `optimize`
 mode hoists content that appears in multiple feature docs into this file.
 
@@ -438,7 +438,7 @@ Refresh with `/ck-code:design ds`.
 
 ## Off-ramp
 
-Delete `docs/architecture/design-system/` and run `/ck-code:team --regenerate`. Nothing
+Delete `_ck-code/docs/architecture/design-system/` and run `/ck-code:team --regenerate`. Nothing
 else in the project references the design system.
 ```
 

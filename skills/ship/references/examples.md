@@ -29,7 +29,7 @@ Closes #42
 Branch   story/02-01-server-setup
 Source   src/realtime/channel.ts, src/realtime/format.ts, …
 Tests    test/realtime/channel.test.ts
-Plan     tasks/2026-01-04_realtime-app/epics/02_server/stories/01_server-setup.md
+Plan     _ck-code/tasks/2026-01-04_realtime-app/epics/02_server/stories/01_server-setup.md
 Excluded .env.local — likely secret
 Message  feat(realtime): live updates without refresh  (full body above)
 Issues   story #42 · epic #10
@@ -95,7 +95,7 @@ EOF
 ### Phase 5 step 5 — Record the PR
 
 ```bash
-ck-story set tasks/2026-01-04_realtime-app/epics/02_server/stories/01_server-setup.md \
+ck-story set _ck-code/tasks/2026-01-04_realtime-app/epics/02_server/stories/01_server-setup.md \
   pr=57 delivery=pr
 ```
 
@@ -107,7 +107,7 @@ Here `/ck-code:build` Phase 8.6 already wrote `status: done`, so 6.1 **skips the
 write** and the Phase 5 call above has already regenerated the views. Had the status still
 read `in-progress` (and both 6.1 conditions held):
 ```bash
-ck-story set tasks/2026-01-04_realtime-app/epics/02_server/stories/01_server-setup.md status=done
+ck-story set _ck-code/tasks/2026-01-04_realtime-app/epics/02_server/stories/01_server-setup.md status=done
 ```
 
 The linked issue is resolved by the story frontmatter `issue: 42` (never by title).
@@ -147,7 +147,7 @@ Then update the parent epic issue — resolved by the epic's `EPIC.md` frontmatt
 
 ### Story File
 - **Status:** done
-- **Path:** tasks/2026-01-04_realtime-app/epics/02_server/stories/01_server-setup.md
+- **Path:** _ck-code/tasks/2026-01-04_realtime-app/epics/02_server/stories/01_server-setup.md
 
 ### Next Steps
 - Run /ck-code:track next to find the next item

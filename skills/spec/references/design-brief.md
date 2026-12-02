@@ -1,7 +1,7 @@
 # Claude Design Brief — Template & Authoring Rules
 
 > Read by `spec` PHASE 5 and by `design` New Project Mode. Produces `design-brief.md` — inside
-> the spec folder, or `docs/design-brief.md` when there is no spec folder: one self-contained
+> the spec folder, or `_ck-code/docs/design-brief.md` when there is no spec folder: one self-contained
 > prompt the user pastes into [claude.ai/design](https://claude.ai/design) to build the
 > project's design system in a single pass.
 
@@ -155,7 +155,7 @@ inline. The designer answers them in the design rather than guessing.>
 
 The calling skill owns the rest: `spec` PHASE 5 stamps `designSystem` in `.metadata.json`
 (`status: "awaiting-link"`, `briefPath`); `design` with no spec folder writes nothing else —
-`docs/design-brief.md` is itself the pending marker
+`_ck-code/docs/design-brief.md` is itself the pending marker
 ([`design-system.md` § Pending link](../../../references/design-system.md#pending-link)). Both copy
 the brief to the clipboard and print the hand-off. No `DesignSync` call is made: the user
 leaves and comes back, possibly days later in a different session.

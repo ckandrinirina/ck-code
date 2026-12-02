@@ -22,13 +22,13 @@
 #
 # Usage:
 #   ck-epic.sh next                          print the next free epic number (reserves nothing)
-#   ck-epic.sh reserve <count> <tasks/plan>  reserve <count> consecutive epics; print the first
+#   ck-epic.sh reserve <count> <_ck-code/tasks/plan>  reserve <count> consecutive epics; print the first
 #   ck-epic.sh next-story <EE>               print the next free story number in epic EE
-#   ck-epic.sh reserve-story <EE> <tasks/plan>  reserve it; print SS
+#   ck-epic.sh reserve-story <EE> <_ck-code/tasks/plan>  reserve it; print SS
 #   ck-epic.sh check                         list epic and story numbers used by more than one
 #                                            plan across the working tree and every local and
 #                                            remote-tracking branch (offline; exit 0 always)
-#   ck-epic.sh resolve [tasks/<plan>…]       auto-fix a clash: renumber each local epic that
+#   ck-epic.sh resolve [_ck-code/tasks/<plan>…]       auto-fix a clash: renumber each local epic that
 #                                            loses its number to another plan (exit 0 always)
 #
 # resolve decides each clash the same way on every clone, so the two sides agree on who
@@ -78,13 +78,14 @@ fetch() {
   fi
 }
 
-# refs — one ref per distinct tasks/ tree, across every local and remote-tracking branch.
+# refs — one ref per distinct _ck-code/tasks/ tree, across every local and remote-tracking branch.
 # Many branches share a tree; scanning each tree once keeps this cheap on a busy remote.
 refs() {
   : > "$TMP/trees"
   git for-each-ref --format='%(refname)' refs/heads refs/remotes | while IFS= read -r ref; do
     case "$ref" in */HEAD) continue ;; esac
-    t="$(git rev-parse -q --verify "$ref:tasks" 2>/dev/null)" || continue
+    # a branch not yet moved by /ck-code:migrate still holds its plans at the root tasks/
+    t="$(git rev-parse -q --verify "$ref:_ck-code/tasks" 2>/dev/null || git rev-parse -q --verify "$ref:tasks" 2>/dev/null)" || continue
     grep -qx "$t" "$TMP/trees" && continue
     echo "$t" >> "$TMP/trees"
     printf '%s\t%s\n' "$t" "${ref#refs/}"
@@ -93,8 +94,8 @@ refs() {
 
 # epic_rows — "NN_slug<TAB>plan/epics/NN_slug<TAB>where" for every epic folder anywhere visible.
 epic_rows() {
-  find tasks -mindepth 3 -maxdepth 3 -type d -path 'tasks/*/epics/*' 2>/dev/null \
-    | awk -F/ '{ printf "%s\t%s/epics/%s\tworking tree\n", $4, $2, $4 }'
+  find _ck-code/tasks -mindepth 3 -maxdepth 3 -type d -path '_ck-code/tasks/*/epics/*' 2>/dev/null \
+    | awk -F/ '{ printf "%s\t%s/epics/%s\tworking tree\n", $5, $3, $5 }'
   refs | while IFS="$(printf '\t')" read -r t where; do
     git ls-tree -r -d --name-only "$t" 2>/dev/null \
       | awk -F/ -v w="$where" 'NF == 3 && $2 == "epics" { printf "%s\t%s/epics/%s\t%s\n", $3, $1, $3, w }'
@@ -107,12 +108,12 @@ epic_numbers() { epic_rows | awk -F'\t' '{ n = $1; sub(/_.*/, "", n); if (n ~ /^
 story_rows() {
   local ee="$1" pat
   pat="^id:[[:space:]]*[\"']?${ee}-[0-9]+"
-  find tasks -path "tasks/*/epics/${ee}_*/stories/*.md" -type f 2>/dev/null | while IFS= read -r f; do
+  find _ck-code/tasks -path "_ck-code/tasks/*/epics/${ee}_*/stories/*.md" -type f 2>/dev/null | while IFS= read -r f; do
     grep -m1 -E "$pat" "$f" 2>/dev/null | awk -v f="$f" '{ printf "%s:%s\n", f, $0 }'
   done | id_rows "working tree"
   refs | while IFS="$(printf '\t')" read -r t where; do
     git grep -E "$pat" "$t" -- "*/epics/${ee}_*/stories/*.md" 2>/dev/null \
-      | awk -v t="$t:" '{ print "tasks/" substr($0, length(t) + 1) }' | id_rows "$where"
+      | awk -v t="$t:" '{ print "_ck-code/tasks/" substr($0, length(t) + 1) }' | id_rows "$where"
   done
 }
 # id_rows WHERE — "path:id: EE-SS…" lines in, "EE-SS<TAB>path<TAB>WHERE" out.
@@ -212,7 +213,7 @@ check() {
 # trunk_ref — the trunk's remote-tracking ref, as references/branch-topology.md resolves it.
 trunk_ref() {
   local t
-  t="$(ck_fm tasks/SETTINGS.md trunk_branch 2>/dev/null)"
+  t="$(ck_fm _ck-code/tasks/SETTINGS.md trunk_branch 2>/dev/null)"
   [ -n "$t" ] || t="$(git symbolic-ref -q --short "refs/remotes/$REMOTE/HEAD" 2>/dev/null | sed "s|^$REMOTE/||")"
   for t in "$t" main master; do
     [ -n "$t" ] && git rev-parse -q --verify "refs/remotes/$REMOTE/$t" >/dev/null 2>&1 && { echo "refs/remotes/$REMOTE/$t"; return; }
@@ -227,11 +228,11 @@ holder() { git log -1 --format=%B "$NS/epics/$1" 2>/dev/null | sed -n 's/^plan: 
 started() {
   local pat='^(status:[[:space:]]*(in-progress|done|bug|skip)|pr:[[:space:]]*[0-9])'
   if [ "$1" = "working tree" ]; then
-    find "tasks/$2/stories" -name '*.md' -type f 2>/dev/null | while IFS= read -r f; do
+    find "_ck-code/tasks/$2/stories" -name '*.md' -type f 2>/dev/null | while IFS= read -r f; do
       grep -qE "$pat" "$f" && echo y
     done | grep -q y
   else
-    git grep -qE "$pat" "refs/$1" -- "tasks/$2/stories/" 2>/dev/null
+    git grep -qE "$pat" "refs/$1" -- "_ck-code/tasks/$2/stories/" 2>/dev/null
   fi
 }
 
@@ -239,7 +240,7 @@ started() {
 # dated plan folder leads the path, so the older plan wins a tie on the first two.
 rank() {
   local tr=1 st=1
-  [ -n "$TRUNK" ] && git cat-file -e "$TRUNK:tasks/$2" 2>/dev/null && tr=0
+  [ -n "$TRUNK" ] && git cat-file -e "$TRUNK:_ck-code/tasks/$2" 2>/dev/null && tr=0
   started "$1" "$2" && st=0
   printf "%s %s %s\n" "$tr" "$st" "$2"
 }
@@ -255,35 +256,35 @@ renumber() {
   fi
   new="$(reserve_loop epics "$plan" 1 2>"$TMP/reserve.err")"
   grep -q 'WARN' "$TMP/reserve.err" && sed 's/^/  /' "$TMP/reserve.err"
-  if git ls-files --error-unmatch "tasks/$ed" >/dev/null 2>&1; then
-    git mv "tasks/$ed" "tasks/$plan/epics/${new}_$slug" || return 1
+  if git ls-files --error-unmatch "_ck-code/tasks/$ed" >/dev/null 2>&1; then
+    git mv "_ck-code/tasks/$ed" "_ck-code/tasks/$plan/epics/${new}_$slug" || return 1
   else
-    mv "tasks/$ed" "tasks/$plan/epics/${new}_$slug" || return 1
+    mv "_ck-code/tasks/$ed" "_ck-code/tasks/$plan/epics/${new}_$slug" || return 1
   fi
-  ck_fm_set "tasks/$plan/epics/${new}_$slug/EPIC.md" epic "$new" 2>/dev/null
-  for f in "tasks/$plan/epics/${new}_$slug"/stories/*.md; do
+  ck_fm_set "_ck-code/tasks/$plan/epics/${new}_$slug/EPIC.md" epic "$new" 2>/dev/null
+  for f in "_ck-code/tasks/$plan/epics/${new}_$slug"/stories/*.md; do
     [ -f "$f" ] || continue
     ck_fm_set "$f" epic "$new"
     ck_fm_set "$f" id "$(ck_fm "$f" id | sed -E "s/^$old-/$new-/")"
   done
   # Ids and headings elsewhere in this plan: blocked_by lists and the roadmap. New numbers
   # are above every existing one, so no substitution can hit a value it just wrote.
-  find "tasks/$plan" -name '*.md' -type f | while IFS= read -r f; do
+  find "_ck-code/tasks/$plan" -name '*.md' -type f | while IFS= read -r f; do
     sed -E -e "/^blocked_by:/s/(^|[^0-9])$old-([0-9]+)/\\1$new-\\2/g" "$f" > "$f.ck.tmp" && mv "$f.ck.tmp" "$f"
   done
-  for f in "tasks/$plan/ROADMAP.md" "tasks/$plan/OVERVIEW.md"; do
+  for f in "_ck-code/tasks/$plan/ROADMAP.md" "_ck-code/tasks/$plan/OVERVIEW.md"; do
     [ -f "$f" ] || continue
     sed -E -e "s/(^|[^0-9])${old}_$slug/\\1${new}_$slug/g" -e "s/(^|[^0-9])$old-([0-9]{2})([^0-9]|$)/\\1$new-\\2\\3/g" \
            -e "s/(Epic )$old([^0-9]|$)/\\1$new\\2/g" "$f" > "$f.ck.tmp" && mv "$f.ck.tmp" "$f"
   done
   echo "ck-epic: renumbered epic $old → $new in $plan (it clashed with $2)"
-  echo "moved tasks/$ed tasks/$plan/epics/${new}_$slug"
-  grep -lq '^issue:[[:space:]]*[0-9]' "tasks/$plan/epics/${new}_$slug"/EPIC.md "tasks/$plan/epics/${new}_$slug"/stories/*.md 2>/dev/null \
+  echo "moved _ck-code/tasks/$ed _ck-code/tasks/$plan/epics/${new}_$slug"
+  grep -lq '^issue:[[:space:]]*[0-9]' "_ck-code/tasks/$plan/epics/${new}_$slug"/EPIC.md "_ck-code/tasks/$plan/epics/${new}_$slug"/stories/*.md 2>/dev/null \
     && echo "  note: its GitHub issue titles still show $old — rename them, or re-publish"
   return 0
 }
 
-# resolve [tasks/<plan>…] — find every clash for a local epic and settle it (see header).
+# resolve [_ck-code/tasks/<plan>…] — find every clash for a local epic and settle it (see header).
 resolve() {
   local only="" ed n rivals h me best win changed=0 p
   for p in "$@"; do only="$only $(basename "${p%/}")"; done
@@ -291,7 +292,7 @@ resolve() {
   [ "$ONLINE" = 1 ] || echo "ck-epic: WARN — remote not consulted ($REASON); resolving against fetched branches only" >&2
   TRUNK="$(trunk_ref)"
   epic_rows > "$TMP/rows"
-  find tasks -mindepth 3 -maxdepth 3 -type d -path 'tasks/*/epics/*' 2>/dev/null | sed 's|^tasks/||' | sort > "$TMP/local"
+  find _ck-code/tasks -mindepth 3 -maxdepth 3 -type d -path '_ck-code/tasks/*/epics/*' 2>/dev/null | sed 's|^_ck-code/tasks/||' | sort > "$TMP/local"
   while IFS= read -r ed; do
     case " $only " in "  ") ;; *" ${ed%%/*} "*) ;; *) continue ;; esac
     n="${ed#*/epics/}"; n="${n%%_*}"
@@ -327,11 +328,11 @@ case "$CMD" in
     fetch; pad "$(next_story "$(pad "$2")")"; echo ;;
   reserve)
     case "${2:-}" in ''|*[!0-9]*|0) die "reserve needs a positive count" ;; esac
-    [ -n "${3:-}" ] || die "reserve needs the plan folder (tasks/<plan>)"
+    [ -n "${3:-}" ] || die "reserve needs the plan folder (_ck-code/tasks/<plan>)"
     reserve_loop epics "$(basename "${3%/}")" "$2" ;;
   reserve-story)
     case "${2:-}" in ''|*[!0-9]*) die "reserve-story needs an epic number" ;; esac
-    [ -n "${3:-}" ] || die "reserve-story needs the plan folder (tasks/<plan>)"
+    [ -n "${3:-}" ] || die "reserve-story needs the plan folder (_ck-code/tasks/<plan>)"
     reserve_loop stories "$(basename "${3%/}")" 1 "$(pad "$2")" ;;
   check) check ;;
   resolve) shift; resolve "$@" ;;

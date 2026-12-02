@@ -122,7 +122,7 @@ The orchestrator (the skill thread) — never a subagent — does all of:
   `EPICS_INDEX.md`) are **generated, gitignored views** — never committed — so a shared-index write means running
   `ck-index` **once, in the orchestrator**, after it has
   merged the subagents' work and the story frontmatter is settled — never a subagent editing
-  an index cell (see [`data-model.md`](data-model.md)). The stamp `tasks/VERSION.md`,
+  an index cell (see [`data-model.md`](data-model.md)). The stamp `_ck-code/tasks/VERSION.md`,
   `_shared.md`, and any append-target singleton are likewise authored/merged only by the
   orchestrator. A subagent writes only files unique to its own unit (its own story
   frontmatter, its own artifact path) and never runs the generator.

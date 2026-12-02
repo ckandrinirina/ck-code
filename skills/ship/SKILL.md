@@ -1,7 +1,7 @@
 ---
 name: ship
-description: Use when finished work needs committing and its PR and linked GitHub Issue opened or updated after a story or fix — or for any standalone commit. `--promote` promotes a completed epic (its PR, or its merge into the plan branch) or opens the PR for a whole plan. Argument is an optional story path, or `--promote` with `--epic NN` or a `tasks/<plan>` path. Issue work needs `gh` authenticated.
-argument-hint: "[path-to-story.md] | --promote [--epic NN | tasks/<plan>]"
+description: Use when finished work needs committing and its PR and linked GitHub Issue opened or updated after a story or fix — or for any standalone commit. `--promote` promotes a completed epic (its PR, or its merge into the plan branch) or opens the PR for a whole plan. Argument is an optional story path, or `--promote` with `--epic NN` or a `_ck-code/tasks/<plan>` path. Issue work needs `gh` authenticated.
+argument-hint: "[path-to-story.md] | --promote [--epic NN | _ck-code/tasks/<plan>]"
 effort: medium
 allowed-tools: Bash(ck-heavy*) Bash(ck-qa*) Bash(ck-checklist count*) Bash(ck-story*) Bash(ck-plan*) Bash(ck-index*) Bash(ck-project*) Bash(ck-bootstrap*) Bash(ck-team drift*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git symbolic-ref*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git merge*) Bash(git stash*) Bash(git push*) Bash(gh auth status*) Bash(gh repo view*) Bash(gh pr*) Bash(gh issue*) Bash(gh api*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Skill
 hooks:
@@ -30,7 +30,7 @@ issue. If the request is actually something else, STOP and recommend the better 
 
 - The story isn't implemented yet → `/ck-code:build` or `/ck-code:fix` first.
 - Publishing the *plan* (not code) into GitHub Issues → `/ck-code:plan --publish`.
-- Changing how a plan's work merges (story / epic / plan) → `/ck-code:config integration <tasks/plan> <level>`.
+- Changing how a plan's work merges (story / epic / plan) → `/ck-code:config integration <_ck-code/tasks/plan> <level>`.
 
 Full matrix: [`workflow-map.md`](../../references/workflow-map.md#misuse-redirects--am-i-the-right-skill).
 **Next step after this skill:** `/ck-code:track next` or `/ck-code:explain`.
@@ -40,10 +40,10 @@ Full matrix: [`workflow-map.md`](../../references/workflow-map.md#misuse-redirec
 Parse `$ARGUMENTS`:
 
 - Contains `--to-issues` or `--integration` → both left this skill in 7.0. Say where they
-  went (`/ck-code:plan --publish`, `/ck-code:config integration <tasks/plan> <level>`) and
+  went (`/ck-code:plan --publish`, `/ck-code:config integration <_ck-code/tasks/plan> <level>`) and
   stop.
 - Contains `--promote` → **PROMOTE MODE** (§6.5 on demand). Also parse an optional
-  `--epic NN` or `tasks/<plan>` path.
+  `--epic NN` or `_ck-code/tasks/<plan>` path.
 - Otherwise → **SHIP MODE** (default). `$ARGUMENTS` may be a story-file path:
   - **Provided** → read the story for its frontmatter `issue:` and context.
   - **Empty** → detect context from branch name or recent git activity; if none, run as a standalone commit (STANDALONE MODE).
@@ -61,16 +61,16 @@ updates to the end.
 
 The stamp is injected at skill-load time — **do not spend a `Read` on it**:
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
-Reads `layout: v7` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
+Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
 shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
 or newer layout, offers `/ck-code:migrate` or a plugin update, and stamps. Never read or
 write project state before this PASSes.
-**Exception:** a SHIP-MODE standalone commit in a repo with **no `tasks/` directory** is
+**Exception:** a SHIP-MODE standalone commit in a repo with **no `_ck-code/tasks/` directory** is
 not a ck-code project — skip the gate and do not stamp; just commit.
 
-`LITE — tasks/PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
+`LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
 [redirect to ck-code-lite](../../references/version-gate.md#lite--redirect-to-ck-code-lite) —
 print its `↪` line, run `ck-code-lite:ship` with a `T-NN` argument only, and **stop**. Never offer to run `/ck-code:migrate` for it.
 
@@ -113,12 +113,12 @@ If `gh` is missing or unauthenticated, treat as "no existing PR" and continue.
 
 ### 1.3 Resolve branch topology (runs after 2.2)
 
-It needs the story's plan, so run it once 2.2 has resolved the story and `tasks/<plan>/` —
+It needs the story's plan, so run it once 2.2 has resolved the story and `_ck-code/tasks/<plan>/` —
 never before. Read the plan record — the integration level is a **plan** property, never an
 epic's:
 
 ```bash
-ck-plan get tasks/<plan> integration branch
+ck-plan get _ck-code/tasks/<plan> integration branch
 ```
 
 Empty `integration:` ≡ `story`. Then resolve `parent` and `pr_base` per
@@ -155,11 +155,11 @@ Find the linked story in this order:
 
 1. **`$ARGUMENTS`** — read the story file if a path was given.
 2. **Branch name** — parse `story/EE-SS-*` or `fix/EE-SS-*`, then locate the story at
-   `tasks/<plan>/epics/NN_*/stories/SS_*.md` (`NN`=`EE`, `SS`=story number).
+   `_ck-code/tasks/<plan>/epics/NN_*/stories/SS_*.md` (`NN`=`EE`, `SS`=story number).
 3. **Recent files** — match modified files against story frontmatter `files:` lists.
 
 If found, extract from frontmatter: `id` (EE-SS), `title`, `epic`, `status`, `issue`,
-and the plan root `tasks/<plan>/`. From the body: acceptance criteria and the
+and the plan root `_ck-code/tasks/<plan>/`. From the body: acceptance criteria and the
 Implementation Summary / Bug Resolution for the plain-language commit copy.
 
 With the story and its plan resolved, run 1.3 now. No story found → STANDALONE MODE, and
@@ -169,7 +169,7 @@ With the story and its plan resolved, run 1.3 now. No story found → STANDALONE
 
 - **Story issue:** the story frontmatter `issue:` number. Empty → no story issue linked;
   do commit + PR only and say so. Never search the repo by issue title.
-- **Epic issue:** read the parent epic's `tasks/<plan>/epics/NN_*/EPIC.md` frontmatter
+- **Epic issue:** read the parent epic's `_ck-code/tasks/<plan>/epics/NN_*/EPIC.md` frontmatter
   `issue:` number. Empty → no epic checklist to update.
 
 Store `story_issue` and `epic_issue` (both may be empty).
@@ -186,7 +186,7 @@ flip rides the commit this run was already making instead of needing a branch an
 its own:
 
 ```bash
-ck-project reconcile tasks/<plan>
+ck-project reconcile _ck-code/tasks/<plan>
 ```
 
 It runs with or without a board: delivery from recorded PRs and from git always, card
@@ -209,7 +209,7 @@ ck-team drift --relevant
 
 It prints only a **documented** dependency that was removed or moved a major version (a
 guide, `tech-stack.md` or `guide-conventions` names it) — never a new library, a minor bump,
-or a new folder. Empty, or `tasks/SETTINGS.md` reads `experts: none` → continue silently.
+or a new folder. Empty, or `_ck-code/tasks/SETTINGS.md` reads `experts: none` → continue silently.
 Otherwise, one **AskUserQuestion** naming the lines (`react 18 → 19, redux removed`):
 
 - **Update now** — `Skill({ skill: "ck-code:team", args: "--refresh" })`; it shows its plan
@@ -469,10 +469,10 @@ every non-`skip` story of epic `NN` reads `status: done`. Fire the gate only on 
 that completes the epic — if the epic was already DONE and already promoted, say nothing.
 
 **Manual-verification check.** Before opening an epic PR into the trunk or running the plan
-gate, count the open items with `ck-checklist count tasks/<plan>` (format in
+gate, count the open items with `ck-checklist count _ck-code/tasks/<plan>` (format in
 [`checklist-format.md`](../verify/references/checklist-format.md)).
 Neither a missing file nor zero open items adds a prompt. Otherwise ask once, **Promote anyway** /
-**Not yet**. **Not yet** stops here and prints `/ck-code:verify tasks/<plan>`. It warns, never
+**Not yet**. **Not yet** stops here and prints `/ck-code:verify _ck-code/tasks/<plan>`. It warns, never
 blocks, and makes no `Skill` call.
 
 **Heavy tests.** Before a gate that opens a PR into the trunk, or marks one ready, run
@@ -506,12 +506,12 @@ gate**, both defined with their staleness handling in
 | PR | Record | Write |
 |---|---|---|
 | epic PR → trunk (level `epic`) | that `EPIC.md` | `pr: <n>` + `delivery: pr` (frontmatter edit) |
-| plan PR → trunk (level `plan`) | `OVERVIEW.md` | `ck-plan set tasks/<plan> pr=<n> delivery=pr` |
+| plan PR → trunk (level `plan`) | `OVERVIEW.md` | `ck-plan set _ck-code/tasks/<plan> pr=<n> delivery=pr` |
 
 Their stories inherit that pointer (story → epic → plan), which is the only way work
 shipped through an epic or plan PR ever reaches Done.
 
-Then **run `ck-project sync tasks/<plan>` again, in this phase** — the reconcile at 2.5 ran
+Then **run `ck-project sync _ck-code/tasks/<plan>` again, in this phase** — the reconcile at 2.5 ran
 before the record write and cannot have seen it. This second pass pushes the new `pr:` down
 onto every story it covers, so no story is left with a `delivery:` and no anchor.
 
@@ -519,19 +519,19 @@ Its body takes the generated footer for the whole epic or plan — one call, not
 story-by-story guess:
 
 ```bash
-ck-project closes tasks/<plan>/epics/NN_<slug>     # epic PR
-ck-project closes tasks/<plan>                     # plan PR (emits only at integration: plan)
+ck-project closes _ck-code/tasks/<plan>/epics/NN_<slug>     # epic PR
+ck-project closes _ck-code/tasks/<plan>                     # plan PR (emits only at integration: plan)
 ```
 
 Declining is never a dead end — **Not yet** points at `/ck-code:ship --promote --epic NN`
-(or `--promote tasks/<plan>`).
+(or `--promote _ck-code/tasks/<plan>`).
 
 ### 6.6 Commit the plan state onto the branch
 
-6.1 and 6.5 wrote frontmatter, so `tasks/` may be dirty again after the Phase 4 commit:
+6.1 and 6.5 wrote frontmatter, so `_ck-code/tasks/` may be dirty again after the Phase 4 commit:
 
 ```bash
-git status --porcelain tasks/
+git status --porcelain _ck-code/tasks/
 ```
 
 Clean → nothing to do. Otherwise stage **only** the story, `EPIC.md` and `OVERVIEW.md`
@@ -547,7 +547,7 @@ No PR, no confirmation, no branch — every one of these values is derived from 
 the plan already holds. When 6.5 just opened a promotion PR, `git push` after this so the
 pointers travel *inside* that PR rather than becoming a chore PR against the trunk later.
 
-Skip this step in STANDALONE MODE (no `tasks/` writes) and when the repo has no `tasks/`.
+Skip this step in STANDALONE MODE (no `_ck-code/tasks/` writes) and when the repo has no `_ck-code/tasks/`.
 
 ## PHASE 7: SUMMARY
 
@@ -585,8 +585,8 @@ definition in [`branch-topology.md`](../../references/branch-topology.md#promoti
 Resolution order:
 
 1. `--epic NN` given → promote that epic; if it is not promotable, say why and stop.
-2. A `tasks/<plan>` path given → run the plan gate for that plan; the plan must be at
-   `integration: plan` (`ck-plan get tasks/<plan> integration branch`), else say so and
+2. A `_ck-code/tasks/<plan>` path given → run the plan gate for that plan; the plan must be at
+   `integration: plan` (`ck-plan get _ck-code/tasks/<plan> integration branch`), else say so and
    stop.
 3. Exactly one promotable epic → use it, announcing which.
 4. Several → `AskUserQuestion` which one.

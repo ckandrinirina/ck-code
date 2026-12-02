@@ -12,9 +12,9 @@ duplicating the workflow graph.
                         architecture docs read off the code (design: built) — replaces 1–2
 
 1. /ck-code:spec         (Optional) Stakeholder-friendly feature spec
-2. /ck-code:design       Spec → architecture docs (docs/architecture/); also sync/optimize maintenance
+2. /ck-code:design       Spec → architecture docs (_ck-code/docs/architecture/); also sync/optimize maintenance
 3. /ck-code:team         Architecture → expert + guide skills (.claude/skills/); also captures house conventions
-4. /ck-code:plan         Architecture → epics, stories, roadmap (tasks/); asks the plan's
+4. /ck-code:plan         Architecture → epics, stories, roadmap (_ck-code/tasks/); asks the plan's
                         integration level once; --quick adds one story
 5. /ck-code:plan --publish   (Optional) Publish the plan → GitHub Issues
 6. /ck-code:track        Show progress / find next ready story
@@ -24,14 +24,14 @@ duplicating the workflow graph.
                         (--epic NN); also a bug story's recorded fix (Bug-Fix Mode)
    /ck-code:fix          Diagnose a bug, record it to its story (→ bug), route the fix
 
-   /ck-code:verify       Whole-feature manual test checklist (tasks/<plan>/CHECKLIST.md);
+   /ck-code:verify       Whole-feature manual test checklist (_ck-code/tasks/<plan>/CHECKLIST.md);
                         resumable session; a pass ticks the human check, an issue goes to fix
 
 8. /ck-code:ship         Commit, open PR, update GitHub Issues; --promote opens the epic
                         PR (level epic), or at level plan merges the epic --no-ff into
                         the plan branch (no epic PR) and opens the plan PR
 
-   /ck-code:migrate      (One-shot) Upgrade a v6, pre-v6 or ck-code-lite project to the v7 layout
+   /ck-code:migrate      (One-shot) Upgrade a v6, pre-v6 or ck-code-lite project to the v8 layout
    /ck-code:explain      (Anytime) Explain what was just built + verify steps
    /ck-code:config       (Anytime) Project settings — issue tracking, trunk, GitHub Project
                         board, a plan's integration level (config integration)
@@ -82,8 +82,8 @@ asks the same single question but makes no `Skill` call and adds no link to the 
 | `design` | `team --refresh` | DIRECT | `tech-stack.md` or `folder-structure.md` changed and team skills exist |
 | `design ds` | `team --regenerate` | DIRECT | the run created the design-system cache for the first time |
 | `team` | `plan` | DIRECT | expert + guide skills generated |
-| `plan` | `design` | DIRECT | no `docs/architecture/` exists |
-| `plan` | `plan --publish` | INTERNAL | issue tracking enabled in `tasks/SETTINGS.md` — the same skill switching mode, one ask, no `Skill` call and no chain link |
+| `plan` | `design` | DIRECT | no `_ck-code/docs/architecture/` exists |
+| `plan` | `plan --publish` | INTERNAL | issue tracking enabled in `_ck-code/tasks/SETTINGS.md` — the same skill switching mode, one ask, no `Skill` call and no chain link |
 | `plan --quick` | `build <new story>` | DIRECT | story written (not when `plan --quick` was itself called from `build` — the chain guard returns to `build`) |
 | `build` | `team` | DIRECT | project has no expert skills and no `experts: none` ([`skill-detection.md`](skill-detection.md) Step 4a.1) |
 | `build` | `plan --quick` | DIRECT | no story exists for the work in hand |
@@ -120,7 +120,7 @@ to this table first.
 | Deliver code (commit + PR + close issues) | `ship` | `plan --publish` |
 | Open the PR for a finished epic or plan | `ship --promote` | one `ship` per story |
 | Publish a new version (bump, tag, build, release) | `release` | `ship` then a hand-made tag |
-| Change how a plan's work merges (story / epic / plan) | `config integration <tasks/plan> <level>` | editing `OVERVIEW.md` by hand |
+| Change how a plan's work merges (story / epic / plan) | `config integration <_ck-code/tasks/plan> <level>` | editing `OVERVIEW.md` by hand |
 | Hand-test a whole feature and keep the results | `verify` | `explain` (FEATURE MODE — a guide, nothing recorded) |
 | See what is broken, change nothing | `doctor` | `doctor --fix` |
 | Repair delivery/board/issue drift (PR merged but not showing) | `doctor --fix` | `doctor` |
@@ -143,7 +143,7 @@ the last column instead.
 | `design` / `spec` | documenting an existing codebase as it is built, with no spec | `init` |
 | `init` | a new feature for a project ck-code already manages | `design` or `plan --quick` |
 | `design` | breaking work into epics/stories | `plan` (design runs *before* plan) |
-| `team` | no `docs/architecture/` exists yet | `design` (first) |
+| `team` | no `_ck-code/docs/architecture/` exists yet | `design` (first) |
 | `team` | breaking the architecture into epics/stories | `plan` |
 | `plan` | one small addition to an existing plan | `plan --quick` |
 | `plan` | no architecture docs yet | `design` (first) |
@@ -163,7 +163,7 @@ the last column instead.
 | `verify` | no story in scope is `done` yet | `build` (first) |
 | `verify` | a bug found outside a test session | `fix` |
 | `migrate` | generating *new* architecture docs from a spec | `design` |
-| `spec` / `design` / `plan` / `init` / `fix` / `build` / `ship` | the project is a ck-code-lite one (`tasks/PLAN.md`) | runs the `ck-code-lite:` counterpart itself ([redirect](version-gate.md#lite--redirect-to-ck-code-lite)); `migrate` only when the user asks to convert |
+| `spec` / `design` / `plan` / `init` / `fix` / `build` / `ship` | the project is a ck-code-lite one (`_ck-code-lite/tasks/PLAN.md`) | runs the `ck-code-lite:` counterpart itself ([redirect](version-gate.md#lite--redirect-to-ck-code-lite)); `migrate` only when the user asks to convert |
 
 When the user is simply unsure which skill to run (no work invoked yet), route them:
 `/ck-code:guide "<task>"` maps a plain-language task to a skill, `/ck-code:guide` (no arg)
@@ -174,25 +174,25 @@ command reference.
 
 | Skill | Writes to |
 |---|---|
-| `init` | `tasks/VERSION.md`, `.claude/ck-code-required.sh` + `.claude/settings.json` (via `ck-bootstrap install`), `tasks/.gitignore`; on an existing codebase, `docs/architecture/*.md` + `features/<slug>/index.md` (frontmatter `design: built`), and a confirmed `git mv` of a foreign `docs/architecture/` into `archive/`. Never a spec, never a commit |
-| `spec` | `docs/specs/YYYY-MM-DD_<slug>/spec.md` (+ canonical `.metadata.json`), optional GitHub issue, optional `design-brief.md` when the Claude Design offer is accepted |
-| `design` | `docs/architecture/*.md` + `features/<slug>/index.md` (frontmatter `design: pending`); in `ds` mode, `docs/architecture/design-system/` (`index.md` body + `manifest.json`, the one metadata home) and the `designSystem` block of every pending spec metadata |
+| `init` | `_ck-code/tasks/VERSION.md`, `.claude/ck-code-required.sh` + `.claude/settings.json` (via `ck-bootstrap install`), `_ck-code/tasks/.gitignore`; on an existing codebase, `_ck-code/docs/architecture/*.md` + `features/<slug>/index.md` (frontmatter `design: built`), and a confirmed `git mv` of a foreign `_ck-code/docs/architecture/` into `archive/`. Never a spec, never a commit |
+| `spec` | `_ck-code/docs/specs/YYYY-MM-DD_<slug>/spec.md` (+ canonical `.metadata.json`), optional GitHub issue, optional `design-brief.md` when the Claude Design offer is accepted |
+| `design` | `_ck-code/docs/architecture/*.md` + `features/<slug>/index.md` (frontmatter `design: pending`); in `ds` mode, `_ck-code/docs/architecture/design-system/` (`index.md` body + `manifest.json`, the one metadata home) and the `designSystem` block of every pending spec metadata |
 | `team` | `.claude/skills/expert-*/SKILL.md`, `.claude/skills/guide-*/SKILL.md` (incl. `guide-conventions/`); `--refresh` rewrites only the owned skills `ck-team stale` names or a `ck-team drift --relevant` change concerns, after one approval; also `.claude/skills/.ck-team-stack` (the stack snapshot) |
-| `plan` | `tasks/YYYY-MM-DD_<slug>/` (`OVERVIEW.md` plan record with the integration level, epics/ with EPIC.md, stories/ with frontmatter, ROADMAP.md); flips feature doc to `design: planned`. `--publish` creates the GitHub Issues and writes each number back to `issue:` (story, `EPIC.md`, or `OVERVIEW.md` for `--mode plan`) |
+| `plan` | `_ck-code/tasks/YYYY-MM-DD_<slug>/` (`OVERVIEW.md` plan record with the integration level, epics/ with EPIC.md, stories/ with frontmatter, ROADMAP.md); flips feature doc to `design: planned`. `--publish` creates the GitHub Issues and writes each number back to `issue:` (story, `EPIC.md`, or `OVERVIEW.md` for `--mode plan`) |
 | `build` | Source + tests in repo; the story file only (frontmatter `status`, `files:` via `ck-story files`, plan, summary; Bug Report Resolution in Bug-Fix Mode); on GitHub, assigns the story's linked `issue:` to the account running the build (plus the epic issue on an `--epic NN` run) — additive, never removing an existing assignee. In PARALLEL MODE: every story implemented by a dispatched agent — per-story branches in native worktrees when a wave holds ≥ 2 stories, one solo agent on the target branch in the main checkout when it holds one — with the same story-file outputs; the wave-start commit holds the `status: in-progress` story files only |
 | `fix` | Failing reproduction test, story file (Bug Report + Fix Plan, frontmatter `status: bug` + `prior_status`). Auto-invokes `build` for an easy fix; never writes the source fix itself |
 | `ship` | Git commit, PR, GitHub Issue updates; writes the PR number + `delivery: pr` back to story frontmatter (`pr:`), or to `EPIC.md` / `OVERVIEW.md` for a `--promote` PR; no local writes outside git + frontmatter |
-| `migrate` | Converts a v6 project with `ck-migrate v7` (one commit); a legacy (v3–v5) project through the legacy steps to v6, then `ck-migrate v7`, in the same commit — including flattening nested `experts/` + `guides/` skill folders; or a ck-code-lite project straight to v7 (`tasks/PLAN.md` → epics/stories, `docs/ARCHITECTURE.md` → `docs/architecture/`, lite artifacts marked superseded); stamps `tasks/VERSION.md` `layout: v7` |
-| `verify` | `tasks/<plan>/CHECKLIST.md` + `tasks/<plan>/checklist/` (committed, optional, only through `ck-checklist`) and the one human-check line a PASS ticks in a story; commits both as `chore(tasks): record manual verification for <plan>`; never `status:` |
+| `migrate` | Converts a v6 project with `ck-migrate v8` (one commit); a legacy (v3–v5) project through the legacy steps to v6, then `ck-migrate v8`, in the same commit — including flattening nested `experts/` + `guides/` skill folders; or a ck-code-lite project straight to v8 (`_ck-code-lite/tasks/PLAN.md` → epics/stories, `_ck-code-lite/docs/ARCHITECTURE.md` → `_ck-code/docs/architecture/`, lite artifacts marked superseded); stamps `_ck-code/tasks/VERSION.md` `layout: v8` |
+| `verify` | `_ck-code/tasks/<plan>/CHECKLIST.md` + `_ck-code/tasks/<plan>/checklist/` (committed, optional, only through `ck-checklist`) and the one human-check line a PASS ticks in a story; commits both as `chore(tasks): record manual verification for <plan>`; never `status:` |
 | `track`, `explain`, `guide`, `doctor` | Read-only |
 | `doctor --fix` | Reconciles derived state only (`ck-project backfill` to recover a missing `pr:` from the linked issue, then `ck-project reconcile`, then confirmed `ck-project landed` entries) — `delivery:`/`pr:` frontmatter, board columns, GitHub Issue/PR state; commits the changed story/`EPIC.md`/`OVERVIEW.md` files as `chore(tasks): reconcile delivery with GitHub`. Never writes `status:`, a story body, or source |
-| `config` | Writes `tasks/SETTINGS.md`, the GitHub Project board, and a plan's integration level (`ck-plan set`) — never story state |
+| `config` | Writes `_ck-code/tasks/SETTINGS.md`, the GitHub Project board, and a plan's integration level (`ck-plan set`) — never story state |
 
 No skill ever stages or commits `STORIES_INDEX.md` or `EPICS_INDEX.md`: they are
 gitignored views, regenerated locally by `ck-index`, `ck-story set`, `ck-view` and the
 session-start hook.
 
-## State conventions (v7)
+## State conventions (v8)
 
 - **Story status** lives ONLY in the story-file frontmatter `status:`
   (`todo → in-progress → done`, plus `bug` and `skip`, lowercase). Every index is a
@@ -207,7 +207,7 @@ session-start hook.
   travelled toward the trunk branch. `ship` writes `pr`, `ck-project reconcile` (run by
   `ship` and `doctor --fix`) promotes it to `merged` from GitHub. `blocked_by` never
   resolves against `delivery`.
-- **Plan record:** `tasks/<plan>/OVERVIEW.md` frontmatter carries the plan's integration
+- **Plan record:** `_ck-code/tasks/<plan>/OVERVIEW.md` frontmatter carries the plan's integration
   level (`story` | `epic` | `plan`), its `branch:`, `issue:`, `pr:` and `delivery:`. `plan`
   sets the level once; `config integration` changes it; build PARALLEL MODE's P3 switch
   moves a `story`-level plan to `epic`. All three write through `ck-plan set`.

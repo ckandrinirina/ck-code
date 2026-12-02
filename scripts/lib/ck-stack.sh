@@ -21,7 +21,7 @@ ck_stack() {
   files="$(git ls-files --cached --others --exclude-standard 2>/dev/null \
     | grep -Ev '(^|/)(node_modules|vendor|third_party|\.venv|venv|target|dist|build)/' )"
   {
-    printf '%s\n' "$files" | awk -F/ 'NF>1 && $1 !~ /^\./ && $1 != "docs" && $1 != "tasks" { print "dir " $1 }'
+    printf '%s\n' "$files" | awk -F/ 'NF>1 && $1 !~ /^\./ && $1 != "docs" && $1 != "tasks" && $1 != "_ck-code" && $1 != "_ck-code-lite" { print "dir " $1 }'
     # the loop only ever acts on manifests: filter first, so a large tree is not walked in bash
     printf '%s\n' "$files" \
       | grep -E '(^|/)(package\.json|composer\.json|Cargo\.toml|pyproject\.toml|requirements[^/]*\.txt|go\.mod|pubspec\.yaml|Gemfile)$' \
@@ -184,7 +184,7 @@ ck_team_drift() {
 ck_team_drift_relevant() {
   local slugs docs
   slugs="$(ls -d .claude/skills/guide-*/ 2>/dev/null | sed 's|.*/guide-||;s|/$||' | grep -Ev '^(conventions|design-system)$')"
-  docs="$(cat docs/architecture/tech-stack.md .claude/skills/guide-conventions/SKILL.md 2>/dev/null | tr '[:upper:]' '[:lower:]')"
+  docs="$(cat _ck-code/docs/architecture/tech-stack.md .claude/skills/guide-conventions/SKILL.md 2>/dev/null | tr '[:upper:]' '[:lower:]')"
   ck_team_drift | CK_SLUGS="$slugs" CK_DOCS="$docs" awk '
     BEGIN { ns = split(ENVIRON["CK_SLUGS"], s, "\n"); docs = ENVIRON["CK_DOCS"]; gsub(/\n/, " ", docs) }
     $1 == "+" || $2 != "dep" { next }

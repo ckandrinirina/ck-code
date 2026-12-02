@@ -125,7 +125,7 @@ reason a skill must **never** hardcode an `rtk` prefix: [`rtk.md`](rtk.md).
 | You might reach for | ck-code already does it |
 |---|---|
 | Approving each `git`/`gh` call during `build`/`ship` | `allowed-tools` pre-approves them for the invoking turn |
-| `cat tasks/VERSION.md` before a skill runs | injected into the skill at load time via `` !`…` `` — Phase 0 costs no turn |
+| `cat _ck-code/tasks/VERSION.md` before a skill runs | injected into the skill at load time via `` !`…` `` — Phase 0 costs no turn |
 | `git commit` without an AI trailer | a skill-scoped `PreToolUse` hook blocks the commit if one is present |
 | Tracking which build phase you are in | `TodoWrite` — one todo per phase, updated as it runs |
 | Setting a subagent's effort or cache TTL | ck-code's registered agents pin `effort:` and `experimental.cacheTtl:` in their own frontmatter — `story-implementer` and `qa-validator` hold a 1-hour prompt cache so a repeated wave dispatch does not re-cache; `conflict-analyzer` also sets `omitClaudeMd: true`, since a git-only dry-run needs no CLAUDE.md |

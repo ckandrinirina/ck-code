@@ -48,15 +48,15 @@ updates to the end.
 
 The stamp is injected at skill-load time — **do not spend a `Read` on it**:
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
-Reads `layout: v7` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
+Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
 shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
 or newer layout, offers `/ck-code:migrate` for an older one, or a plugin update for a newer
 one (never migrate a newer layout), and stamps. Never read or write project state before
 this PASSes.
 
-`LITE — tasks/PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
+`LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
 [redirect to ck-code-lite](../../references/version-gate.md#lite--redirect-to-ck-code-lite) —
 print its `↪` line, run `ck-code-lite:start` with the bug quoted (it records it as a task), and **stop**. Never offer to run `/ck-code:migrate` for it.
 
@@ -70,7 +70,7 @@ Read `$ARGUMENTS` and validate it exists and has the expected frontmatter (`id`,
 
 ### 1.2 If No Story Path (Interactive)
 
-Read `tasks/<slug>/STORIES_INDEX.md` (regenerate if missing/stale — see [`stories-index.md`](../../references/stories-index.md) Read Protocol). Filter to `done`, `in-progress`, or `bug` rows, then present the selection table from `references/qa-dialogue.md` (Phase 1.2). Supported answers:
+Read `_ck-code/tasks/<slug>/STORIES_INDEX.md` (regenerate if missing/stale — see [`stories-index.md`](../../references/stories-index.md) Read Protocol). Filter to `done`, `in-progress`, or `bug` rows, then present the selection table from `references/qa-dialogue.md` (Phase 1.2). Supported answers:
 
 - A row number / story path → use as candidate.
 - `AUTO` → skip manual pick; Phase 2.5 will score every candidate after the bug description.
@@ -82,7 +82,7 @@ Once a candidate is selected (or `AUTO`):
 
 **Batch 1 (parallel tool-call message):** read the candidate story file. From its frontmatter extract `status`, `epic`, `files`; from its body extract acceptance criteria, technical notes, and the Implementation Summary (from `/ck-code:build`).
 
-**Batch 2 (parallel tool-call message, after parsing Batch 1):** read this bug's **feature doc** — `docs/architecture/features/<slug>/index.md`, the path in the affected epic's `Docs` column of `tasks/EPICS_INDEX.md`. If the `Docs` cell is `—`/missing, note it and suggest `/ck-code:design` to author the feature doc, then continue on the story context alone.
+**Batch 2 (parallel tool-call message, after parsing Batch 1):** read this bug's **feature doc** — `_ck-code/docs/architecture/features/<slug>/index.md`, the path in the affected epic's `Docs` column of `_ck-code/tasks/EPICS_INDEX.md`. If the `Docs` cell is `—`/missing, note it and suggest `/ck-code:design` to author the feature doc, then continue on the story context alone.
 
 For `AUTO`, defer both batches until Phase 2.5 narrows the candidate set.
 
@@ -104,7 +104,7 @@ Ask at most 1-2 follow-ups (intermittent vs. consistent, trigger input, recent r
 
 ### 2.5.1 Score Candidate Stories
 
-Read `tasks/<slug>/STORIES_INDEX.md`. Compute relevance scores in **two passes** using the
+Read `_ck-code/tasks/<slug>/STORIES_INDEX.md`. Compute relevance scores in **two passes** using the
 same three signals. A story's score is the **sum of the weights of the signals it matches**
 (0 to 1.0):
 
@@ -156,7 +156,7 @@ For each missing-functionality slot identified in 2.5.1, invoke `/ck-code:plan -
 
 ### 3.1 Detect & Load Skills
 
-Follow the shared procedure in [`skill-detection.md`](../../references/skill-detection.md). Experts/guides are matched by each present skill's `paths`/`keywords` frontmatter (anchor tables as fallback) — the slug set is project-derived, not fixed. For bug-fix flows, **`expert-qa`, `expert-qa-project`, AND `expert-analyst` are always loaded** (analyst drives root-cause analysis), and `guide-conventions` always loads when present. When no project skill exists, the shared **team gate** (4a.1) offers `Run /ck-code:team first` / `Continue without experts this time` / `Never ask in this project`; the last writes `experts: none` to `tasks/SETTINGS.md`, after which the gate never fires. Architecture-doc reads (Step 1) and skill loads (Step 4b) must each be issued as a single parallel tool-call message — see the batching notes in `skill-detection.md`.
+Follow the shared procedure in [`skill-detection.md`](../../references/skill-detection.md). Experts/guides are matched by each present skill's `paths`/`keywords` frontmatter (anchor tables as fallback) — the slug set is project-derived, not fixed. For bug-fix flows, **`expert-qa`, `expert-qa-project`, AND `expert-analyst` are always loaded** (analyst drives root-cause analysis), and `guide-conventions` always loads when present. When no project skill exists, the shared **team gate** (4a.1) offers `Run /ck-code:team first` / `Continue without experts this time` / `Never ask in this project`; the last writes `experts: none` to `_ck-code/tasks/SETTINGS.md`, after which the gate never fires. Architecture-doc reads (Step 1) and skill loads (Step 4b) must each be issued as a single parallel tool-call message — see the batching notes in `skill-detection.md`.
 
 ### 3.2 Prepare Systematic Debugging Approach
 

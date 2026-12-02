@@ -146,12 +146,14 @@ let turn: Turn | undefined;
 // ---- project probes ------------------------------------------------------------------
 
 // Kept word for word in both plugins' mods. The project is the nearest folder, from the
-// session's cwd up, holding tasks/ or docs/ — never past the repository's top (.git) — so a
+// session's cwd up, holding _ck-code-lite/, _ck-code/, tasks/ or docs/ — never past the repository's top (.git) — so a
 // shell cd into a subfolder keeps the band, the routing and the guards.
 async function projectRoot($: EngineInterface): Promise<string> {
   const cwd = await $.session.cwd();
   for (let dir = cwd; ;) {
     if (
+      (await $.fs.exists(`${dir}/_ck-code-lite`)) ||
+      (await $.fs.exists(`${dir}/_ck-code`)) ||
       (await $.fs.exists(`${dir}/tasks`)) ||
       (await $.fs.exists(`${dir}/docs`))
     )
@@ -165,27 +167,30 @@ async function projectRoot($: EngineInterface): Promise<string> {
 
 // A lite layout (isLiteLayout, shared with ck-code-lite's mod and the skills' plugin guards)
 // is ck-code-lite's, and that plugin owns it. Otherwise a ck-code project has a stamp,
-// docs/architecture, docs/specs or a tasks/<plan>/epics.
+// _ck-code/docs/architecture, _ck-code/docs/specs or a _ck-code/tasks/<plan>/epics. Each
+// marker is its current path or the pre-v8 root one, so a project not yet moved keeps its
+// owner until /ck-code:migrate moves it.
 async function projectKind($: EngineInterface): Promise<ProjectKind> {
   const root = await projectRoot($);
-  const stamp = await $.fs.exists(`${root}/tasks/VERSION.md`);
-  const architectureDir = await $.fs.exists(`${root}/docs/architecture`);
+  const either = async (now: string, before: string) =>
+    (await $.fs.exists(`${root}/${now}`)) || (await $.fs.exists(`${root}/${before}`));
+  const stamp = await either("_ck-code/tasks/VERSION.md", "tasks/VERSION.md");
+  const architectureDir = await either("_ck-code/docs/architecture", "docs/architecture");
   const lite = isLiteLayout({
     stamp,
-    plan: await $.fs.exists(`${root}/tasks/PLAN.md`),
+    plan: await either("_ck-code-lite/tasks/PLAN.md", "tasks/PLAN.md"),
     architectureDir,
-    architectureDoc: await $.fs.exists(`${root}/docs/ARCHITECTURE.md`),
+    architectureDoc: await either("_ck-code-lite/docs/ARCHITECTURE.md", "docs/ARCHITECTURE.md"),
   });
   if (lite) return "lite";
   if (stamp || architectureDir) return "code";
-  if (await $.fs.exists(`${root}/docs/specs`)) return "code";
-  if (!(await $.fs.exists(`${root}/tasks`))) return "none";
-  for (const entry of await $.fs.list(`${root}/tasks`)) {
-    if (
-      entry.kind === "dir" &&
-      (await $.fs.exists(`${root}/tasks/${entry.name}/epics`))
-    )
-      return "code";
+  if (await either("_ck-code/docs/specs", "docs/specs")) return "code";
+  for (const tasks of ["_ck-code/tasks", "tasks"]) {
+    if (!(await $.fs.exists(`${root}/${tasks}`))) continue;
+    for (const entry of await $.fs.list(`${root}/${tasks}`)) {
+      if (entry.kind === "dir" && (await $.fs.exists(`${root}/${tasks}/${entry.name}/epics`)))
+        return "code";
+    }
   }
   return "none";
 }
@@ -206,9 +211,9 @@ async function script(
 async function loadStories($: EngineInterface): Promise<StoryRow[]> {
   const cwd = await projectRoot($);
   const rows: StoryRow[] = [];
-  if (!(await $.fs.exists(`${cwd}/tasks`))) return rows;
-  for (const entry of await $.fs.list(`${cwd}/tasks`)) {
-    const path = `${cwd}/tasks/${entry.name}/STORIES_INDEX.md`;
+  if (!(await $.fs.exists(`${cwd}/_ck-code/tasks`))) return rows;
+  for (const entry of await $.fs.list(`${cwd}/_ck-code/tasks`)) {
+    const path = `${cwd}/_ck-code/tasks/${entry.name}/STORIES_INDEX.md`;
     if (entry.kind === "dir" && (await $.fs.exists(path))) {
       rows.push(...parseStoriesIndex(String(await $.fs.read(path))));
     }
@@ -517,13 +522,13 @@ async function pickPlan(
   if (arg) return arg.replace(/\/$/, "");
   const cwd = await projectRoot($);
   const found: string[] = [];
-  if (!(await $.fs.exists(`${cwd}/tasks`))) return undefined;
-  for (const entry of await $.fs.list(`${cwd}/tasks`)) {
+  if (!(await $.fs.exists(`${cwd}/_ck-code/tasks`))) return undefined;
+  for (const entry of await $.fs.list(`${cwd}/_ck-code/tasks`)) {
     if (
       entry.kind === "dir" &&
-      (await $.fs.exists(`${cwd}/tasks/${entry.name}/CHECKLIST.md`))
+      (await $.fs.exists(`${cwd}/_ck-code/tasks/${entry.name}/CHECKLIST.md`))
     ) {
-      found.push(`tasks/${entry.name}`);
+      found.push(`_ck-code/tasks/${entry.name}`);
     }
   }
   return found.length === 1 ? found[0] : undefined;
@@ -667,9 +672,9 @@ export const register: Register = (on, options) => {
   on("session.start", async ($, e, next) => {
     await startUpdateCheck($, updateOn);
     rootCache = (await $.session.root()) || (await $.session.cwd());
-    await $.command.register({ name: 'ck-status', description: 'ck-code dashboard, printed at once with no model turn', argumentHint: '[tasks/<plan>]', immediate: true })
-    await $.command.register({ name: 'ck-next', description: 'Next ready ck-code story, printed at once with no model turn', argumentHint: '[tasks/<plan>]', immediate: true })
-    await $.command.register({ name: 'ck-progress', description: 'ck-code epic rollup and milestones, with no model turn', argumentHint: '[tasks/<plan>]', immediate: true })
+    await $.command.register({ name: 'ck-status', description: 'ck-code dashboard, printed at once with no model turn', argumentHint: '[_ck-code/tasks/<plan>]', immediate: true })
+    await $.command.register({ name: 'ck-next', description: 'Next ready ck-code story, printed at once with no model turn', argumentHint: '[_ck-code/tasks/<plan>]', immediate: true })
+    await $.command.register({ name: 'ck-progress', description: 'ck-code epic rollup and milestones, with no model turn', argumentHint: '[_ck-code/tasks/<plan>]', immediate: true })
     await $.command.register({
       name: "ck-waves",
       description: "Wave plan of one ck-code epic, with no model turn",
@@ -689,7 +694,7 @@ export const register: Register = (on, options) => {
       name: "ck-verify-pane",
       description:
         "Walk the ck-code manual-test checklist in a pane with buttons",
-      argumentHint: "[tasks/<plan>]",
+      argumentHint: "[_ck-code/tasks/<plan>]",
     });
     await $.command.register({
       name: "ck-band",
@@ -985,12 +990,12 @@ export const register: Register = (on, options) => {
     const plan = await pickPlan($, e.args.trim());
     if (!plan)
       return {
-        text: "Name the plan: /ck-verify-pane tasks/<plan> (no single plan has a CHECKLIST.md).",
+        text: "Name the plan: /ck-verify-pane _ck-code/tasks/<plan> (no single plan has a CHECKLIST.md).",
       };
     await loadChecklist($, plan, "");
     const opened = await $.ui.open({
       id: VERIFY_PANE,
-      title: `Verify ${plan.replace(/^tasks\//, "")}`,
+      title: `Verify ${plan.replace(/^(_ck-code\/)?tasks\//, "")}`,
       rows: 18,
       // The keys, not only a click: Tab walks the buttons and the first item's hotkeys press.
       focus: true,

@@ -47,8 +47,8 @@ while IFS="$US" read -r agent id cwd; do
   # worktree's own story files. Only `## Acceptance Criteria` boxes count.
   crit=""
   own=""
-  if [ -n "$id" ] && [ -n "$cwd" ] && [ -d "$cwd/tasks" ]; then
-    own=$(find "$cwd/tasks" -path '*/epics/*/stories/*.md' -type f \
+  if [ -n "$id" ] && [ -n "$cwd" ] && [ -d "$cwd/_ck-code/tasks" ]; then
+    own=$(find "$cwd/_ck-code/tasks" -path '*/epics/*/stories/*.md' -type f \
             -exec grep -lE "^id:[[:space:]]*[\"']?${id}[\"']?[[:space:]]*\$" {} + 2>/dev/null | head -1)
   fi
   if [ -n "$own" ]; then
@@ -60,13 +60,13 @@ while IFS="$US" read -r agent id cwd; do
       END { t = d + o; if (t > 0) printf "%d/%d %d%%", d, t, (d * 100) / t }' "$own" 2>/dev/null)
   elif [ -n "$id" ] && [ -n "$cwd" ] && [ -d "$cwd" ]; then
     # Candidate indexes, nearest first: the worktree's own plan, then every ancestor
-    # holding one. A multi-repo project keeps `tasks/` above the code repo, so the
+    # holding one. A multi-repo project keeps `_ck-code/tasks/` above the code repo, so the
     # worktree may hold no plan at all — or a stale one whose ids collide.
     set --
     d=$cwd
     depth=0
     while [ "$depth" -lt 8 ]; do
-      for f in "$d"/tasks/*/STORIES_INDEX.md; do
+      for f in "$d"/_ck-code/tasks/*/STORIES_INDEX.md; do
         [ -f "$f" ] && set -- "$@" "$f"
       done
       [ "$d" = "/" ] && break
@@ -74,7 +74,7 @@ while IFS="$US" read -r agent id cwd; do
       d=${d%/*}; [ -n "$d" ] || d="/"
       depth=$((depth + 1))
     done
-    # A multi-repo project keeps `tasks/` above the code repo, so an ancestor's view is
+    # A multi-repo project keeps `_ck-code/tasks/` above the code repo, so an ancestor's view is
     # the fallback; the agent's branch slug decides between plans claiming the id.
     bslug=$(git -C "$cwd" branch --show-current 2>/dev/null | awk -F/ '
       NF > 1 { s = $NF; sub(/^[0-9]+-[0-9]+-/, "", s); print s }')

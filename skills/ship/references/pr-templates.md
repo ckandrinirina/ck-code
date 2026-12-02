@@ -46,9 +46,9 @@ Never author it. It is generated from frontmatter, because a PR closes an issue 
 merge only when its **body** names the issue, and the set differs per PR level:
 
 ```bash
-ck-project closes tasks/<plan>/epics/NN_x/stories/SS_y.md   # story PR → 1 line
-ck-project closes tasks/<plan>/epics/NN_x                   # epic PR  → epic + stories
-ck-project closes tasks/<plan>                              # plan PR  → plan issue + every
+ck-project closes _ck-code/tasks/<plan>/epics/NN_x/stories/SS_y.md   # story PR → 1 line
+ck-project closes _ck-code/tasks/<plan>/epics/NN_x                   # epic PR  → epic + stories
+ck-project closes _ck-code/tasks/<plan>                              # plan PR  → plan issue + every
                                                             #   epic and story (only at
                                                             #   integration: plan)
 ```

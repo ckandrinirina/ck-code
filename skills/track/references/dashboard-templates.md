@@ -20,7 +20,7 @@ is the implementation, this file is its contract.
 ```
 ## Project Progress: [plan name — OVERVIEW.md `title:`, else its first `# ` heading, else the folder]
 
-**Plan:** [plan dir, e.g. tasks/2026-01-10_billing]
+**Plan:** [plan dir, e.g. _ck-code/tasks/2026-01-10_billing]
 **Total:** [X] epics, [Y] stories
 **Progress:** [done]/[total] stories ([percentage]%)
 
@@ -96,7 +96,7 @@ NEXT: /ck-code:build [full path to story file]
 ```
 
 The pick is the lowest `(rank, story id)` among ready stories across every plan (or only
-the plan passed as `tasks/<plan>`): every `BUG` outranks every `TODO`, then the story id
+the plan passed as `_ck-code/tasks/<plan>`): every `BUG` outranks every `TODO`, then the story id
 orders by epic and story number. `### Also Ready` and the blank line before it are omitted
 entirely when no other story is ready. The final `NEXT: /ck-code:build <path>` line is always printed, even when
 `Also Ready` is empty — it is the machine-readable handoff `/ck-code:build` (and wave mode)
@@ -127,7 +127,7 @@ with no size).
 ## Project Progress Report
 
 **Project:** [plan name, as in `status`]
-**Plan:** [plan dir, e.g. tasks/2026-01-10_billing]
+**Plan:** [plan dir, e.g. _ck-code/tasks/2026-01-10_billing]
 **As of:** [today]
 
 ### Overall
@@ -180,7 +180,7 @@ UNSCHEDULABLE (excluded — blocker never resolves):
 
 Note: [N] waves means [N] sequential merge+dispatch cycles — heavy token use. Consider re-scoping.
 
-PLAN: tasks/<slug>
+PLAN: _ck-code/tasks/<slug>
 ```
 
 `(parallel)` labels a wave with 2+ stories, `(solo)` a wave with exactly one — that shape is
@@ -208,15 +208,15 @@ Epic [NN] — un-startable: no story has all its blockers DONE.
 
 ## Multiple plans
 
-Printed for `status` and `progress` only when more than one plan exists under `tasks/` and
+Printed for `status` and `progress` only when more than one plan exists under `_ck-code/tasks/` and
 no single plan was requested. Every plan renders the same way, named by its `OVERVIEW.md`
 `title:`.
 
 ```
 ## Project Plans Found
 
-1. tasks/YYYY-MM-DD_<plan-slug>/ — [plan name]
-2. tasks/YYYY-MM-DD_<other-plan-slug>/ — [plan name]
+1. _ck-code/tasks/YYYY-MM-DD_<plan-slug>/ — [plan name]
+2. _ck-code/tasks/YYYY-MM-DD_<other-plan-slug>/ — [plan name]
 
 Showing: ALL plans
 
@@ -226,5 +226,5 @@ Showing: ALL plans
 ```
 
 Each plan's full `status` or `progress` output follows the listing in turn, separated by a
-single blank line. With no plan at all under `tasks/`, `status` and `progress` print
-`No task plans found in tasks/.` then `Run /ck-code:plan to generate epics and stories first.`
+single blank line. With no plan at all under `_ck-code/tasks/`, `status` and `progress` print
+`No task plans found in _ck-code/tasks/.` then `Run /ck-code:plan to generate epics and stories first.`

@@ -13,7 +13,7 @@ Used for `OVERVIEW.md` at the root of every new plan folder (New Project and Inc
 mode; Continue leaves the existing one untouched). The frontmatter is the **plan record**
 ([`data-model.md`](../../../references/data-model.md#plan-record-tasksplanoverviewmd)):
 fill `slug` and `title`, leave the other five keys empty, then set the level with
-`ck-plan set tasks/<plan> integration=<level>` (SKILL.md 5.2) — it also records
+`ck-plan set _ck-code/tasks/<plan> integration=<level>` (SKILL.md 5.2) — it also records
 `branch: plan/<slug>` at level `plan`. `plan --publish --mode plan` writes `issue`,
 `ship --promote` writes `pr` and `delivery: pr`, and `ck-project` reconciles `delivery`
 from GitHub. Keep the keys in
@@ -88,7 +88,7 @@ new work meets the existing system. New Project: drop this section.]
 Used for `epics/NN_<epic-slug>/EPIC.md`. Carries **frontmatter** and has **no
 `## Stories` table** — the story list is generated into `STORIES_INDEX.md`. The generator
 reads `description` for the `EPICS_INDEX.md` cell, and links the `Docs` cell when the
-epic `slug` matches a `docs/architecture/features/<slug>/index.md`. **Set `slug:` to the
+epic `slug` matches a `_ck-code/docs/architecture/features/<slug>/index.md`. **Set `slug:` to the
 owning feature-doc dir name whenever one exists** (several epics may share one feature —
 e.g. epics `03_keyboard-split-engine` and `04_keyboard-split-desktop` both get
 `slug: keyboard-split`); an unlinked `Docs` cell strands builders without their

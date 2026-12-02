@@ -105,7 +105,7 @@ ck-qa gate --base <what this branch merges into>
 | `gate UNCHECKED` | code changed after the last pass, or a run was lost: `ck-qa gate --again --base <…>`, then as PENDING |
 | `gate RED` | nothing leaves the machine: name the run, fix it as above |
 
-`WAIVED` and `BASELINE` lines go into the PR body, word for word. A commit that touches only `tasks/`, `docs/`
+`WAIVED` and `BASELINE` lines go into the PR body, word for word. A commit that touches only `_ck-code/tasks/`, `docs/`
 or Markdown never voids a pass. In a workspace of several code repositories, run it in each.
 
 **At the start of a `build` run** (S1, P1), the same call picks up what an interrupted session

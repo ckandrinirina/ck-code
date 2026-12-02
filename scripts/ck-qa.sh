@@ -798,11 +798,11 @@ lane_base() {
   done
 }
 
-# Is checkout $1 exactly commit $2, apart from what the gate never counts as code (tasks/, docs/,
-# Markdown — a fresh plan leaves them uncommitted)? Only a run with the lane off asks.
+# Is checkout $1 exactly commit $2, apart from what the gate never counts as code (_ck-code-lite/,
+# _ck-code/, tasks/, docs/, Markdown — a fresh plan leaves them uncommitted)? Only a run with the lane off asks.
 lane_at() {
   [ "$(git -C "$1" rev-parse "$2^{tree}")" != "$(cd "$1" && state)" ] || return 0
-  set -- "$1" "$2" ':(exclude,top)tasks' ':(exclude,top)docs' ':(exclude,top,glob)**/*.md'
+  set -- "$1" "$2" ':(exclude,top)_ck-code-lite' ':(exclude,top)_ck-code' ':(exclude,top)tasks' ':(exclude,top)docs' ':(exclude,top,glob)**/*.md'
   git -C "$1" diff --quiet "$2" -- "${@:3}" \
     && [ -z "$(git -C "$1" ls-files -o --exclude-standard -- "${@:3}")" ]
 }
@@ -1102,7 +1102,7 @@ lane_gate() {
         SUPERSEDED) st=LOST ;;   # and the run that replaced it is not on this work any more
         PENDING) if [ -f "$r/rc" ] || lane_dead "$r"; then st=LOST; fi ;;
         FAIL|SETUP|'') [ "$moved" = 0 ] || st=LOST ;;
-        PASS|BASELINE|WAIVED) git diff --quiet "$c" "$ref" -- ':/' ':(exclude,top)tasks' ':(exclude,top)docs' ':(exclude,top,glob)**/*.md' 2>/dev/null || st=UNCHECKED ;;
+        PASS|BASELINE|WAIVED) git diff --quiet "$c" "$ref" -- ':/' ':(exclude,top)_ck-code-lite' ':(exclude,top)_ck-code' ':(exclude,top)tasks' ':(exclude,top)docs' ':(exclude,top,glob)**/*.md' 2>/dev/null || st=UNCHECKED ;;
       esac
       case "$st" in
         PASS) ;;

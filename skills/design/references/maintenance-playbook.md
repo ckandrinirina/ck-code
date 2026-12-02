@@ -16,7 +16,7 @@ appears in **2+ feature docs** with the same meaning.
    (`## Auth & middleware`, `## Base entities / core schema`, etc.).
 2. In each feature doc, replace the copy with a one-line link under
    `## Shared dependencies` (e.g. `- [Base User entity](../../_shared.md#base-entities--core-schema)`).
-   Feature docs sit two levels under `docs/architecture/`, so the link uses `../../`.
+   Feature docs sit two levels under `_ck-code/docs/architecture/`, so the link uses `../../`.
 3. Keep feature-specific extensions in the feature doc (e.g. "roles adds a `role_id` FK to
    User") — hoist only the shared core, not the feature's own additions.
 
@@ -41,7 +41,7 @@ Estimate tokens as `ceil(chars / 4)` per file. Show before/after for any change;
 | **Total**                    | 6,400  | 5,250 | −1,150 |
 
 Per-story read budget (folder-structure.md + one feature doc + _shared.md):
-  roles story  ≈ <n> tokens  (was: all of docs/architecture ≈ <N> tokens)
+  roles story  ≈ <n> tokens  (was: all of _ck-code/docs/architecture ≈ <N> tokens)
 
 Actions:
 - hoisted to _shared.md: <items>

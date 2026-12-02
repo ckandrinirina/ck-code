@@ -72,7 +72,7 @@ regenerate() {
     idx_err="$(ck_run ck-index "$p" 2>&1 >/dev/null)"
     idx_rc=$?
     if [ "$idx_rc" -eq 0 ]; then
-      echo "ck-story: regenerated $p/STORIES_INDEX.md + tasks/EPICS_INDEX.md"
+      echo "ck-story: regenerated $p/STORIES_INDEX.md + _ck-code/tasks/EPICS_INDEX.md"
     else
       echo "ck-story: WARN — could not run ck-index for $p; the generated views are now stale." >&2
     fi

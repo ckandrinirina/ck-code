@@ -4,7 +4,7 @@
 # the counts of the plan that branch belongs to.
 #
 # The branch picks the plan, never the directory alone: a multi-repo project whose code
-# repo carries a stale `tasks/` of its own can offer several answers for one branch. A
+# repo carries a stale `_ck-code/tasks/` of its own can offer several answers for one branch. A
 # plan is used only when the branch confirms it, and a branch no visible plan owns
 # renders nothing at all.
 #
@@ -29,7 +29,7 @@
 #
 # Use as ONE SEGMENT of a status line you already have: pipe the same stdin JSON
 # into this script and interpolate its output. It prints nothing (exit 0) when the
-# project has no ck-code `tasks/`, so the segment simply disappears.
+# project has no ck-code `_ck-code/tasks/`, so the segment simply disappears.
 
 # ---------------------------------------------------------------- install mode
 
@@ -101,7 +101,7 @@ cd "$dir" 2>/dev/null || exit 0
 # Two roots, deliberately kept apart. Every git probe runs HERE, in the session's own
 # checkout: that is the repo whose branch names the work and whose worktrees hold the
 # fan-out. The plan is resolved separately below, because a multi-repo project keeps
-# `tasks/` in a parent repo while the code is checked out underneath it.
+# `_ck-code/tasks/` in a parent repo while the code is checked out underneath it.
 repo_dir=$PWD
 
 # Active story: derived from the branch name, never stored (branch-topology.md).
@@ -135,7 +135,7 @@ esac
 # An id with no slug after it leaves the tail untouched by the strip above.
 [ "$bslug" = "$btail" ] && bslug=""
 
-# Plan roots: every ancestor holding a generated index, nearest first. A `tasks/` beside
+# Plan roots: every ancestor holding a generated index, nearest first. A `_ck-code/tasks/` beside
 # the code is a CANDIDATE, not an answer — in a multi-repo project it is routinely an
 # abandoned plan from before the split, while the plan being built sits one level up.
 # Bounded to 8 levels and stopped at $HOME, so a render never walks the whole filesystem.
@@ -143,7 +143,7 @@ roots=""
 d=$repo_dir
 depth=0
 while [ "$depth" -lt 8 ]; do
-  set -- "$d"/tasks/*/STORIES_INDEX.md
+  set -- "$d"/_ck-code/tasks/*/STORIES_INDEX.md
   [ -f "$1" ] && roots="$roots$d
 "
   [ "$d" = "/" ] && break
@@ -218,7 +218,7 @@ best=0
 if [ -n "$story_id" ] || [ -n "$epic_id" ]; then
   while IFS= read -r root; do
     [ -n "$root" ] || continue
-    for p in "$root"/tasks/*/; do
+    for p in "$root"/_ck-code/tasks/*/; do
       p=${p%/}
       [ -f "$p/STORIES_INDEX.md" ] || continue
       s=$(plan_score "$p")
@@ -245,7 +245,7 @@ else
   # No ck-code branch to go on (`main`, a detached HEAD): nothing identifies one plan,
   # so the counts stay project-wide and no epic segment is drawn.
   plan_root=$(printf '%s\n' "$roots" | awk 'NF { print; exit }')
-  set -- "$plan_root"/tasks/*/STORIES_INDEX.md
+  set -- "$plan_root"/_ck-code/tasks/*/STORIES_INDEX.md
   [ -f "$1" ] || exit 0
 fi
 

@@ -49,7 +49,7 @@ stories — picking one names it explicitly, so it is resumed, never re-started.
 - **Epic (E1/E2)** → statuses stay `todo`; enter PARALLEL MODE at P1 with scope `--epic NN` — [wave-mode.md](wave-mode.md) owns the loop.
 - **Single story** → proceed to SKILL.md 1.3; Phase 1.4 does NOT re-offer parallel/epic.
 
-Do NOT glob `tasks/*/epics/*/stories/*.md` and do NOT full-`Read` any story body — for
+Do NOT glob `_ck-code/tasks/*/epics/*/stories/*.md` and do NOT full-`Read` any story body — for
 conflict detection read only each ready story's frontmatter `files:` line (SKILL.md 1.2 step
 5), located via the index `File` column.
 
@@ -66,7 +66,7 @@ declared path, and labels the wave `(parallel)` or `(solo)`. Never group them by
 If none ready:
 
 ```
-No unblocked `todo` stories found. Check `tasks/` or run `/ck-code:plan` to generate stories.
+No unblocked `todo` stories found. Check `_ck-code/tasks/` or run `/ck-code:plan` to generate stories.
 ```
 
 ---

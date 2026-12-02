@@ -29,14 +29,14 @@ STORY MODE is everything below down to *Reading Context (STORY MODE)*; FEATURE M
 EPIC MODE are their own sections further down. The modes share only the Tone and RULES
 blocks.
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
 Version check is **Tier 1 only**, from the stamp injected above — never spend a `Read` on
-`tasks/VERSION.md` and never run Tier 2. `layout: v7` → proceed silently. A layout newer than
-v7 → emit `ℹ newer ck-code layout — update the plugin`; `LITE …` → print the [wrong-plugin
+`_ck-code/tasks/VERSION.md` and never run Tier 2. `layout: v8` → proceed silently. A layout newer than
+v8 → emit `ℹ newer ck-code layout — update the plugin`; `LITE …` → print the [wrong-plugin
 BLOCK](../../references/version-gate.md#lite--wrong-plugin-block) and **stop**, never offering
 to run `/ck-code:migrate`; anything else
-(older, or `ABSENT` with a `tasks/` folder present) → emit `ℹ older ck-code layout — run
+(older, or `ABSENT` with a `_ck-code/tasks/` folder present) → emit `ℹ older ck-code layout — run
 /ck-code:migrate`. Either hint, **continue read-only**. Never block on anything but `LITE`,
 never stamp. See
 [`../../references/version-gate.md`](../../references/version-gate.md#scope).
@@ -104,11 +104,11 @@ Before generating output, read:
    heuristic — do not rely on it when other commits may sit between now and the story work.
 
    **Resolve `<trunk>`** in this order, and never assume `main` first: `trunk_branch:` in
-   `tasks/SETTINGS.md` frontmatter → the remote default (`git symbolic-ref --short
+   `_ck-code/tasks/SETTINGS.md` frontmatter → the remote default (`git symbolic-ref --short
    refs/remotes/origin/HEAD`, minus the `origin/` prefix) → `main`. The first non-empty
    value wins. Pre-resolved at load time:
 
-   Trunk: !`t=$(awk -F': *' '/^trunk_branch:/{print $2; exit}' "$(git rev-parse --show-toplevel 2>/dev/null || pwd)/tasks/SETTINGS.md" 2>/dev/null); [ -n "$t" ] || t=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||'); echo "${t:-main}"`
+   Trunk: !`t=$(awk -F': *' '/^trunk_branch:/{print $2; exit}' "$(git rev-parse --show-toplevel 2>/dev/null || pwd)/_ck-code/tasks/SETTINGS.md" 2>/dev/null); [ -n "$t" ] || t=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||'); echo "${t:-main}"`
 
 If the user specifies a path or concept, focus on that instead.
 
@@ -124,9 +124,9 @@ test it by hand. The 3–6 check cap of STORY MODE does not apply.
 Extract the feature keywords from the request (drop filler like "guide", "test",
 "explain", "how"), then Grep them case-insensitively against:
 
-1. `docs/architecture/features/*/` folder names (feature slugs) and their `index.md` titles
-2. `tasks/*/epics/*/EPIC.md` `title:` / `slug:` lines
-3. `tasks/*/epics/*/stories/*.md` `title:` lines
+1. `_ck-code/docs/architecture/features/*/` folder names (feature slugs) and their `index.md` titles
+2. `_ck-code/tasks/*/epics/*/EPIC.md` `title:` / `slug:` lines
+3. `_ck-code/tasks/*/epics/*/stories/*.md` `title:` lines
 
 - **one feature matches** (one slug, or stories that all share one epic `slug`) → proceed
 - **several match** → list them (slug + epic title) and stop, asking which one; never pick
@@ -134,7 +134,7 @@ Extract the feature keywords from the request (drop filler like "guide", "test",
 
 ### F.2 Read
 
-1. The feature doc `docs/architecture/features/<slug>/index.md` (and any sibling files it
+1. The feature doc `_ck-code/docs/architecture/features/<slug>/index.md` (and any sibling files it
    links for flows or data), when it exists.
 2. Every `EPIC.md` whose `slug` is the feature, and every story in those epics — frontmatter
    `id`, `title`, `status`, `files:`, `delivery:`, plus Description and Acceptance Criteria.
@@ -179,15 +179,15 @@ sections apply here.
 Zero-pad `NN` to two digits (`3` → `03`), then locate its folder with Glob:
 
 ```
-tasks/*/epics/NN_*/EPIC.md
+_ck-code/tasks/*/epics/NN_*/EPIC.md
 ```
 
 Epic numbers are unique across every plan
 ([`../../references/data-model.md`](../../references/data-model.md#epic-and-story-numbers-are-globally-unique)),
 so exactly one match is expected:
 
-- **one match** → its `tasks/<Plan>/epics/NN_<slug>/` is the epic; proceed
-- **no match** → list the epic numbers that do exist (Glob `tasks/*/epics/*/EPIC.md`) and stop
+- **one match** → its `_ck-code/tasks/<Plan>/epics/NN_<slug>/` is the epic; proceed
+- **no match** → list the epic numbers that do exist (Glob `_ck-code/tasks/*/epics/*/EPIC.md`) and stop
 - **more than one match** → colliding epic numbers. Stop, tell the user to run
   `/ck-code:migrate`, and never pick one
 
@@ -196,10 +196,10 @@ so exactly one match is expected:
 1. `EPIC.md` — frontmatter `title`, `description`, `slug`, plus the body (its
    `## Dependencies` section says why this epic waits on others).
    The plan's integration level is not on the epic: read `integration:` from the plan record
-   `tasks/<Plan>/OVERVIEW.md` frontmatter (`story` | `epic` | `plan`).
+   `_ck-code/tasks/<Plan>/OVERVIEW.md` frontmatter (`story` | `epic` | `plan`).
 2. Every `stories/*.md` in that folder, in filename order — frontmatter `id`, `title`,
    `status`, `size`, `blocked_by`, and the body's **Description** and **Acceptance Criteria**.
-3. `docs/architecture/features/<slug>/index.md` (from the epic's `slug`) **only if it
+3. `_ck-code/docs/architecture/features/<slug>/index.md` (from the epic's `slug`) **only if it
    exists** — one read, for the product context behind the epic. Skip silently if absent.
 
 Never read the generated views (they carry no goal text) and never run git — EPIC MODE

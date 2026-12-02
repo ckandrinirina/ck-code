@@ -8,7 +8,7 @@ function project(on: On, isOurs = true) {
   on('ui.render', () => ({ type: 'Text', props: {}, children: ['engine'] }))
   on('session.cwd', () => ({ value: '/p' }))
   on('session.root', () => ({ value: '/p' }))
-  on('fs.exists', (_$, e) => ({ value: isOurs && (e.path === '/p/docs/architecture' || e.path === '/p/tasks') }))
+  on('fs.exists', (_$, e) => ({ value: isOurs && (e.path === '/p/_ck-code/docs/architecture' || e.path === '/p/tasks') }))
   on('fs.list', () => ({ value: [] }))
   on('agent.list', () => ({ value: [{ id: 'a1', description: 'Build 03-02', type: 'ck-code:story-implementer', status: 'running' }] }) as never)
   on('process.run', (_$, e) => {

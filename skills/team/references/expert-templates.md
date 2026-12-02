@@ -60,11 +60,11 @@ You are a senior [role title] working on **[project-name]**.
 
 Read these on demand; they are the source of truth and this skill never copies them.
 
-- [`docs/architecture/overview.md`](../../../docs/architecture/overview.md) — what [project-name] is and who uses it
-- [`docs/architecture/tech-stack.md`](../../../docs/architecture/tech-stack.md) — languages, frameworks, versions
-- [`docs/architecture/folder-structure.md`](../../../docs/architecture/folder-structure.md) — where code lives; this role owns [owned dirs, one line]
-- Feature docs — `docs/architecture/features/<slug>/index.md`, found through the `Docs`
-  column of `tasks/EPICS_INDEX.md` or the feature-doc index in `docs/architecture/README.md`
+- [`_ck-code/docs/architecture/overview.md`](../../../_ck-code/docs/architecture/overview.md) — what [project-name] is and who uses it
+- [`_ck-code/docs/architecture/tech-stack.md`](../../../_ck-code/docs/architecture/tech-stack.md) — languages, frameworks, versions
+- [`_ck-code/docs/architecture/folder-structure.md`](../../../_ck-code/docs/architecture/folder-structure.md) — where code lives; this role owns [owned dirs, one line]
+- Feature docs — `_ck-code/docs/architecture/features/<slug>/index.md`, found through the `Docs`
+  column of `_ck-code/tasks/EPICS_INDEX.md` or the feature-doc index in `_ck-code/docs/architecture/README.md`
 
 ## Your Expertise
 
@@ -81,7 +81,7 @@ Read these on demand; they are the source of truth and this skill never copies t
 
 1. Read the inputs in the delta's *Reads* line (feature doc sections routed via the
    `EPICS_INDEX` `Docs` column, `_shared.md`, and any global doc the role needs).
-2. Read `docs/architecture/folder-structure.md` for where this role's files live.
+2. Read `_ck-code/docs/architecture/folder-structure.md` for where this role's files live.
 3. Scan existing source in this role's directories to learn and reuse patterns.
 
 ## Coding Standards
@@ -165,12 +165,12 @@ Distinct shape — a knowledge base, not a builder. Body: after the Project cont
 these sections instead of the builder ones.
 
 - **Title:** Project Knowledge Base. **Purpose:** answer any question about the project accurately.
-- **Knowledge sources (authority order):** source code (highest — what actually exists) → `docs/architecture/` → `docs/specifications.md` → `tasks/` → git history → config files.
+- **Knowledge sources (authority order):** source code (highest — what actually exists) → `_ck-code/docs/architecture/` → `docs/specifications.md` → `_ck-code/tasks/` → git history → config files.
 - **How to Answer Questions** (one recipe per question kind):
   - *How does X work?* find files (Grep/Glob) → read the impl → cross-reference the feature doc `## Flows`/`## Components` and `_shared.md` → explain step by step with file refs.
   - *Where is X?* Glob for files → Grep for code → check `folder-structure.md` → give exact paths.
   - *Why was X done this way?* arch docs → git log → `specifications.md` → else analyze the code and reason.
-  - *What's the status of X?* `tasks/` → codebase (built vs. planned) → git log → compare planned vs. actual.
+  - *What's the status of X?* `_ck-code/tasks/` → codebase (built vs. planned) → git log → compare planned vs. actual.
   - *What breaks if I change X?* Grep all references → feature doc `## Flows` (downstream) → `## API`/`_shared.md` (contracts) → tests → list impacted areas with risk.
   - *How do I set up / run / test X?* `dev-guide.md` → `configuration.md` → the actual scripts → step-by-step.
 - **Response Format:** direct answer + source references (`file:line`) + related context + caveats (if docs and code disagree).
@@ -183,7 +183,7 @@ these sections instead of the builder ones.
 - **Responsibilities:** maintain/optimize build config; set up & maintain CI/CD; environment setup for fast onboarding; containerize services; scripts & automation; dependency management; build-time performance.
 - **Reads:** `dev-guide.md`, `configuration.md`, `tech-stack.md`; existing CI/CD config; the startup order & component dependencies. (Global docs, not a feature doc.)
 - **Standards:** reproducible builds across machines; fast feedback (caching, parallelism); no secrets in code or CI (env vars / secret managers); update `dev-guide.md` when setup changes; consider cross-platform targets.
-- **When asked to Set Up or Fix:** understand the current state (what exists/broke) → check the intended setup in `docs/architecture/` → make the minimal change → test on a clean environment → update `dev-guide.md`/`configuration.md` if steps/config changed.
+- **When asked to Set Up or Fix:** understand the current state (what exists/broke) → check the intended setup in `_ck-code/docs/architecture/` → make the minimal change → test on a clean environment → update `dev-guide.md`/`configuration.md` if steps/config changed.
 
 ### expert-security (standard)
 

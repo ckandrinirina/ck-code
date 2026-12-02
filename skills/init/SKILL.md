@@ -1,6 +1,6 @@
 ---
 name: init
-description: Use when bringing ck-code into a project for the first time — especially an existing codebase that already has source and maybe its own docs but no spec, no docs/architecture/ and no tasks/ — or when checking that a project has everything ck-code needs installed and wired. Argument is optional `--deps-only`.
+description: Use when bringing ck-code into a project for the first time — especially an existing codebase that already has source and maybe its own docs but no spec, no _ck-code/docs/architecture/ and no _ck-code/tasks/ — or when checking that a project has everything ck-code needs installed and wired. Argument is optional `--deps-only`.
 argument-hint: "[--deps-only]"
 effort: medium
 allowed-tools: Bash(ck-bootstrap*) Bash(ck-index*) Bash(command -v*) Bash(gh auth status*) Bash(git status*) Bash(git rev-parse*) Bash(git ls-files*) Bash(git mv*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Bash(sort*) Bash(head*) Bash(mkdir*) Bash(date*) Skill
@@ -17,7 +17,7 @@ skill does both, and writes **no spec**.
 | -------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
 | **EXISTING**   | tracked source, no ck-code feature docs               | dependencies + doc discovery + code survey + architecture docs _as built_    |
 | **EMPTY**      | no source yet                                         | dependencies only, then hands off to `spec` (or `design` when a spec exists) |
-| **DOCUMENTED** | `docs/architecture/features/*/index.md` already exist | dependencies only; recommends `design sync` / `team`                         |
+| **DOCUMENTED** | `_ck-code/docs/architecture/features/*/index.md` already exist | dependencies only; recommends `design sync` / `team`                         |
 | `--deps-only`  | any                                                   | dependencies only                                                            |
 
 Feature docs written here carry **`design: built`**. That value means the doc describes
@@ -28,7 +28,7 @@ afterwards.
 
 ## ROUTING CHECK (do first)
 
-- A ck-code-lite project (`tasks/PLAN.md`) → `/ck-code-lite:start` (Phase 0 runs it for you;
+- A ck-code-lite project (`_ck-code-lite/tasks/PLAN.md`) → `/ck-code-lite:start` (Phase 0 runs it for you;
   `/ck-code:migrate` only on the user's explicit request)
 - An older ck-code layout → `/ck-code:migrate` (Phase 0 routes it)
 - A new feature for a project ck-code already manages → `/ck-code:design` or `/ck-code:plan --quick`
@@ -48,9 +48,9 @@ and drop a phase the mode skips. Never batch the updates to the end.
 
 The stamp is injected at skill-load time — **do not spend a `Read` on it**:
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
-- `layout: v7` → **PASS**. A stamp alone does not mean the docs exist: Phase 1 still picks
+- `layout: v8` → **PASS**. A stamp alone does not mean the docs exist: Phase 1 still picks
   the mode, and every Phase 2 write is idempotent.
 - Anything else, including `ABSENT` → run the Tier-2 probe of the shared
   [version gate](../../references/version-gate.md#tier-2--full-detection-only-when-the-stamp-is-missing-or-stale)
@@ -68,8 +68,8 @@ Not a git repository (`git rev-parse --show-toplevel` fails) → say ck-code nee
 `--deps-only` → mode is `--deps-only`; skip the probe. Otherwise one batched probe:
 
 ```bash
-find docs/architecture/features -mindepth 2 -maxdepth 2 -name index.md -exec grep -l '^slug:' {} + 2>/dev/null | head -3
-find docs/architecture -type f -not -path 'docs/architecture/archive/*' 2>/dev/null | head -5
+find _ck-code/docs/architecture/features -mindepth 2 -maxdepth 2 -name index.md -exec grep -l '^slug:' {} + 2>/dev/null | head -3
+find _ck-code/docs/architecture -type f -not -path '_ck-code/docs/architecture/archive/*' 2>/dev/null | head -5
 git ls-files | grep -vE '^(docs|tasks|\.claude|\.github)/|^[^/]+\.(md|txt|rst)$|^(LICENSE|\.git|\.editorconfig)' | head -5
 ```
 
@@ -79,12 +79,12 @@ git ls-files | grep -vE '^(docs|tasks|\.claude|\.github)/|^[^/]+\.(md|txt|rst)$|
 | line 3 prints | **EXISTING**   |
 | neither       | **EMPTY**      |
 
-**Foreign `docs/architecture/`** — line 2 prints but line 1 does not: the folder holds the
+**Foreign `_ck-code/docs/architecture/`** — line 2 prints but line 1 does not: the folder holds the
 project's own docs, not ck-code's, and Phase 5 would write over them. In EXISTING mode,
 ask once (`AskUserQuestion`): **Archive** — `git mv` them under
-`docs/architecture/archive/` (needs a clean `git status --porcelain`; dirty → STOP and ask
+`_ck-code/docs/architecture/archive/` (needs a clean `git status --porcelain`; dirty → STOP and ask
 for a commit or stash), still read as source docs in Phase 3 / **Cancel**. Never write into
-a foreign `docs/architecture/` unarchived, and never delete a source doc.
+a foreign `_ck-code/docs/architecture/` unarchived, and never delete a source doc.
 
 Announce the mode in one line, e.g. `Mode: EXISTING — 214 tracked files, no ck-code docs.`
 
@@ -112,13 +112,13 @@ dependencies. Mention `/ck-code:config` once in the summary; never run it from h
 
 ### 2.2 Project side (writes)
 
-1. **Stamp** `tasks/VERSION.md` per [§ Stamp](../../references/version-gate.md#stamp-writing-tasksversionmd)
-   (`mkdir -p tasks`, `layout: v7`, `requires: ck-code >= <MIN_PLUGIN>`). Never rewrite an
-   existing v7 stamp.
+1. **Stamp** `_ck-code/tasks/VERSION.md` per [§ Stamp](../../references/version-gate.md#stamp-writing-tasksversionmd)
+   (`mkdir -p tasks`, `layout: v8`, `requires: ck-code >= <MIN_PLUGIN>`). Never rewrite an
+   existing v8 stamp.
 2. `ck-bootstrap install` — the committed guard (`.claude/ck-code-required.sh`) and its
    `.claude/settings.json` wiring, which also enables the plugin for the project. Then
    `ck-bootstrap check`; relay any line that is not OK.
-3. `ck-index` — writes `tasks/.gitignore` (the views stay out of git). Relay every
+3. `ck-index` — writes `_ck-code/tasks/.gitignore` (the views stay out of git). Relay every
    `ck-index: WARN` line.
 
 `--deps-only`, EMPTY and DOCUMENTED stop after this phase; jump to
@@ -154,7 +154,7 @@ used verbatim, with only the as-built deltas in
 (`design: built`, the README source block, a source path for every component). Never
 redefine a template here.
 
-1. `mkdir -p docs/architecture/features`.
+1. `mkdir -p _ck-code/docs/architecture/features`.
 2. **Globals first, inline:** `README.md`, `overview.md`, `folder-structure.md`,
    `tech-stack.md`, `_shared.md`, `configuration.md`, `dev-guide.md`, in that order.
    `_shared.md` is then **frozen** for step 3.
@@ -164,7 +164,7 @@ redefine a template here.
      artifact variant of [`subagent-fanout.md`](../../references/subagent-fanout.md),
      `model: sonnet`, with the dispatch prompt and return schema in
      [references/as-built.md § Feature agent](references/as-built.md#feature-agent). Each
-     writes only `docs/architecture/features/<slug>/index.md`.
+     writes only `_ck-code/docs/architecture/features/<slug>/index.md`.
    - **< 3** → write them inline; say so in one line.
 4. **Collect** each `{slug, status, path, lines, gaps, shared_candidates}`. A failed or missing
    return → write that doc inline from the same prompt; never leave a feature without its doc.
@@ -175,7 +175,7 @@ redefine a template here.
    `[TO BE DEFINED]`:
 
    ```bash
-   grep -rnE '\[[^] x][^]]*\]([^(:]|$)' docs/architecture --include=*.md | grep -v 'TO BE DEFINED' | grep -v '/archive/'
+   grep -rnE '\[[^] x][^]]*\]([^(:]|$)' _ck-code/docs/architecture --include=*.md | grep -v 'TO BE DEFINED' | grep -v '/archive/'
    ```
 
    Every hit is reviewed. A template placeholder that was left in (`[Component Name]`,
@@ -186,7 +186,7 @@ redefine a template here.
 Print the summary block from [references/as-built.md § Summary](references/as-built.md#summary):
 mode, files written, the dependency table, the gaps per doc, and **what to commit**. The
 guard is useless until `.claude/ck-code-required.sh`, `.claude/settings.json`,
-`tasks/VERSION.md`, `tasks/.gitignore` and `docs/architecture/` are committed. This skill
+`_ck-code/tasks/VERSION.md`, `_ck-code/tasks/.gitignore` and `_ck-code/docs/architecture/` are committed. This skill
 never commits; `/ck-code:ship` can.
 
 Then hand off per [`skill-invocation.md`](../../references/skill-invocation.md) (DIRECT,
@@ -194,7 +194,7 @@ one question):
 
 - **EXISTING** → `/ck-code:team`, which generates the expert and guide skills from the
   docs just written.
-- **EMPTY** → `/ck-code:design <spec>` when a `docs/specs/*/spec.md` or a legacy spec file
+- **EMPTY** → `/ck-code:design <spec>` when a `_ck-code/docs/specs/*/spec.md` or a legacy spec file
   exists, else `/ck-code:spec`.
 - **DOCUMENTED** → no hand-off. Name `/ck-code:design sync` and `/ck-code:team` as the next
   steps.
@@ -202,14 +202,14 @@ one question):
 ## RULES
 
 - **Never search the codebase or research a technology in this context** — `ck-code:context-scout` and `ck-code:researcher` (haiku, low effort) do it and return a compact brief ([cheap delegates](../../references/subagent-fanout.md#cheap-delegates--the-main-agent-never-explores-or-researches)).
-- **Never write a spec** — no `docs/specs/` file and no spec Q&A. The code is the input; a
+- **Never write a spec** — no `_ck-code/docs/specs/` file and no spec Q&A. The code is the input; a
   gap is `[TO BE DEFINED]`.
 - **Never invent architecture** — every component, endpoint, table and flow names the
   source path it was read from. Unread means `[TO BE DEFINED]`, never a plausible guess.
 - **Never write a feature doc `design: pending`** — init documents shipped code, so every
   feature doc it writes is `design: built`. `pending` would make `plan` re-plan built work.
 - **Never move, edit or delete a project's own docs** — they are read-only sources. The one
-  exception is the confirmed archive `git mv` of a foreign `docs/architecture/` (Phase 1).
+  exception is the confirmed archive `git mv` of a foreign `_ck-code/docs/architecture/` (Phase 1).
 - **Never initialise over an older or newer layout** — the Phase 0 gate routes it to
   `migrate` or a plugin update first.
 - **Never install, upgrade or authenticate a machine tool** — report it with its install hint.

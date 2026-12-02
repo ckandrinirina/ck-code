@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ck-issues.sh — publish a ck-code tasks/<slug>/ plan to GitHub Issues.
+# ck-issues.sh — publish a ck-code _ck-code/tasks/<slug>/ plan to GitHub Issues.
 #
 # The plan files are the source of truth (see references/data-model.md). This script
 # reads them, creates the issues for the chosen mode, and writes each new issue number
@@ -7,7 +7,7 @@
 # by number instead of by title.
 #
 # Usage:
-#   ck-issues.sh tasks/<slug> --mode plan|epics|stories [options]
+#   ck-issues.sh _ck-code/tasks/<slug> --mode plan|epics|stories [options]
 #
 # Modes:
 #   plan     one issue for the whole plan; its number is written to OVERVIEW.md `issue:`

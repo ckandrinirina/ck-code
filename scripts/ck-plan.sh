@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# ck-plan.sh — read and set a plan's record, tasks/<plan>/OVERVIEW.md frontmatter.
+# ck-plan.sh — read and set a plan's record, _ck-code/tasks/<plan>/OVERVIEW.md frontmatter.
 #
 # The plan record carries what belongs to a whole plan: its integration level, the branch
 # a plan-level PR comes from, and that PR and issue. Like ck-story for a story, this is the
 # one way skills write it, so the enums are checked in one place.
 #
 # Usage:
-#   ck-plan.sh get <tasks/plan> [key…]
-#   ck-plan.sh set <tasks/plan> key=value [key=value…]
+#   ck-plan.sh get <_ck-code/tasks/plan> [key…]
+#   ck-plan.sh set <_ck-code/tasks/plan> key=value [key=value…]
 #
 # Mutable keys: integration (story|epic|plan), branch, issue, pr, delivery (|pr|merged|direct).
 # Setting integration to plan with no branch yet also records branch: plan/<slug>.

@@ -30,7 +30,7 @@ and `ship` runs it once per PR ([heavy-tests.md](../../../references/heavy-tests
 `ctest` runs one test at a time unless given `-j`, and a Catch2 or GoogleTest suite registers
 hundreds of small tests: measured on a 590-test suite, 82 s serial against 10 s with `-j 8`,
 same result. `CK_QA_JOBS` is the run's share of the cores, set by `ck-qa`. Once per project,
-when `docs/architecture/dev-guide.md` `## Testing` names no `ctest` line yet, **or names one
+when `_ck-code/docs/architecture/dev-guide.md` `## Testing` names no `ctest` line yet, **or names one
 with neither `-j` nor `--parallel` and no recorded serial reason** (a line written before this
 rule — measured at 2,745 cases and 13–21 min a run, every run), run the suite once with `-j`:
 `PASS` → record the `-j` line; `FAIL` → run it once serially, and record the serial line with

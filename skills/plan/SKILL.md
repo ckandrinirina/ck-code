@@ -1,7 +1,7 @@
 ---
 name: plan
-description: Use when breaking a project spec, feature doc or feature description into epics, stories, and a roadmap under `tasks/`. With `--quick [brief] [--epic NN]`, adds one small story to an existing epic instead of running a full planning cycle. With `--publish [--mode plan|epics|stories] [tasks/<plan>]`, publishes an existing plan to GitHub Issues. Argument is the spec path, or the `--quick` or `--publish` flags.
-argument-hint: "[path-to-spec] | --quick [brief] [--epic NN] | --publish [--mode plan|epics|stories] [tasks/<plan>]"
+description: Use when breaking a project spec, feature doc or feature description into epics, stories, and a roadmap under `_ck-code/tasks/`. With `--quick [brief] [--epic NN]`, adds one small story to an existing epic instead of running a full planning cycle. With `--publish [--mode plan|epics|stories] [_ck-code/tasks/<plan>]`, publishes an existing plan to GitHub Issues. Argument is the spec path, or the `--quick` or `--publish` flags.
+argument-hint: "[path-to-spec] | --quick [brief] [--epic NN] | --publish [--mode plan|epics|stories] [_ck-code/tasks/<plan>]"
 effort: high
 allowed-tools: Bash(ck-bootstrap*) Bash(ck-index*) Bash(ck-plan*) Bash(ck-epic*) Bash(ck-issues*) Bash(ck-project*) Bash(git status*) Bash(git branch*) Bash(git rev-parse*) Bash(git ls-files*) Bash(gh auth status*) Bash(gh repo view*) Bash(gh issue list*) Bash(mkdir*) Bash(awk*) Bash(find*) Bash(grep*) Bash(sed*) Bash(sort*) Bash(tail*) Bash(npx*) Bash(ls*) Skill
 hooks:
@@ -15,7 +15,7 @@ hooks:
 # Project Architect — Spec to Epics/Stories (+ Quick Single-Story, Publish)
 
 Transform a specification into a structured implementation plan — epics, stories,
-dependencies, roadmap — under `tasks/`, add one small story to an existing epic, or
+dependencies, roadmap — under `_ck-code/tasks/`, add one small story to an existing epic, or
 publish a plan to GitHub Issues.
 
 **Three operating modes:**
@@ -27,13 +27,13 @@ publish a plan to GitHub Issues.
   is written back into frontmatter.
 
 Story state lives in **story-file frontmatter**; each plan's record lives in
-`tasks/<plan>/OVERVIEW.md` frontmatter. `STORIES_INDEX.md` and `EPICS_INDEX.md` are
+`_ck-code/tasks/<plan>/OVERVIEW.md` frontmatter. `STORIES_INDEX.md` and `EPICS_INDEX.md` are
 **generated** by `ck-index`, gitignored, and never hand-written or committed (see
 [`data-model.md`](../../references/data-model.md)).
 
-**Hand-off:** requires `/ck-code:design` (architecture docs in `docs/architecture/`),
+**Hand-off:** requires `/ck-code:design` (architecture docs in `_ck-code/docs/architecture/`),
 then `/ck-code:team` (expert + guide skills). If no `.claude/skills/expert-*/` exists and
-`tasks/SETTINGS.md` does not read `experts: none`, say so and recommend `/ck-code:team`
+`_ck-code/tasks/SETTINGS.md` does not read `experts: none`, say so and recommend `/ck-code:team`
 before continuing — `build` relies on it. Only `--quick` hands off to `/ck-code:build`
 (its new story); a full planning run ends by naming `/ck-code:build`, after its own
 `--publish` mode when issue tracking is on.
@@ -55,14 +55,14 @@ existing epic). If the request is something else, STOP and recommend the better 
   **Run it**, resume `plan` on the same spec once `design` returns. On **Skip**, stop cleanly.
 - A stakeholder-facing spec, not a task breakdown → `/ck-code:spec`
 - A bug in already-implemented code → `/ck-code:fix`
-- `--quick` but no `tasks/` plan or target epic exists → fall through to full plan (Phase 1.2)
-- `--publish` but no `tasks/<plan>/OVERVIEW.md` exists → there is nothing to publish; plan first
+- `--quick` but no `_ck-code/tasks/` plan or target epic exists → fall through to full plan (Phase 1.2)
+- `--publish` but no `_ck-code/tasks/<plan>/OVERVIEW.md` exists → there is nothing to publish; plan first
 - Committing or opening a PR for finished code → `/ck-code:ship`
 
 Full matrix: [`workflow-map.md`](../../references/workflow-map.md#misuse-redirects--am-i-the-right-skill).
 **Next step after this skill:** `/ck-code:build`.
 
-**Reuse-first:** plan from the design docs and existing `tasks/` — reuse settled
+**Reuse-first:** plan from the design docs and existing `_ck-code/tasks/` — reuse settled
 architecture instead of re-deriving it, and pick the simplest viable epic/story
 structure. See [`reuse-first.md`](../../references/reuse-first.md).
 
@@ -88,14 +88,14 @@ updates to the end.
 
 The stamp is injected at skill-load time — **do not spend a `Read` on it**:
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
-Reads `layout: v7` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
+Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
 shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
 or newer layout, offers `/ck-code:migrate` or a plugin update, and stamps. Never read or
 write project state before this PASSes. The gate covers `--quick` and `--publish` too.
 
-`LITE — tasks/PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
+`LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
 [redirect to ck-code-lite](../../references/version-gate.md#lite--redirect-to-ck-code-lite) —
 print its `↪` line, run `ck-code-lite:start` with the brief or spec path (`--publish` → the BLOCK instead), and **stop**. Never offer to run `/ck-code:migrate` for it.
 
@@ -131,12 +131,12 @@ the same arguments ([`stories-index.md`](../../references/stories-index.md#a-ck-
   docs still waiting to be planned:
 
   ```bash
-  grep -l 'design: pending' docs/architecture/features/*/index.md 2>/dev/null
+  grep -l 'design: pending' _ck-code/docs/architecture/features/*/index.md 2>/dev/null
   ```
 
   One → use it and say so. Several → `AskUserQuestion` with one option per feature doc
   (plus **All of them**, planned together as one plan). None → ask for the spec path
-  ("e.g. `docs/specs/<date>_<slug>/spec.md`").
+  ("e.g. `_ck-code/docs/specs/<date>_<slug>/spec.md`").
 - Missing file → say so and ask again. Validate with Read before proceeding.
 - File empty or < 50 words → warn and ask whether to continue.
 
@@ -145,7 +145,7 @@ the same arguments ([`stories-index.md`](../../references/stories-index.md#a-ck-
 Detect existing context, then pick the sub-mode with `AskUserQuestion`:
 
 ```
-IF docs/architecture/ exists OR tasks/ has prior plans → offer the INCREMENT-mode choice:
+IF _ck-code/docs/architecture/ exists OR _ck-code/tasks/ has prior plans → offer the INCREMENT-mode choice:
 ELSE → NEW PROJECT MODE (plan from scratch, no prompt).
 ```
 
@@ -154,11 +154,11 @@ Options:
 
 - **Increment** — plan epics/stories for new work on the existing project, reading
   existing architecture and prior plans as context. New dated folder
-  `tasks/YYYY-MM-DD_<slug>/` (no prefix; the slug names the work), epic numbering continues
+  `_ck-code/tasks/YYYY-MM-DD_<slug>/` (no prefix; the slug names the work), epic numbering continues
   from the project-wide maximum (3.1).
 - **Full Project Plan** — replan the whole project from scratch (new dated folder;
   existing plans untouched).
-- **Continue Existing Plan** — append epics/stories to a prior plan. List `tasks/*/`
+- **Continue Existing Plan** — append epics/stories to a prior plan. List `_ck-code/tasks/*/`
   folders, ask which to extend, continue epic numbering from the **project-wide** maximum
   (3.1) — which may live in a newer plan than the one being extended, so never read it
   off that folder's own last epic — write into the SAME folder, update `ROADMAP.md`. The
@@ -180,10 +180,10 @@ Groups 1–3 are independent — issue them as **one parallel tool-call message*
 Reads + Globs), never three sequential rounds:
 
 1. **Global architecture + feature docs** — `overview.md`, `tech-stack.md`,
-   `folder-structure.md`, `_shared.md`, and the `docs/architecture/README.md` index (its
+   `folder-structure.md`, `_shared.md`, and the `_ck-code/docs/architecture/README.md` index (its
    Feature Documents table). Open a full
    `features/<slug>/index.md` only for a feature the new work directly integrates with.
-2. **Existing plans** — read `tasks/EPICS_INDEX.md` (one row per epic, every plan),
+2. **Existing plans** — read `_ck-code/tasks/EPICS_INDEX.md` (one row per epic, every plan),
    then the `ROADMAP.md` and `EPIC.md` files it points at, to learn what is planned.
 3. **The codebase** — Glob to see which planned components already exist as source, so
    you plan only what is not built.
@@ -194,20 +194,20 @@ with the existing architecture.
 ### 2.3 Find unplanned design work (replaces the design ledger)
 
 Read the feature docs' frontmatter to find work that has been **designed but not yet
-planned**: a `docs/architecture/features/<slug>/index.md` whose frontmatter carries
+planned**: a `_ck-code/docs/architecture/features/<slug>/index.md` whose frontmatter carries
 `design: pending`. Those are the authoritative features to plan in this run — each
 `slug` points to the feature doc to plan from. In Phase 5.5 you flip them to
 `design: planned`. If no feature docs exist (design has not run), fall back to the
 spec alone.
 
 ```bash
-grep -rl 'design: pending' docs/architecture/features/*/index.md 2>/dev/null
+grep -rl 'design: pending' _ck-code/docs/architecture/features/*/index.md 2>/dev/null
 ```
 
 ### 2.4 Extract core dimensions
 
 Use extended thinking (ultrathink) for **genuine** ambiguities only — where the spec or
-`docs/architecture/` already answers something, reuse that answer. Extract:
+`_ck-code/docs/architecture/` already answers something, reuse that answer. Extract:
 
 - **PROJECT IDENTITY** — name (slug: lowercase, hyphens), one-line description, problem, users.
 - **ARCHITECTURE** — system shape, components/sub-systems, data flow, external integrations.
@@ -228,7 +228,7 @@ Count the genuinely independent components 2.4 surfaced, then announce the branc
   following the investigation variant in
   [`subagent-fanout.md`](../../references/subagent-fanout.md) (`model: haiku`). Each
   returns an analysis brief (features, requirements, tech stack, intra-domain deps) and
-  writes nothing to `tasks/`. Merge the briefs here.
+  writes nothing to `_ck-code/tasks/`. Merge the briefs here.
 - **<3, or components tightly coupled** → analyse inline; say so in one line.
 
 Either way, **all** cross-domain dependency mapping stays yours in 2.7 — never a subagent's.
@@ -344,7 +344,7 @@ story's automated tests, which may hit the API directly. Manual verification is
 click-and-look; only the test suite talks to the API by hand.
 
 **Replicated screens.** When a feature doc lists `S-NN` screens from a
-`docs/replica/<slug>/REPLICA.md`, every screen gets at least one story whose acceptance
+`_ck-code/docs/replica/<slug>/REPLICA.md`, every screen gets at least one story whose acceptance
 criteria cite it, and the first UI story materializes the replica's `## Tokens`
 ([`replicate.md` § Planning from a replica](../../references/replicate.md#planning-from-a-replica)).
 A screen left without a story is named in the Phase 6 summary.
@@ -457,14 +457,14 @@ Continue mode asks only question 1: the plan it extends already has a level
 ### 5.1 Directory structure
 
 Use today's date for `YYYY-MM-DD` (ISO 8601). A new plan folder is
-`tasks/YYYY-MM-DD_<slug>/` in every mode — no prefix. Layouts per mode:
+`_ck-code/tasks/YYYY-MM-DD_<slug>/` in every mode — no prefix. Layouts per mode:
 [examples.md](references/examples.md) (New Project / Increment / Continue).
 
 **Reserve the epic numbers before writing any file** — this run's epic count, for the plan
 folder being written:
 
 ```bash
-ck-epic reserve <epic-count> tasks/<plan>
+ck-epic reserve <epic-count> _ck-code/tasks/<plan>
 ```
 
 It pushes one hidden ref per number (`refs/ck-code/epics/<NN>`) to the remote in a single
@@ -486,7 +486,7 @@ frontmatter record (`slug`, `title`, then `integration`, `branch`, `issue`, `pr`
 one writer:
 
 ```bash
-ck-plan set tasks/<plan> integration=<story|epic|plan>
+ck-plan set _ck-code/tasks/<plan> integration=<story|epic|plan>
 ```
 
 At `plan` it also records `branch: plan/<slug>`. Never type the record's values by hand
@@ -532,7 +532,7 @@ before dispatch; 5.5–5.7 also stay with the orchestrator, after collection.
 ### 5.5 Flip design flag (pending → planned)
 
 For each feature this plan now covers, set its feature-doc frontmatter from
-`design: pending` to `design: planned` (Edit `docs/architecture/features/<slug>/index.md`).
+`design: pending` to `design: planned` (Edit `_ck-code/docs/architecture/features/<slug>/index.md`).
 Match by `slug`. Leave unplanned features untouched. Skip silently if no feature doc
 exists. This is what makes "what still needs planning?" a cheap frontmatter lookup next run.
 
@@ -552,7 +552,7 @@ After all story + epic files are written, regenerate `STORIES_INDEX.md` and
 ck-index
 ```
 
-The views are disposable: gitignored (`ck-index` writes `tasks/.gitignore` when it is
+The views are disposable: gitignored (`ck-index` writes `_ck-code/tasks/.gitignore` when it is
 missing), regenerated on every read, and never staged or committed. It picks up the new
 plan, the epic descriptions, and the `Docs` cells automatically.
 
@@ -576,13 +576,13 @@ Adds one small story to an **existing epic**, no full cycle. (Phase 0 already ga
    project-wide, so exactly one folder can match and there is nothing to ask:
 
    ```bash
-   find tasks -mindepth 3 -maxdepth 3 -type d -path 'tasks/*/epics/NN_*'
+   find tasks -mindepth 3 -maxdepth 3 -type d -path '_ck-code/tasks/*/epics/NN_*'
    ```
 
    No match → show every epic with its plan and re-prompt. More than one match → the
    project has colliding epic numbers; stop and say to run `/ck-code:migrate`.
-2. **No `--epic`** — `Glob "tasks/*/OVERVIEW.md"`; take the most recent. **No plan → redirect:**
-   "No `tasks/` plan found. Run `/ck-code:plan <spec>` first." Stop. Multiple plans → ask
+2. **No `--epic`** — `Glob "_ck-code/tasks/*/OVERVIEW.md"`; take the most recent. **No plan → redirect:**
+   "No `_ck-code/tasks/` plan found. Run `/ck-code:plan <spec>` first." Stop. Multiple plans → ask
    which. Then list that plan's epic folders and ask which epic.
 3. Take the provisional next story number of the target epic:
 
@@ -621,14 +621,14 @@ before Confirm.
 After Confirm, reserve the number, then write — never the other way round:
 
 ```bash
-ck-epic reserve-story NN tasks/<plan>
+ck-epic reserve-story NN _ck-code/tasks/<plan>
 ```
 
 It prints the `SS` it reserved (`refs/ck-code/stories/<EE>-<SS>` on the remote). When it
 differs from the draft's — a teammate took that number meanwhile — use the printed one in
 the `id:` and the filename. Relay a `ck-epic: WARN` line and continue; it never blocks.
 
-Path `tasks/<slug>/epics/NN_<epic-slug>/stories/SS_<story-slug>.md`, frontmatter
+Path `_ck-code/tasks/<slug>/epics/NN_<epic-slug>/stories/SS_<story-slug>.md`, frontmatter
 (`status: todo`, `size` S/M, `blocked_by` `[]` unless a dependency was named, `files`,
 `issue:`/`pr:`/`delivery:`/`prior_status:` empty) + body with `## Implementation Tasks`.
 
@@ -637,7 +637,7 @@ Path `tasks/<slug>/epics/NN_<epic-slug>/stories/SS_<story-slug>.md`, frontmatter
 Never cell-edit a view and never touch `EPIC.md` — the story list is generated:
 
 ```bash
-ck-index tasks/<slug>
+ck-index _ck-code/tasks/<slug>
 ```
 
 Print the created path and confirm the view regenerated (row `EE-SS`).
@@ -656,12 +656,12 @@ return: the caller is already on the chain and resumes with the new story.
 
 ## PHASE P: PUBLISH MODE (`--publish`)
 
-Publishes an existing `tasks/<plan>/` to GitHub Issues at the chosen granularity, then
+Publishes an existing `_ck-code/tasks/<plan>/` to GitHub Issues at the chosen granularity, then
 **writes each new issue number back into frontmatter** (`issue:`) so `/ck-code:ship` later
 resolves issues by number. (Phase 0 already gated.) What each mode's issues contain, and
 the P5 summary shape: [issue-bodies.md](references/issue-bodies.md).
 
-**Resolve the plan path.** A `tasks/<plan>/` path given → use it. Else the plan this run
+**Resolve the plan path.** A `_ck-code/tasks/<plan>/` path given → use it. Else the plan this run
 just wrote (the NEXT hand-off passes it). Else `find tasks -mindepth 2 -maxdepth 2 -name
 OVERVIEW.md`: one → use it and say so; several → ask which; none → tell the user to run
 `/ck-code:plan` first.
@@ -688,7 +688,7 @@ the board is `/ck-code:config board`'s job, never this mode's.
 reports everything the confirm prompt needs and creates nothing:
 
 ```bash
-ck-issues tasks/<plan> --mode stories --dry-run
+ck-issues _ck-code/tasks/<plan> --mode stories --dry-run
 ```
 
 - the header line gives `N epics / M stories`, which is the issue count for **every**
@@ -719,7 +719,7 @@ One call does labels, issue creation, `issue:` write-back, the epic→story reli
 sub-issue links and the `ck-index` regeneration:
 
 ```bash
-ck-issues tasks/<plan> --mode <mode>
+ck-issues _ck-code/tasks/<plan> --mode <mode>
 ```
 
 Options: `--repo OWNER/REPO` (default: current repo), `--pace N` (seconds between `gh`
@@ -735,12 +735,12 @@ skipped by the publisher *and* invisible in every generated view.
 
 ### P4.1 Turn issue tracking on
 
-The plan now has issues, so the project tracks them. When `tasks/SETTINGS.md` is absent or
+The plan now has issues, so the project tracks them. When `_ck-code/tasks/SETTINGS.md` is absent or
 does not read `github_issues: true`, write it: create the file with a frontmatter fence if
 it is absent, else edit only that key. Every other key stays as it is. This is what lets
 `ship` and `ck-project reconcile` close and tick these issues as work is delivered.
 
-The published files (`OVERVIEW.md`, `EPIC.md`, story files, `tasks/SETTINGS.md`) are real
+The published files (`OVERVIEW.md`, `EPIC.md`, story files, `_ck-code/tasks/SETTINGS.md`) are real
 state: they travel with the next commit — `ship`'s, or a plain `chore(plan): record issue
 numbers` commit when the user asks for one. The views `ck-issues` regenerated are never
 staged.
@@ -750,7 +750,7 @@ staged.
 No board here. When `ck-project show` names no configured project, close with one line:
 `Track these issues on a GitHub Projects board with /ck-code:config board.` — never a
 question, never a board call. With a board already configured, run `ck-project sync
-tasks/<plan>` once so the new cards land in the column each story's `status:` calls for;
+_ck-code/tasks/<plan>` once so the new cards land in the column each story's `status:` calls for;
 a board failure never fails the publish.
 
 ### P5. Summary
@@ -764,10 +764,10 @@ and every file that received an `issue:`. Never re-read the plan to build the su
 
 ## NEXT
 
-After a full plan: when `tasks/SETTINGS.md` reads `github_issues: true`, switch to
+After a full plan: when `_ck-code/tasks/SETTINGS.md` reads `github_issues: true`, switch to
 PUBLISH MODE for the plan just written — one question, the path already resolved
 (**Run it** publishes with the P3 confirm still ahead / **Skip** leaves the plan
-unpublished; `/ck-code:plan --publish tasks/<plan>` later). It is this skill's own mode, so
+unpublished; `/ck-code:plan --publish _ck-code/tasks/<plan>` later). It is this skill's own mode, so
 no `Skill` call and no chain link ([`workflow-map.md`](../../references/workflow-map.md#invocation-matrix)).
 
 When issue tracking is **off**, ask nothing — an unwanted push to GitHub is exactly what the
@@ -800,7 +800,7 @@ epic of independent stories is a natural fit for `/ck-code:build --epic NN`.
 - **Never write an `EPIC.md` `## Stories` table or `integration:` key** — the story list is generated, and the level is the plan's.
 - **Never ask the integration level more than once per plan** (Phase 4) — write it with `ck-plan set`; a later change is `/ck-code:config integration`.
 - **Never write the plan record's `integration`/`branch`/`issue`/`pr`/`delivery` by hand** — `ck-plan set` and `ck-issues` are their writers.
-- **Never prefix a new plan folder** — `tasks/YYYY-MM-DD_<slug>/`, whatever the mode.
+- **Never prefix a new plan folder** — `_ck-code/tasks/YYYY-MM-DD_<slug>/`, whatever the mode.
 - **Never leave a planned feature `design: pending`** — flip it to `planned` (5.5).
 - **Never create a new epic in `--quick` mode** — redirect to full plan when no epic exists.
 - **Never write story files inline when ≥3 are confirmed** (5.4) — the dispatch decision happens before the first file, never after the last.

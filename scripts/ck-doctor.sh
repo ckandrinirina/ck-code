@@ -6,8 +6,8 @@
 # every check is a read, and the index-drift check works on a throwaway copy.
 #
 # Usage:
-#   ck-doctor.sh                # check every plan under tasks/
-#   ck-doctor.sh tasks/<slug>   # check one plan (other checks still run)
+#   ck-doctor.sh                # check every plan under _ck-code/tasks/
+#   ck-doctor.sh _ck-code/tasks/<slug>   # check one plan (other checks still run)
 #   ck-doctor.sh --quiet        # print only WARN/ERROR lines
 #
 # Exit status: 0 clean or warnings only, 1 if any ERROR was found.
@@ -43,7 +43,7 @@ command -v python3 >/dev/null 2>&1 || HAVE_PY=0
 
 # Used only when version-gate.md is unreadable (a copied-out script); plugin-doctor's
 # layout-const check keeps this in lockstep with the gate.
-FALLBACK_LAYOUT="v7"
+FALLBACK_LAYOUT="v8"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -63,9 +63,9 @@ row() {
 note() { printf '                   → %s\n' "$1"; }
 
 plans() {
-  # ONLY_PLAN (a validated tasks/<slug> directory — see the "run" section at the
+  # ONLY_PLAN (a validated _ck-code/tasks/<slug> directory — see the "run" section at the
   # bottom) restricts every plan-scoped check to that one plan instead of every
-  # plan under tasks/.
+  # plan under _ck-code/tasks/.
   if [ -n "$ONLY_PLAN" ]; then
     printf '%s\n' "$ONLY_PLAN"
     return 0
@@ -74,15 +74,15 @@ plans() {
 }
 
 # story_glob / epic_glob — the find/glob pattern story- and epic-level checks scan.
-# Scoped to ONLY_PLAN when set so `ck-doctor tasks/<slug>` never reports another
+# Scoped to ONLY_PLAN when set so `ck-doctor _ck-code/tasks/<slug>` never reports another
 # plan's problems. Cross-plan invariants (duplicate epic/story ids, blocked_by ids
 # that may legitimately live in another plan per data-model.md) intentionally keep
 # scanning every plan regardless — see check_ids/check_deps.
-story_glob() { [ -n "$ONLY_PLAN" ] && printf '%s' "$ONLY_PLAN/epics/*/stories/*.md" || printf '%s' "tasks/*/epics/*/stories/*.md"; }
+story_glob() { [ -n "$ONLY_PLAN" ] && printf '%s' "$ONLY_PLAN/epics/*/stories/*.md" || printf '%s' "_ck-code/tasks/*/epics/*/stories/*.md"; }
 
 # fmv FILE KEY — read one frontmatter scalar. Shared by check_settings and
 # check_board; must stay at file scope because check_settings returns early
-# when tasks/SETTINGS.md is absent, before any nested definition would run.
+# when _ck-code/tasks/SETTINGS.md is absent, before any nested definition would run.
 # Unquotes like the fm() helper in ck-index/ck-project/ck-story/ck-view — without
 # it a quoted `board: "123"` value in SETTINGS.md compares false against an
 # unquoted expectation and false-WARNs.
@@ -100,7 +100,7 @@ check_layout() {
   req=$(ck_stamp requires)
   run=$(ck_plugin_version)
   if [ -z "$got" ]; then
-    row layout "tasks/VERSION.md missing" ERROR
+    row layout "_ck-code/tasks/VERSION.md missing" ERROR
     note "run /ck-code:migrate — every change-producing skill blocks until it is stamped"
   elif [ "${got#v}" -gt "${want#v}" ] 2>/dev/null; then
     row layout "stamped $got, newer than this ck-code ($want)" ERROR
@@ -134,7 +134,7 @@ SIZE = {'S','M'}
 # value with no `pr:` behind it: work merged to the trunk without ever opening a PR.
 DELIVERY = {'', 'pr', 'merged', 'direct'}
 bad, total = [], 0
-STORY_GLOB = sys.argv[1] if len(sys.argv) > 1 else 'tasks/*/epics/*/stories/*.md'
+STORY_GLOB = sys.argv[1] if len(sys.argv) > 1 else '_ck-code/tasks/*/epics/*/stories/*.md'
 for f in sorted(glob.glob(STORY_GLOB)):
     total += 1
     t = open(f, encoding='utf-8', errors='replace').read()
@@ -188,26 +188,26 @@ PY
 # Regenerate into a throwaway copy and diff. Exact, and it never touches the project.
 check_indexes() {
   local tracked stale="" n=0 p
-  [ -d tasks ] || { row views "no tasks/ to check" WARN; return; }
-  # v7 keeps the views out of git. A committed one is a v6 leftover: every state change
+  [ -d _ck-code/tasks ] || { row views "no _ck-code/tasks/ to check" WARN; return; }
+  # v8 keeps the views out of git. A committed one is a v6 leftover: every state change
   # would dirty the tree again, and parallel worktrees would conflict on it at merge.
-  tracked=$(git ls-files -- 'tasks/STORIES_INDEX.md' 'tasks/*/STORIES_INDEX.md' \
-              tasks/EPICS_INDEX.md tasks/FEATURE_INDEX.md 2>/dev/null)
+  tracked=$(git ls-files -- '_ck-code/tasks/STORIES_INDEX.md' '_ck-code/tasks/*/STORIES_INDEX.md' \
+              _ck-code/tasks/EPICS_INDEX.md _ck-code/tasks/FEATURE_INDEX.md 2>/dev/null)
   if [ -n "$tracked" ]; then
     row views "committed to git" ERROR
     printf '%s\n' "$tracked" | sed 's/^/                   ✗ tracked /'
-    note "run /ck-code:migrate — v7 regenerates the views and never commits them"
+    note "run /ck-code:migrate — v8 regenerates the views and never commits them"
   fi
-  if [ ! -f tasks/.gitignore ] || ! grep -qx 'STORIES_INDEX.md' tasks/.gitignore 2>/dev/null; then
-    row views "tasks/.gitignore does not exclude the views" WARN
-    note "run ck-index — it writes tasks/.gitignore when the file is missing"
+  if [ ! -f _ck-code/tasks/.gitignore ] || ! grep -qx 'STORIES_INDEX.md' _ck-code/tasks/.gitignore 2>/dev/null; then
+    row views "_ck-code/tasks/.gitignore does not exclude the views" WARN
+    note "run ck-index — it writes _ck-code/tasks/.gitignore when the file is missing"
   fi
   while IFS= read -r p; do
     [ -n "$p" ] || continue
     n=$((n+1))
     ck_view_fresh "$p" || stale="$stale$p/STORIES_INDEX.md"$'\n'
   done < <(plans)
-  [ -f tasks/EPICS_INDEX.md ] || stale="${stale}tasks/EPICS_INDEX.md"$'\n'
+  [ -f _ck-code/tasks/EPICS_INDEX.md ] || stale="${stale}_ck-code/tasks/EPICS_INDEX.md"$'\n'
   if [ -n "$stale" ]; then
     row views "stale or missing" WARN
     printf '%s' "$stale" | sed '/^$/d;s/^/                   ✗ /'
@@ -224,7 +224,7 @@ check_indexes() {
 # instead of the real cause.
 check_ids() {
   local dupes orphans sdupes spaced
-  dupes=$(find tasks -mindepth 3 -maxdepth 3 -type d -path 'tasks/*/epics/*' 2>/dev/null \
+  dupes=$(find _ck-code/tasks -mindepth 3 -maxdepth 3 -type d -path '_ck-code/tasks/*/epics/*' 2>/dev/null \
           | sed 's|.*/epics/||;s|_.*||' | grep -v '^$' | sort | uniq -d)
 
   if [ -n "$dupes" ]; then
@@ -232,8 +232,8 @@ check_ids() {
     printf '%s\n' "$dupes" | while IFS= read -r n; do
       [ -n "$n" ] || continue
       printf '                   ✗ epic %s: %s\n' "$n" \
-        "$(find tasks -mindepth 3 -maxdepth 3 -type d -path "tasks/*/epics/${n}_*" 2>/dev/null \
-           | sed 's|^tasks/||;s|/epics/.*||' | sort -u | tr '\n' ' ')"
+        "$(find _ck-code/tasks -mindepth 3 -maxdepth 3 -type d -path "_ck-code/tasks/*/epics/${n}_*" 2>/dev/null \
+           | sed 's|^_ck-code/tasks/||;s|/epics/.*||' | sort -u | tr '\n' ' ')"
     done
     note "epic numbers must be unique project-wide — /ck-code:migrate renumbers (Phase R)"
   else
@@ -245,7 +245,7 @@ check_ids() {
   cat > "$TMP/ids.py" <<'PY'
 import glob, re
 ids = {}
-for f in sorted(glob.glob('tasks/*/epics/*/stories/*.md')):
+for f in sorted(glob.glob('_ck-code/tasks/*/epics/*/stories/*.md')):
     m = re.match(r'---\n(.*?)\n---\n', open(f, encoding='utf-8', errors='replace').read(), re.S)
     if not m: continue
     fm = dict(re.findall(r'^([A-Za-z][\w-]*):\s*(.*)$', m.group(1), re.M))
@@ -283,7 +283,7 @@ PY
 
   # A directory holding epics but no overview file is invisible to ck-index's plans()
   # and to migrate Phase R, yet still feeds check_deps below. Never renumber around it.
-  orphans=$(find tasks -mindepth 2 -maxdepth 2 -type d -name epics 2>/dev/null \
+  orphans=$(find _ck-code/tasks -mindepth 2 -maxdepth 2 -type d -name epics 2>/dev/null \
             | sed 's|/epics$||' | while IFS= read -r d; do
                 ck_plan_overview "$d" >/dev/null || printf '%s\n' "$d"
               done)
@@ -295,7 +295,7 @@ PY
 
   # Generated slugs never contain whitespace, but a hand-made plan folder can — and
   # ck-issues/ck-project iterate file lists in a way that silently drops spaced paths.
-  spaced=$(find tasks -maxdepth 1 -type d -name '* *' 2>/dev/null)
+  spaced=$(find _ck-code/tasks -maxdepth 1 -type d -name '* *' 2>/dev/null)
   if [ -n "$spaced" ]; then
     row "plan naming" "folder name(s) contain whitespace" WARN
     printf '%s\n' "$spaced" | sed 's/^/                   ✗ /'
@@ -312,7 +312,7 @@ check_deps() {
   cat > "$TMP/deps.py" <<'PY'
 import glob, re
 ids, deps, status = set(), {}, {}
-for f in sorted(glob.glob('tasks/*/epics/*/stories/*.md')):
+for f in sorted(glob.glob('_ck-code/tasks/*/epics/*/stories/*.md')):
     m = re.match(r'---\n(.*?)\n---\n', open(f, encoding='utf-8', errors='replace').read(), re.S)
     if not m: continue
     fm = dict(re.findall(r'^([A-Za-z][\w-]*):\s*(.*)$', m.group(1), re.M))
@@ -360,16 +360,16 @@ PY
 # ---- 5. feature docs ---------------------------------------------------------
 check_docs() {
   local missing="" n=0
-  [ -d docs/architecture ] || { row "feature docs" "no docs/architecture/" WARN
+  [ -d _ck-code/docs/architecture ] || { row "feature docs" "no _ck-code/docs/architecture/" WARN
     note "run /ck-code:design to author the architecture docs"; return; }
   while IFS= read -r epicmd; do
     [ -n "$epicmd" ] || continue
     n=$((n+1))
     local slug; slug=$(awk 'NR==1&&$0!="---"{exit} NR==1{next} $0=="---"{exit} /^slug:/{sub(/^slug:[ \t]*/,"");gsub(/["'"'"']/,"");print;exit}' "$epicmd")
     [ -n "$slug" ] || slug=$(basename "$(dirname "$epicmd")" | sed 's/^[0-9]*_//')
-    [ -f "docs/architecture/features/$slug/index.md" ] \
+    [ -f "_ck-code/docs/architecture/features/$slug/index.md" ] \
       || missing="$missing$slug (epic $(dirname "$epicmd"))"$'\n'
-  done < <(find "${ONLY_PLAN:-tasks}" -path '*/epics/*/EPIC.md' 2>/dev/null | sort)
+  done < <(find "${ONLY_PLAN:-_ck-code/tasks}" -path '*/epics/*/EPIC.md' 2>/dev/null | sort)
   if [ -n "$missing" ]; then
     row "feature docs" "$(printf '%s' "$missing" | grep -c .) of $n epics unrouted" WARN
     printf '%s' "$missing" | sed '/^$/d;s/^/                   ✗ no feature doc for slug /'
@@ -384,7 +384,7 @@ check_team() {
   local n bad="" stale
   n=$(ls -d .claude/skills/expert-*/ .claude/skills/guide-*/ 2>/dev/null | wc -l | tr -d ' ')
   if [ "${n:-0}" -eq 0 ]; then
-    if [ "$(fmv tasks/SETTINGS.md experts)" = "none" ]; then
+    if [ "$(fmv _ck-code/tasks/SETTINGS.md experts)" = "none" ]; then
       row "team skills" "none, by choice (experts: none)" OK
     else
       row "team skills" "none generated" WARN
@@ -436,7 +436,7 @@ check_branches() {
     n=$((n+1))
     local num; num=$(printf '%s' "$b" | sed -n 's|^epic/\([0-9][0-9]*\)-.*|\1|p')
     [ -n "$num" ] || continue
-    find tasks -path "*/epics/${num}_*/EPIC.md" 2>/dev/null | grep -q . \
+    find _ck-code/tasks -path "*/epics/${num}_*/EPIC.md" 2>/dev/null | grep -q . \
       || orphans="$orphans$b"$'\n'
   done < <(git branch --list 'epic/*' --format='%(refname:short)' 2>/dev/null)
   if [ -n "$orphans" ]; then
@@ -451,7 +451,7 @@ check_branches() {
 # Local integrity only — never a network call. The design system is optional, so an
 # absent directory prints no row at all: most projects have none and must see nothing.
 check_design_system() {
-  local ds=docs/architecture/design-system
+  local ds=_ck-code/docs/architecture/design-system
   [ -d "$ds" ] || return 0
   [ "$HAVE_PY" -eq 1 ] || { row "design system" "python3 missing — check skipped" WARN; return 0; }
   if [ ! -f "$ds/manifest.json" ]; then
@@ -491,7 +491,7 @@ for c in json.load(open(sys.argv[1])).get("cards", []):
 }
 
 # ---- 8b. spec metadata -------------------------------------------------------
-# docs/specs/*/.metadata.json is generated, and its whole value is that every reader
+# _ck-code/docs/specs/*/.metadata.json is generated, and its whole value is that every reader
 # (design, session-start, this script) can assume one fixed shape. A run that invents or
 # drops a key breaks the next reader silently, so drift is surfaced here rather than at
 # the point of failure.
@@ -499,12 +499,12 @@ for c in json.load(open(sys.argv[1])).get("cards", []):
 # Never an ERROR: specs are optional and sit entirely upstream of the build loop, and
 # /ck-code:spec <slug> self-heals a drifted file on its next ADJUST.
 check_specs() {
-  [ -d docs/specs ] || return 0
+  [ -d _ck-code/docs/specs ] || return 0
   # Collect into an array (not a newline-joined string) so a spec slug containing a
   # space survives both the count and the argv handed to python3 below unmangled.
   local -a files=()
   while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done \
-    < <(find docs/specs -mindepth 2 -maxdepth 2 -name .metadata.json 2>/dev/null | sort)
+    < <(find _ck-code/docs/specs -mindepth 2 -maxdepth 2 -name .metadata.json 2>/dev/null | sort)
   [ "${#files[@]}" -gt 0 ] || return 0
   local n="${#files[@]}"
   [ "$HAVE_PY" -eq 1 ] || { row "spec metadata" "python3 missing — check skipped" WARN; return 0; }
@@ -548,8 +548,8 @@ EOF
   fi
 
   # A brief handed out and never linked. Silent once the cache exists.
-  [ -d docs/architecture/design-system ] && return 0
-  pending=$(grep -l '"awaiting-link"' docs/specs/*/.metadata.json 2>/dev/null | grep -c .)
+  [ -d _ck-code/docs/architecture/design-system ] && return 0
+  pending=$(grep -l '"awaiting-link"' _ck-code/docs/specs/*/.metadata.json 2>/dev/null | grep -c .)
   if [ "${pending:-0}" -gt 0 ]; then
     row "design link" "$pending spec(s) awaiting a Claude Design link" WARN
     note "paste the design system URL into /ck-code:design ds <url>"
@@ -565,11 +565,11 @@ EOF
 # a stale mapping costs a skipped card move, never a lost story, and must not
 # fail a release gate that also guards story integrity.
 check_settings() {
-  local f=tasks/SETTINGS.md on owner number field r name missing="" opts
+  local f=_ck-code/tasks/SETTINGS.md on owner number field r name missing="" opts
   [ -f "$f" ] || return 0
 
   if [ "$(head -1 "$f" | tr -d '\r')" != "---" ]; then
-    row "settings" "tasks/SETTINGS.md has no frontmatter fence" WARN
+    row "settings" "_ck-code/tasks/SETTINGS.md has no frontmatter fence" WARN
     note "run /ck-code:config board to rewrite it"
     return 0
   fi
@@ -633,7 +633,7 @@ check_settings() {
 # costs one skipped move, never a lost story, and must not fail a release gate
 # that also guards story integrity. Silent unless a board is actually configured.
 check_board() {
-  local f=tasks/SETTINGS.md owner number out n
+  local f=_ck-code/tasks/SETTINGS.md owner number out n
   [ -f "$f" ] || return 0
   [ "$(fmv "$f" github_issues)" = "true" ] || return 0
   owner=$(fmv "$f" github_project_owner)
@@ -672,7 +672,7 @@ check_board() {
 # What it loses is the next machine, which is a warning.
 check_bootstrap() {
   local guard=".claude/ck-code-required.sh" want have rule
-  [ -f tasks/VERSION.md ] || return 0
+  [ -f _ck-code/tasks/VERSION.md ] || return 0
 
   want="$CK_GUARD_VERSION"
   have=$(awk '/^# ck-code-guard:/{print $3; exit}' "$guard" 2>/dev/null)

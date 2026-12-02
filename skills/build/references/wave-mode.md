@@ -67,7 +67,7 @@ For each wave, in order:
      orchestrator's context stays free of build output either way. P6 is skipped for it.
 3. **Merge** this wave's merge-eligible branches into the target (P8 Option 1) — a solo wave
    already on the target has nothing to merge — then **regenerate the views**,
-   `ck-index tasks/<Plan>` followed by `ck-project sync tasks/<Plan>`, so the next wave's
+   `ck-index _ck-code/tasks/<Plan>` followed by `ck-project sync _ck-code/tasks/<Plan>`, so the next wave's
    re-resolve sees these stories as `done` and their cards land in Done. Both are local;
    the views are gitignored and never committed. Start the
    wave's background run on the target (P8) and go on without waiting for it.

@@ -1,6 +1,6 @@
 ---
 name: team
-description: Use when a project has architecture docs and needs project-tailored expert skills and technology guides generated, refreshed (also after a dependency migration), or audited; when capturing the project's house coding conventions into a guide every expert reads; or when creating or adjusting a custom expert or guide skill. Requires docs/architecture/ to exist already — run design first if it does not. Runs only on an explicit request or a hand-off from another ck-code skill.
+description: Use when a project has architecture docs and needs project-tailored expert skills and technology guides generated, refreshed (also after a dependency migration), or audited; when capturing the project's house coding conventions into a guide every expert reads; or when creating or adjusting a custom expert or guide skill. Requires _ck-code/docs/architecture/ to exist already — run design first if it does not. Runs only on an explicit request or a hand-off from another ck-code skill.
 argument-hint: "[--basic|--standard|--max] [--check|--refresh|--regenerate] [--conventions] [--new expert|guide <slug>] [--adjust <slug>] [--workflow]"
 effort: medium
 allowed-tools: Bash(ck-bootstrap*) Bash(ck-team*) Bash(ls*) Bash(mkdir*) Bash(rm*) Bash(git status*) Bash(git ls-files*) Bash(find*) Bash(grep*) Bash(awk*) Bash(wc*) Bash(npx*) Skill
@@ -18,7 +18,7 @@ frozen copy of them.
 - `expert-<role>/SKILL.md` — expert-persona skills, invoked as `/expert-<role>`
 - `guide-<tech>/SKILL.md` — language/framework/library guides, auto-loaded by Claude
 - `guide-conventions/SKILL.md` — the project's house-rules guide (offered inline at [2.4](#24-present-the-plan-and-settle-house-conventions); also `--conventions` alone)
-- `guide-design-system/SKILL.md` — the project's Claude Design system contract. Generated **only** when `docs/architecture/design-system/index.md` exists; absent otherwise, and dropped by `--refresh`/`--regenerate` once the user deletes that directory
+- `guide-design-system/SKILL.md` — the project's Claude Design system contract. Generated **only** when `_ck-code/docs/architecture/design-system/index.md` exists; absent otherwise, and dropped by `--refresh`/`--regenerate` once the user deletes that directory
 
 **One skill, one top-level folder — never nest.** Claude Code discovers project skills at
 `.claude/skills/<skill-name>/SKILL.md` and takes the command name from that directory, so a
@@ -53,14 +53,14 @@ updates to the end.
 
 The stamp is injected at skill-load time — **do not spend a `Read` on it**:
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
-Reads `layout: v7` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
+Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
 shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
 or newer layout, offers `/ck-code:migrate` or a plugin update, and stamps. Never read or
 write project state before this PASSes.
 
-`LITE — tasks/PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout: print the
+`LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout: print the
 [wrong-plugin BLOCK](../../references/version-gate.md#lite--wrong-plugin-block), naming the
 `/ck-code-lite:` command to use, and **stop**. Never offer to run `/ck-code:migrate` for it.
 
@@ -69,7 +69,7 @@ write project state before this PASSes.
 This skill turns **architecture docs** into expert + guide skills. If the request is
 actually something else, STOP and recommend the better skill:
 
-- No `docs/architecture/` exists yet → `/ck-code:design` (first)
+- No `_ck-code/docs/architecture/` exists yet → `/ck-code:design` (first)
 - Breaking the architecture into epics/stories → `/ck-code:plan`
 
 Full matrix: [`workflow-map.md`](../../references/workflow-map.md#misuse-redirects--am-i-the-right-skill).
@@ -87,7 +87,7 @@ idioms), and never restate or lower it.
 ## INPUT
 
 `$ARGUMENTS` may include a path to the architecture docs folder (default
-`docs/architecture/`), one **depth flag**, and one **mode flag/argument**.
+`_ck-code/docs/architecture/`), one **depth flag**, and one **mode flag/argument**.
 
 ### Depth flags — how much to generate (stated once; TIER carries through Phases 1–4)
 
@@ -155,7 +155,7 @@ Per target path, in **every** generation, `--refresh` and `--regenerate` run:
    re-emit both marker lines with the current digest, and **re-insert verbatim** any block
    fenced by `<!-- ck-code:team MANUAL START -->` … `<!-- ck-code:team MANUAL END -->`.
 
-4. **`guide-design-system`, present, marker found, and `docs/architecture/design-system/`
+4. **`guide-design-system`, present, marker found, and `_ck-code/docs/architecture/design-system/`
    gone** → **DELETE** `.claude/skills/guide-design-system/` and report the removal. This is
    the single path on which a refresh removes a skill without asking: the
    directory's absence is the integration's off switch
@@ -182,7 +182,7 @@ alone grants nothing: a file without the GENERATED line is PROTECTED whatever el
 **Skip entirely if** no `expert-*` or `guide-*` skills exist yet → go straight to Phase 1
 in ALL mode. Otherwise:
 
-1. Quick-read `docs/architecture/tech-stack.md`.
+1. Quick-read `_ck-code/docs/architecture/tech-stack.md`.
 2. Run the Phase 2.1/2.2 derivation, gated by TIER → build the **EXPECTED** list (a skill
    is EXPECTED only when the project has a real need for it at this tier).
 3. Scan `.claude/skills/expert-*/` and `guide-*/` → build the **EXISTING** list, tagging each file
@@ -214,7 +214,7 @@ parallel tool-call message** (batched Reads + Globs/Greps), never three sequenti
 
 ### 1.1 Validate prerequisites
 
-If `docs/architecture/` is missing or empty → "No architecture docs found. Run
+If `_ck-code/docs/architecture/` is missing or empty → "No architecture docs found. Run
 `/ck-code:design` first." → STOP.
 
 ### 1.2 Read the global architecture docs
@@ -234,7 +234,7 @@ package-manager files (`package.json`, `Cargo.toml`, …); lint/format config.
 
 ### 1.4 Read existing plans
 
-Check `tasks/` for epics and stories to give experts planned-vs-built context.
+Check `_ck-code/tasks/` for epics and stories to give experts planned-vs-built context.
 
 ### 1.5 Resolve the project context links
 
@@ -478,7 +478,7 @@ session that touches their paths: every line is a recurring cost.
 
 ### 3.4 Design-system guide contract (conditional)
 
-Branch on whether `docs/architecture/design-system/index.md` exists — that file's absence
+Branch on whether `_ck-code/docs/architecture/design-system/index.md` exists — that file's absence
 is the integration's off switch:
 
 - **Absent, and no `guide-design-system/` on disk** → skip entirely. Do not create the
@@ -509,7 +509,7 @@ user-invocable: false
 
 # Design System — [project name]
 
-Cached at `docs/architecture/design-system/`. Refresh with `/ck-code:design ds`.
+Cached at `_ck-code/docs/architecture/design-system/`. Refresh with `/ck-code:design ds`.
 
 ## Tokens
 [the full ## Foundations table from index.md, verbatim]
@@ -748,7 +748,7 @@ already scan. Its output is PROTECTED (no GENERATED marker).
 
 Hand off to `/ck-code:plan` per
 [`skill-invocation.md`](../../references/skill-invocation.md) — one question — to break the
-architecture into epics, stories, and a roadmap. Ask **only** when no `tasks/*/` plan folder
+architecture into epics, stories, and a roadmap. Ask **only** when no `_ck-code/tasks/*/` plan folder
 exists yet; on a refresh run, name the command in prose and ask nothing.
 
 Hand off **`/ck-code:plan` with no argument** — `plan` finds the pending feature docs

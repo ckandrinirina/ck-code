@@ -43,13 +43,13 @@ starts and ends. A release can wait minutes on a build; the list is the only vie
 
 ## PHASE 0: PLUGIN GUARD
 
-Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d tasks/VERSION.md tasks/PLAN.md 2>/dev/null | grep . || echo none`
+Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md _ck-code-lite/tasks/PLAN.md 2>/dev/null | grep . || echo none`
 
-`tasks/PLAN.md` listed without `tasks/VERSION.md` → a ck-code-lite project:
+`_ck-code-lite/tasks/PLAN.md` listed without `_ck-code/tasks/VERSION.md` → a ck-code-lite project:
 [redirect to ck-code-lite](../../references/version-gate.md#lite--redirect-to-ck-code-lite) —
 print its `↪` line, run `ck-code-lite:release` with the same argument, and **stop**.
 
-Anything else → continue. Releasing reads and writes no `tasks/` state, so it runs no version
+Anything else → continue. Releasing reads and writes no `_ck-code/tasks/` state, so it runs no version
 gate and stamps nothing; a repo with no plan at all is fine.
 
 ## PHASE 1: FACTS

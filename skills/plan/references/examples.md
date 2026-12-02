@@ -1,16 +1,16 @@
 # Plan Skill — Worked Examples
 
 Folder-structure examples per mode. `STORIES_INDEX.md` (per plan) and
-`tasks/EPICS_INDEX.md` (top-level) are shown as **generated** — `ck-index` produces them
+`_ck-code/tasks/EPICS_INDEX.md` (top-level) are shown as **generated** — `ck-index` produces them
 from frontmatter in Phase 5.7; they are gitignored, never hand-written and never committed.
 
 ---
 
-## New Project Mode — tasks/ folder layout
+## New Project Mode — _ck-code/tasks/ folder layout
 
 ```
-tasks/
-├── VERSION.md                              # layout: v7 stamp (written by the version gate)
+_ck-code/tasks/
+├── VERSION.md                              # layout: v8 stamp (written by the version gate)
 ├── .gitignore                              # keeps the two views out of git (ck-index)
 ├── EPICS_INDEX.md                          # GENERATED, gitignored (top-level, all plans)
 └── YYYY-MM-DD_<project-slug>/
@@ -44,7 +44,7 @@ does **not** restart here — it continues from the project-wide maximum across 
 the numbers below are illustrative of a project whose prior plans ended at epic `04`.
 
 ```
-tasks/
+_ck-code/tasks/
 ├── EPICS_INDEX.md                          # GENERATED — new epic rows appear
 └── YYYY-MM-DD_<slug>/
     ├── OVERVIEW.md                          # this plan's record + prose
@@ -70,7 +70,7 @@ being extended, so never read it off this folder's own last epic. `STORIES_INDEX
 unchanged.
 
 ```
-tasks/
+_ck-code/tasks/
 ├── EPICS_INDEX.md                          # GENERATED — regenerated across all plans
 └── YYYY-MM-DD_<existing-slug>/             # same folder
     ├── OVERVIEW.md                          # unchanged

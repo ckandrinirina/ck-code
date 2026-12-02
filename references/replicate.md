@@ -1,7 +1,7 @@
 # Replicate — Shared Contract
 
 Owns replicating an existing app: what `ck-replicate` captures from each kind of software, the
-pack it leaves in `docs/replica/<slug>/`, the `REPLICA.md` spec distilled from it, how a plan
+pack it leaves in `_ck-code/docs/replica/<slug>/`, the `REPLICA.md` spec distilled from it, how a plan
 maps its screens to stories, and the fidelity loop a UI story runs against them.
 
 Read by `design` (`replicate` mode writes the pack), `plan` (screens → stories), `build`
@@ -14,14 +14,14 @@ serves the design preview (`ck-replicate preview`, [design-system.md § Preview]
 
 ## The off switch
 
-No `docs/replica/` directory → no touchpoint does anything. It is created only by an explicit
+No `_ck-code/docs/replica/` directory → no touchpoint does anything. It is created only by an explicit
 `/ck-code:design replicate …` run. Off-ramp: delete the folder.
 
 ## Sources
 
 `ck-replicate` (in `bin/`) has one command per kind of software. Run `ck-replicate doctor`
 first for the web and Electron kinds — they need Node ≥ 22 and a Chrome-family browser
-(`CK_CHROME=/path` overrides). Every command writes into `--out docs/replica/<slug>`.
+(`CK_CHROME=/path` overrides). Every command writes into `--out _ck-code/docs/replica/<slug>`.
 
 | The user gives | Command | What it yields |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ paywall, CAPTCHA or bot block — a wall is a limitation, written down as one.
 ## Pack layout
 
 ```
-docs/replica/<slug>/
+_ck-code/docs/replica/<slug>/
   REPLICA.md        # the spec — distilled by Claude; the only file a plan or story reads first
   summary.md        # capture digest (web, Electron) — tokens, outlines, API table
   capture.json      # full capture, incl. each page's visible text
@@ -83,8 +83,8 @@ docs/replica/<slug>/
 ```
 
 `<slug>` is the product name, kebab-case. The text files are committed — worktrees inherit them.
-Images are not: `design replicate` adds `docs/replica/*/screens/`, `docs/replica/*/source/` and
-`docs/replica/*/fidelity/` to `.gitignore`, and a worktree reads screenshots by the **main
+Images are not: `design replicate` adds `_ck-code/docs/replica/*/screens/`, `_ck-code/docs/replica/*/source/` and
+`_ck-code/docs/replica/*/fidelity/` to `.gitignore`, and a worktree reads screenshots by the **main
 checkout's absolute path**. A clone without them re-runs the capture command written in
 `REPLICA.md`'s header.
 
@@ -155,10 +155,10 @@ flagged ⚠️. Screen IDs are stable once written — a recapture appends `S-NN
 
 ## Planning from a replica
 
-`REPLICA.md` is a spec: `/ck-code:design docs/replica/<slug>/REPLICA.md` reads it like any
+`REPLICA.md` is a spec: `/ck-code:design _ck-code/docs/replica/<slug>/REPLICA.md` reads it like any
 other. Each feature doc lists the `S-NN` screens it owns, and `plan` turns every screen into
 at least one story whose acceptance criteria name its screen —
-`- [ ] Matches S-03 (Settings) at desktop and mobile, per docs/replica/<slug>/REPLICA.md`.
+`- [ ] Matches S-03 (Settings) at desktop and mobile, per _ck-code/docs/replica/<slug>/REPLICA.md`.
 A screen with no story is a planning gap, reported in the plan summary. Tokens and shared
 components come first: the plan's first UI story materializes the `## Tokens` table into the
 stack's token file, and later stories use it.
@@ -170,7 +170,7 @@ It is a check, not a gate: findings are fixed in one pass, then recorded.
 
 1. **Reference.** `Read` the cited screen's row and its screenshots from the main checkout —
    `MAIN=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)`, then
-   `$MAIN/docs/replica/<slug>/screens/…` (a worktree has no screenshots of its own).
+   `$MAIN/_ck-code/docs/replica/<slug>/screens/…` (a worktree has no screenshots of its own).
 2. **Run.** Web stack with a dev command in the architecture docs → start it in the background
    (`run_in_background`), wait for its port, never in the foreground. Not a web stack, or no
    dev command → skip to step 4 and compare against the reference by reading the code's
@@ -178,8 +178,8 @@ It is a check, not a gate: findings are fixed in one pass, then recorded.
 3. **Shoot and diff**, at the reference's viewport:
 
    ```bash
-   ck-replicate shot http://localhost:5173/settings --out docs/replica/acme/fidelity/S-03 --viewport both
-   ck-replicate diff "$MAIN/docs/replica/acme/screens/03-settings-desktop.png" docs/replica/acme/fidelity/S-03-desktop.png --out docs/replica/acme/fidelity/S-03-desktop-diff.png
+   ck-replicate shot http://localhost:5173/settings --out _ck-code/docs/replica/acme/fidelity/S-03 --viewport both
+   ck-replicate diff "$MAIN/_ck-code/docs/replica/acme/screens/03-settings-desktop.png" _ck-code/docs/replica/acme/fidelity/S-03-desktop.png --out _ck-code/docs/replica/acme/fidelity/S-03-desktop-diff.png
    ```
 
    `diff` prints a mismatch % and the height bands over 5 %. Under **reference only**, copy and
@@ -197,7 +197,7 @@ recorded for the user, not chased.
 
 ## RULES
 
-- **Never create `docs/replica/`** outside an explicit `design replicate` run.
+- **Never create `_ck-code/docs/replica/`** outside an explicit `design replicate` run.
 - **Never copy a non-owned product's logo, name, imagery or copy** — reference only means
   placeholders.
 - **Never bypass a sign-in, paywall or bot block** — record it as a limitation.

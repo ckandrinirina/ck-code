@@ -105,7 +105,7 @@ changes four phases and nothing else:
 
 The own check (6.3) is unchanged, and the orchestrator starts the same background run.
 
-**QUICK steps up to LEAN by itself** the moment the change outgrows it: the diff (`tasks/` and
+**QUICK steps up to LEAN by itself** the moment the change outgrows it: the diff (`_ck-code/tasks/` and
 a `Background:` commit excluded) reaches more than 3 files or 40 changed lines, adds a file,
 touches a manifest, lockfile, config or migration, or needs a behaviour test. Say
 `Route: QUICK → LEAN — <reason>`, run Phase 2 in full now, then 6.1 at LEAN, and return
@@ -138,7 +138,7 @@ Follow [`skill-detection.md`](../../../references/skill-detection.md) end to end
 phase: the arch-doc reads (Step 1), manifest-driven detection (Steps 2–3), the `ls` +
 **team gate** for a project with no skills (Step 4a / 4a.1 — `Run /ck-code:team first`
 invokes `Skill({ skill: "ck-code:team" })`, then redo this phase; `Never ask in this project`
-writes `experts: none` to `tasks/SETTINGS.md`, and with `experts: none` the gate never fires), the `Read`-only loading (Step 4b),
+writes `experts: none` to `_ck-code/tasks/SETTINGS.md`, and with `experts: none` the gate never fires), the `Read`-only loading (Step 4b),
 and the mandatory "Skills loaded" report (Step 5). Do not restate its gates here; run them.
 
 Two build-specific bindings on top of that procedure:
@@ -233,7 +233,7 @@ experts/guides.
 **5.2 Implement.** Write only what the current test needs: create or modify the files from
 the story's `files:` as it requires, run the story's test files, and stop as soon as they
 pass. Don't over-engineer and don't build ahead of the next test. **Rules:** follow the Phase 3 SOLID plan + loaded guide/expert standards; reuse
-existing code (check `docs/architecture/`, scan files); simplest code that passes; write to
+existing code (check `_ck-code/docs/architecture/`, scan files); simplest code that passes; write to
 the clean-code and comment standard in [`code-craft.md`](../../../references/code-craft.md) —
 names that explain themselves, comments only where they say *why*, in the fewest precise
 words. **Log unplanned changes
@@ -296,7 +296,7 @@ widen this call to look for one.
 
 ### 6.4 Visual fidelity (UI stories with a linked design or a cited `S-NN` only)
 
-- **Linked Claude Design** (`docs/architecture/design-system/index.md` exists, the story touched
+- **Linked Claude Design** (`_ck-code/docs/architecture/design-system/index.md` exists, the story touched
   UI files) → run [`design-system.md` § Design fidelity loop](../../../references/design-system.md#design-fidelity-loop)
   now — shoot each mapped card and the built screen, diff, compare, up to 3 fix passes, record
   the `Design fidelity` line with the design map.
@@ -391,7 +391,7 @@ The sync moves this story's card to Done and rolls its epic card up
 **Record the touched files — both modes, same phase.** `files:` was the plan's guess; after
 the work it must hold what was actually touched, because parallel conflict detection
 (`ck-view waves`) and expert-skill matching read it. Diff against the base recorded at 3.5,
-working tree included (inline-fallback work is not committed until `ship`), `tasks/` excluded:
+working tree included (inline-fallback work is not committed until `ship`), `_ck-code/tasks/` excluded:
 
 ```bash
 ck-story files <story-path> $(git diff --name-only "$(git merge-base <base> HEAD)" -- . ':!tasks') $(git ls-files --others --exclude-standard -- . ':!tasks')

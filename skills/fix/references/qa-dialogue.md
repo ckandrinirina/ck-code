@@ -120,7 +120,7 @@ The bug is already covered by acceptance criteria in a planned TODO story. Fixin
 - [EE-SS] [Title] (score: 0.XX) — matched on: [files / criteria / component]
 
 Suggested next step:
-  /ck-code:build tasks/<slug>/epics/<epic>/stories/<file>.md
+  /ck-code:build _ck-code/tasks/<slug>/epics/<epic>/stories/<file>.md
 
 That run implements the fix as part of the planned story.
 
@@ -139,8 +139,8 @@ Default to defer. On proceed anyway: fall through to the A/B/D verdict from `act
 **Bug ID:** BUG-YYYYMMDD-NN
 
 ### Will UPDATE (append Bug Report, flip frontmatter status → bug)
-- tasks/<slug>/epics/01_foundation/stories/03_websocket-gateway.md  [01-03]  (done → bug)
-- tasks/<slug>/epics/02_auth/stories/01_login-form.md                [02-01]  (done → bug)
+- _ck-code/tasks/<slug>/epics/01_foundation/stories/03_websocket-gateway.md  [01-03]  (done → bug)
+- _ck-code/tasks/<slug>/epics/02_auth/stories/01_login-form.md                [02-01]  (done → bug)
 
 ### Will CREATE via /ck-code:plan --quick (verdict D — missing functionality, stays todo)
 - epic 03 · Mobile   — "show device IP on settings screen"   (size: S)
@@ -233,7 +233,7 @@ This fix is complex, so it's recorded but NOT auto-built:
 Each carries its Bug Report, failing reproduction test, and Fix Plan.
 
 Run when ready:
-  /ck-code:build tasks/<slug>/epics/<epic>/stories/<file>.md      # one story
+  /ck-code:build _ck-code/tasks/<slug>/epics/<epic>/stories/<file>.md      # one story
   /ck-code:build 01-03 01-07                                      # several at once - same epic only
 
 build enters Bug-Fix Mode, implements the recorded Fix Plan, and restores each story's prior_status.

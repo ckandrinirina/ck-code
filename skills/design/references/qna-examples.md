@@ -8,7 +8,7 @@ reaches the corresponding step.
 
 ## Mode Detection — Existing Project Prompt (Feature Mode entry)
 
-When `docs/architecture/` already exists with files, first show the list of existing docs,
+When `_ck-code/docs/architecture/` already exists with files, first show the list of existing docs,
 then ask via **AskUserQuestion** — "Existing architecture docs found. How do you want to
 proceed?" — with three options:
 
@@ -121,7 +121,7 @@ Show the plan block, then gate with **AskUserQuestion** (options **Proceed** / *
 ```
 ## Architecture Docs to Generate
 
-**Output:** docs/architecture/
+**Output:** _ck-code/docs/architecture/
 **Files:** [list of files that will be created]
 
 Note: Your original specification at [path] will NOT be modified.
@@ -133,7 +133,7 @@ Note: Your original specification at [path] will NOT be modified.
 ## Architecture Docs to Update
 
 **Feature:** [feature name/description]
-**Output:** docs/architecture/
+**Output:** _ck-code/docs/architecture/
 
 **Files to UPDATE** (new sections appended, existing sections preserved):
 - [file.md]: Adding [what] section
@@ -158,7 +158,7 @@ Note: Existing content is preserved. New feature sections are clearly marked wit
 ```
 ## Architecture Documentation Generated
 
-**Location:** docs/architecture/
+**Location:** _ck-code/docs/architecture/
 **Files created:** [count]
 
 | File | Status |
@@ -177,7 +177,7 @@ Note: Existing content is preserved. New feature sections are clearly marked wit
 [List any dimensions marked as [TO BE DEFINED], or "None - all dimensions covered"]
 
 ### Next Steps
-1. Review the generated docs in docs/architecture/
+1. Review the generated docs in _ck-code/docs/architecture/
 2. Fill in any [TO BE DEFINED] placeholders
 3. Run `/ck-code:team` to generate expert + guide skills from this architecture
 4. Then `/ck-code:plan` to generate epics and stories
@@ -189,7 +189,7 @@ Note: Existing content is preserved. New feature sections are clearly marked wit
 ## Architecture Documentation Updated
 
 **Feature:** [feature name]
-**Location:** docs/architecture/
+**Location:** _ck-code/docs/architecture/
 
 | File | Action |
 |------|--------|
@@ -207,7 +207,7 @@ Note: Existing content is preserved. New feature sections are clearly marked wit
 - Affected existing components: [list]
 
 ### Next Steps
-1. Review the updated docs in docs/architecture/
+1. Review the updated docs in _ck-code/docs/architecture/
 2. [Only when tech-stack.md or folder-structure.md changed] Run `/ck-code:team --refresh` to regenerate the expert + guide skills those docs made stale
 3. Then `/ck-code:plan` to generate epics and stories for this feature
 ```

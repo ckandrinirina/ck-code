@@ -1,7 +1,7 @@
 ---
 name: doctor
-description: Use when checking a ck-code project for problems — a stale or newer layout stamp, unparseable story frontmatter, committed or stale views, unresolvable blocked_by dependencies, feature-doc slug drift, stale or invalid team skills, orphan epic branches, drifted spec metadata, or a missing ck-code-required guard. With `--fix`, also when a merged PR, a direct merge, a board card or a GitHub issue has drifted from the plan. Argument is an optional `tasks/<plan>` path, `--quiet` or `--fix`.
-argument-hint: "[tasks/<plan>] [--quiet] [--fix]"
+description: Use when checking a ck-code project for problems — a stale or newer layout stamp, unparseable story frontmatter, committed or stale views, unresolvable blocked_by dependencies, feature-doc slug drift, stale or invalid team skills, orphan epic branches, drifted spec metadata, or a missing ck-code-required guard. With `--fix`, also when a merged PR, a direct merge, a board card or a GitHub issue has drifted from the plan. Argument is an optional `_ck-code/tasks/<plan>` path, `--quiet` or `--fix`.
+argument-hint: "[_ck-code/tasks/<plan>] [--quiet] [--fix]"
 effort: low
 model: haiku
 allowed-tools: Bash(ck-doctor*) Bash(ck-epic*) Bash(ck-project*) Bash(ck-story*) Bash(ck-index*) Bash(ck-bootstrap*) Bash(git status*) Bash(git add*) Bash(git commit*) Bash(git branch*) Bash(git rev-parse*) Bash(git ls-files*) Bash(gh auth status*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*)
@@ -35,13 +35,13 @@ GitHub output. Absolute and non-overridable.
 
 Parse `$ARGUMENTS`:
 
-- A `tasks/<plan>` path → scopes the plan checks, and the `--fix` pass, to that plan.
+- A `_ck-code/tasks/<plan>` path → scopes the plan checks, and the `--fix` pass, to that plan.
 - `--quiet` → the report drops its `OK` rows.
 - `--fix` → **FIX MODE** after the report (Phase 3). Absent → read-only, Phases 1–2 only.
 
 ## VERSION GATE
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
 - **`LITE …`, with or without `--fix`** → a ck-code-lite project: print the
   [wrong-plugin BLOCK](../../references/version-gate.md#lite--wrong-plugin-block) and stop
@@ -49,8 +49,8 @@ Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat 
   `/ck-code:migrate` for it.
 - **No `--fix` — hint only.** Never block otherwise. The layout stamp is itself check 1 of the
   report, so an older or newer project is diagnosed rather than refused. On anything but
-  `layout: v7`, print one hint line and continue read-only; never run Tier 2, never stamp.
-- **`--fix` — hard gate, DIRECTIVE.** Reads `layout: v7` → PASS. Anything else → the report
+  `layout: v8`, print one hint line and continue read-only; never run Tier 2, never stamp.
+- **`--fix` — hard gate, DIRECTIVE.** Reads `layout: v8` → PASS. Anything else → the report
   (Phases 1–2) still runs, since it writes nothing; then print the matching BLOCK message
   from the [version gate](../../references/version-gate.md#block) and, for an older or
   missing stamp, `NEXT: /ck-code:migrate` — for a newer one, the update message alone, never
@@ -64,7 +64,7 @@ See [`version-gate.md`](../../references/version-gate.md#scope).
 ck-doctor
 ```
 
-Pass the `tasks/<plan>` path and `--quiet` through verbatim when present (never `--fix`,
+Pass the `_ck-code/tasks/<plan>` path and `--quiet` through verbatim when present (never `--fix`,
 which is this skill's flag, not the script's). Run it **once**; never loop it, and never
 re-run a check by hand to "confirm" a finding.
 
@@ -82,26 +82,26 @@ Exit status is the verdict: `0` = healthy (warnings allowed), `1` = at least one
 
 | Row | Means | Fix |
 |---|---|---|
-| `layout` (ERROR) | the stamp is missing or older than v7 — every change-producing skill blocks | `/ck-code:migrate` |
+| `layout` (ERROR) | the stamp is missing or older than v8 — every change-producing skill blocks | `/ck-code:migrate` |
 | `layout` (ERROR, newer) | the stamp is newer than this plugin, or its `requires:` names a later ck-code — a newer layout can never be converted down | update the plugin: `/plugin update ck-code@ck-marketplace`. Never migrate |
 | `team layout` (ERROR) | skills sit in nested `experts/`/`guides/` folders, so Claude Code registers none of them | `/ck-code:migrate` |
 | `stories` (ERROR) | a story's frontmatter will not parse, or its status/size/delivery is outside the vocabulary. `delivery: pr`/`merged` with no `pr:` is the common one — nothing anchors it, so reconciliation can never re-check whether it merged. `delivery: direct` is the opposite case and legal with no `pr:` (it means no PR ever existed), but an ERROR *with* one | fix the frontmatter; `/ck-code:doctor --fix` recovers a missing `pr:` from the linked issue |
 | `views` (ERROR, committed) | `STORIES_INDEX.md`/`EPICS_INDEX.md` (or a v6 `FEATURE_INDEX.md`) is tracked by git — a v6 leftover: every state change dirties the tree and parallel worktrees conflict on it | `/ck-code:migrate` |
-| `views` (WARN) | `tasks/.gitignore` does not exclude the views, or a view is stale or missing. Stale is harmless — every reader regenerates it | `ck-index` |
+| `views` (WARN) | `_ck-code/tasks/.gitignore` does not exclude the views, or a view is stale or missing. Stale is harmless — every reader regenerates it | `ck-index` |
 | `epic ids` (ERROR) | the same epic number is used by more than one plan; branches and `blocked_by` are ambiguous | `/ck-code:migrate` (it renumbers) |
 | `story ids` (ERROR) | one story id names two stories across plans — breaks `build EE-SS`, `blocked_by`, and branch names | `/ck-code:migrate` (it renumbers) |
 | `ids in flight` (WARN) | an epic or story number this checkout uses is also used by a plan on another branch — an open PR, a teammate's pushed plan. Read from the last fetch, offline. It becomes an `epic ids` ERROR the moment both meet | none by hand — `plan`, `build` and `doctor --fix` run `ck-epic resolve`, which renumbers the losing side when its epic has not started. A started loser stays a WARN: `/ck-code:migrate` once both plans sit on one branch |
 | `plan overview` (ERROR) | an `epics/` dir has no `OVERVIEW.md`, so the plan is invisible to `ck-index` and `migrate` yet still feeds dependency checks | add the plan record; a v6 plan (`PROJECT_OVERVIEW.md`) → `/ck-code:migrate` |
 | `plan naming` (WARN) | a hand-made plan folder name contains whitespace — `ck-issues`/`ck-project` silently skip spaced paths | rename to a hyphenated slug |
-| `settings` (WARN) | `tasks/SETTINGS.md` has no frontmatter fence, issue tracking is on with no project configured, or the mapped board/columns are gone or unreachable | `/ck-code:config board` |
+| `settings` (WARN) | `_ck-code/tasks/SETTINGS.md` has no frontmatter fence, issue tracking is on with no project configured, or the mapped board/columns are gone or unreachable | `/ck-code:config board` |
 | `dependencies` (ERROR) | a `blocked_by` id resolves to nothing, a story blocks itself, there is a cycle, or a `done` story still depends on open work | fix `blocked_by` in the frontmatter |
 | `feature docs` (WARN) | an epic slug has no `features/<slug>/index.md`, so its `EPICS_INDEX` `Docs` cell is `—` and `build` has no doc to read | `/ck-code:design sync` |
 | `team skills` (ERROR) | a generated skill is invalid — folder and `name:` disagree, or its description holds a `: ` that silently drops all frontmatter | `/ck-code:team --refresh`, or fix the frontmatter |
 | `team stack` (WARN) | a dependency a guide, `tech-stack.md` or `guide-conventions` covers was removed or moved a major version since the team snapshot — or owned skills exist with no snapshot yet | `/ck-code:team --refresh` (proposes the doc and skill updates for those only, and asks first) |
-| `team skills` (WARN) | none generated (OK when `tasks/SETTINGS.md` reads `experts: none`), or some were written against an older tech stack than `docs/architecture/` now describes | `/ck-code:team` (none) or `/ck-code:team --refresh` (stale — it regenerates only those, keeping MANUAL blocks) |
+| `team skills` (WARN) | none generated (OK when `_ck-code/tasks/SETTINGS.md` reads `experts: none`), or some were written against an older tech stack than `_ck-code/docs/architecture/` now describes | `/ck-code:team` (none) or `/ck-code:team --refresh` (stale — it regenerates only those, keeping MANUAL blocks) |
 | `branches` (WARN) | an `epic/NN-*` branch has no matching epic folder, usually left by a rename | delete it once merged |
 | `design system` (WARN) | a cached design-system card is missing or its content no longer matches the manifest digest, so `build` would copy markup that drifted from its source ([`design-system.md`](../../references/design-system.md)) | `/ck-code:design ds` |
-| `spec metadata` (WARN) | a `docs/specs/*/.metadata.json` is not valid JSON, is missing a canonical key, carries a key no ck-code version writes, or has a `status` outside its enum — every reader of that file assumes one fixed shape | `/ck-code:spec <slug>` (its ADJUST pass rewrites the file canonically) |
+| `spec metadata` (WARN) | a `_ck-code/docs/specs/*/.metadata.json` is not valid JSON, is missing a canonical key, carries a key no ck-code version writes, or has a `status` outside its enum — every reader of that file assumes one fixed shape | `/ck-code:spec <slug>` (its ADJUST pass rewrites the file canonically) |
 | `design link` (WARN) | a Claude Design brief was handed out and never linked back, so UI stories are still building from improvised components | `/ck-code:design ds <url>` |
 | `board` (WARN) | a Projects card sits in a column the story's `status:` + `delivery:` do not call for — someone dragged a card by hand, or a PR merged since the last reconcile ([`github-projects.md`](../../references/github-projects.md)) | `/ck-code:doctor --fix` |
 | `bootstrap` (WARN) | `.claude/ck-code-required.sh` is missing, stale, or not wired into `.claude/settings.json` — so a clone of this repo on a machine without ck-code starts work with none of the `/ck-code:*` commands and no warning that they are gone | `ck-bootstrap install` |
@@ -147,7 +147,7 @@ gh auth status
 ck-project show
 ```
 
-`gh` missing or unauthenticated, or no `tasks/SETTINGS.md` / `github_issues` not `true` →
+`gh` missing or unauthenticated, or no `_ck-code/tasks/SETTINGS.md` / `github_issues` not `true` →
 the pass still runs locally (delivery from git, views); say which GitHub steps are skipped.
 Never stop the run over it.
 
@@ -155,8 +155,8 @@ Never stop the run over it.
 
 ```bash
 ck-epic resolve                          # renumber a local epic that lost its number to another branch
-ck-project backfill [tasks/<plan>]      # pr: recoverable from a closed issue (needs gh)
-ck-project reconcile [tasks/<plan>]     # landed + PR delivery + views + board + issues
+ck-project backfill [_ck-code/tasks/<plan>]      # pr: recoverable from a closed issue (needs gh)
+ck-project reconcile [_ck-code/tasks/<plan>]     # landed + PR delivery + views + board + issues
 ```
 
 `backfill` first: work finished before 6.4 has no `pr:`, and GitHub still knows which PR
@@ -178,7 +178,7 @@ A `ck-<name>: command not found` from any of the three is a stale `PATH`: re-run
 ### 3.3 Review the unproven landings (ONE multi-select)
 
 ```bash
-ck-project landed [tasks/<plan>] --dry-run
+ck-project landed [_ck-code/tasks/<plan>] --dry-run
 ```
 
 `reconcile` already applied every `landed <id> → direct` line git can prove. What remains
@@ -199,17 +199,17 @@ so it is never used here:
 ck-story set <story-path> delivery=direct
 ```
 
-When any was applied and `github_issues: true`, run `ck-project issues [tasks/<plan>]` once
+When any was applied and `github_issues: true`, run `ck-project issues [_ck-code/tasks/<plan>]` once
 so their issues close too.
 
 ### 3.4 Commit the records
 
 ```bash
-git status --porcelain tasks/
+git status --porcelain _ck-code/tasks/
 ```
 
 Clean → say so and skip. Otherwise stage **only** the story, `EPIC.md` and `OVERVIEW.md`
-files it lists — by name, never a view, never anything outside `tasks/` — plus, for each
+files it lists — by name, never a view, never anything outside `_ck-code/tasks/` — plus, for each
 `moved <old> <new>` line 3.2's `ck-epic resolve` printed, `git add -A <old> <new>` and that
 plan's `ROADMAP.md`. Commit on the current branch (subject `chore(tasks): renumber clashing
 epics and reconcile` when anything moved):
@@ -238,7 +238,7 @@ Commit    <hash> on <branch>
 
 ## Still manual
 
-- story 03-05 has no `issue:` — /ck-code:plan --publish tasks/<plan> publishes it
+- story 03-05 has no `issue:` — /ck-code:plan --publish _ck-code/tasks/<plan> publishes it
 - PR #80 merged into `epic/04-instrument`, not `main` — not delivered until the epic PR lands
 - story 02-07 left unconfirmed (its files are on `main`) — mark it with ck-story set … delivery=direct if it shipped
 ```
@@ -262,7 +262,7 @@ do → say the project is in sync, in one line.
 - **Always** end with one directive line and nothing after it, per
   [`skill-invocation.md`](../../references/skill-invocation.md) —
   `NEXT: /ck-code:<skill> <args>` for the **single most severe** finding that carries a
-  repair command (after `--fix`: `/ck-code:plan --publish tasks/<plan>` when the report
+  repair command (after `--fix`: `/ck-code:plan --publish _ck-code/tasks/<plan>` when the report
   named entries with no `issue:`, else `/ck-code:track`). The main session offers it as a
   one-click run, so the user does not retype it. Emit none when the report is clean, and
   none when the top finding's repair is a plain shell command (`ck-index`) rather than a

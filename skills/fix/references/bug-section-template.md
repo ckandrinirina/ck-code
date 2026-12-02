@@ -40,7 +40,7 @@ which regenerates them; neither edits a cell nor commits a view.
 
 ### Bug ID format
 `BUG-YYYYMMDD-NN` where `NN` is a zero-padded counter starting at `01` for the
-first bug filed on that date in this `tasks/<slug>/` folder. The same ID is
+first bug filed on that date in this `_ck-code/tasks/<slug>/` folder. The same ID is
 reused across every story touched by a multi-story bug so they can be
 cross-referenced.
 

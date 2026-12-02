@@ -1,12 +1,12 @@
-# Lite → v7 Migration Map
+# Lite → v8 Migration Map
 
-Field-by-field conversion of a **ck-code-lite** project (`docs/ARCHITECTURE.md`, the area
-docs its `## Areas` table lists under `docs/areas/`, and `tasks/PLAN.md`) into the ck-code
-**v7 layout**, directly. Read by `migrate` PHASE L only. Written against ck-code-lite 1.x;
+Field-by-field conversion of a **ck-code-lite** project (`_ck-code-lite/docs/ARCHITECTURE.md`, the area
+docs its `## Areas` table lists under `_ck-code-lite/docs/areas/`, and `_ck-code-lite/tasks/PLAN.md`) into the ck-code
+**v8 layout** under `_ck-code/`, directly. Read by `migrate` PHASE L only. Written against ck-code-lite 1.x;
 0.x projects simply have no `## Areas` and no `test-one`, and plans before 1.15 no `group:`.
 
 The two plugins are alternatives, not companions — this is the one-way upgrade path.
-Nothing here converts v7 back to lite.
+Nothing here converts v8 back to lite.
 
 Source contracts (in the ck-code-lite plugin): `references/plan-format.md` and
 `skills/start/references/architecture-template.md`.
@@ -21,26 +21,43 @@ architecture docs from
 ## Detection (SKILL Phase 1)
 
 ```bash
-[ -f tasks/PLAN.md ] && echo LITE
-find tasks -mindepth 2 -maxdepth 2 -name epics 2>/dev/null | grep -q . && echo HAS_EPICS
+[ -f _ck-code-lite/tasks/PLAN.md ] && echo LITE                                            # ck-code-lite 1.28.0+
+[ -f tasks/PLAN.md ] && [ ! -f tasks/VERSION.md ] && echo LITE                            # older ck-code-lite
+[ -f .ck-oneshot/PLAN.md ] && [ "$(cat .ck-oneshot/mode 2>/dev/null || echo shot)" = shot ] && echo ONESHOT  # a stopped /ck-oneshot:shot
+find tasks _ck-code/tasks -mindepth 2 -maxdepth 2 -name epics 2>/dev/null | grep -q . && echo HAS_EPICS
 ```
 
-`LITE` with `HAS_EPICS` is a half-migrated project: `migrate` stops. `LITE` alone means
-there is no other plan, so the new epics start at `01` and cannot collide with another
-plan's numbers.
+`LITE` or `ONESHOT` with `HAS_EPICS` is a half-migrated project: `migrate` stops. Alone, it
+means there is no other plan, so the new epics start at `01` and cannot collide with another
+plan's numbers. A one-shot run that finished its hand-over is already a lite project; one
+that stopped holds a lite plan and architecture doc in `.ck-oneshot/` (its plan is written by a
+byte copy of lite's plan writer), so it takes this same map.
+
+## L0 — the sources in one place
+
+```bash
+ck-migrate lite
+```
+
+Moves whatever is still outside `_ck-code-lite/` into it — an older lite project's
+`tasks/PLAN.md` and `docs/{ARCHITECTURE.md,areas,design-system,replica,design-brief.md}`,
+or a one-shot run's `.ck-oneshot/{PLAN.md,ARCHITECTURE.md,areas}` (then removes the rest of
+`.ck-oneshot/`: the run ends there) — with `git mv` where tracked, staged, never committed.
+It refuses when a target already exists. Every step below reads `_ck-code-lite/` only.
+`--dry-run` lists the moves and changes nothing.
 
 ## Names
 
 | Name | Derived from |
 |---|---|
-| project slug | `# PLAN — <name>` in `tasks/PLAN.md`, else `# ARCHITECTURE — <name>`, else the repo directory name. Kebab-cased. |
-| plan folder | `tasks/$(date +%F)_<project-slug>/` — the same dated convention `plan` writes |
+| project slug | `# PLAN — <name>` in `_ck-code-lite/tasks/PLAN.md`, else `# ARCHITECTURE — <name>`, else the repo directory name. Kebab-cased. |
+| plan folder | `_ck-code/tasks/$(date +%F)_<project-slug>/` — the same dated convention `plan` writes |
 | epic slug | kebab-cased epic name from the grouping, ≤ 4 words |
 | story slug | kebab-cased task title, ≤ 5 words |
 
 ## Epic grouping
 
-A lite plan is flat; v7 requires epics. **Groups seed the grouping first:** each distinct
+A lite plan is flat; v8 requires epics. **Groups seed the grouping first:** each distinct
 `group:` value on the meta lines proposes one epic named after it, holding every task tagged
 with it, done ones included, in PLAN order. **Areas seed the rest:** for the tasks with no
 `group:`, each `## Areas` row proposes one epic named after the area, holding every task whose `files:` fall under that
@@ -65,12 +82,12 @@ within each epic, following PLAN order.
 ## Story frontmatter
 
 One story file per `T-NN` at
-`tasks/<plan-folder>/epics/NN_<epic-slug>/stories/SS_<story-slug>.md`.
+`_ck-code/tasks/<plan-folder>/epics/NN_<epic-slug>/stories/SS_<story-slug>.md`.
 
-Coverage check: the left column names every lite field, the middle column every v7
+Coverage check: the left column names every lite field, the middle column every v8
 story key in [`data-model.md`](../../../references/data-model.md#story-file-the-source-of-truth).
 
-| lite field | v7 frontmatter | Rule |
+| lite field | v8 frontmatter | Rule |
 |---|---|---|
 | `T-NN` | `id` | `EE-SS` from the grouping. Record every pair in the ID map — `blocked_by` and the report both need it. |
 | Title | `title` | verbatim, no `Story EE-SS:` prefix |
@@ -79,7 +96,7 @@ story key in [`data-model.md`](../../../references/data-model.md#story-file-the-
 | `todo` | `status` | `todo` |
 | `doing` | `status` | `in-progress` |
 | `done` | `status` | `done` |
-| `blocked` | `status` | **`todo`**, since v7 has no `blocked` status. Append a `## Technical Notes` line: `Was \`blocked\` in the lite plan — re-triage.` List every such story in the report. |
+| `blocked` | `status` | **`todo`**, since v8 has no `blocked` status. Append a `## Technical Notes` line: `Was \`blocked\` in the lite plan — re-triage.` List every such story in the report. |
 | `S` / `M` | `size` | unchanged — both vocabularies are S/M, so no re-sizing is ever needed |
 | `needs: T-01, T-03` | `blocked_by` | translate through the ID map → `[01-01, 02-01]`. `—` → `[]` |
 | `files: a.ts, b.ts` | `files` | `[a.ts, b.ts]`, `—` or absent → `[]` |
@@ -96,7 +113,7 @@ no block scalars.
 One `EPIC.md` per inferred epic, carrying the **same seven keys** a freshly planned epic
 does. A lite-migrated epic must be indistinguishable from a planned one:
 
-| lite source | v7 frontmatter | Rule |
+| lite source | v8 frontmatter | Rule |
 |---|---|---|
 | (grouping) | `epic` | `NN`, matches the folder |
 | (grouping) | `slug` | the kebab-cased epic slug; the same slug names its feature-doc folder, so the `EPICS_INDEX` Docs cell links |
@@ -115,7 +132,7 @@ it from the translated `blocked_by` between epics (why one epic waits on another
 
 Moved **verbatim** — checkbox state included, so completed work stays completed.
 
-| lite section | v7 section |
+| lite section | v8 section |
 |---|---|
 | (task title) | `## Description` — the title as a sentence; add nothing the plan does not say |
 | `### Acceptance` | `## Acceptance Criteria` |
@@ -131,7 +148,7 @@ The plan's `OVERVIEW.md` opens with the record, in this exact key order. Coverag
 the right column names every record key in
 [`data-model.md`](../../../references/data-model.md#plan-record-tasksplanoverviewmd).
 
-| lite source | v7 record key | Rule |
+| lite source | v8 record key | Rule |
 |---|---|---|
 | project slug ([§ Names](#names)) | `slug` | the plan slug, the folder name without its date |
 | `# PLAN — <name>`, else `# ARCHITECTURE — <name>` | `title` | the name; double-quote it when it contains `: ` |
@@ -165,7 +182,7 @@ delivery:
 
 Written once L3 and L4 are done, in this order:
 
-1. `tasks/.gitignore`, so the views never reach git:
+1. `_ck-code/tasks/.gitignore`, so the views never reach git:
 
    ```
    # Generated by ck-code. The views regenerate from story frontmatter; never commit them.
@@ -173,25 +190,25 @@ Written once L3 and L4 are done, in this order:
    EPICS_INDEX.md
    ```
 
-2. `ck-index` regenerates `tasks/<plan>/STORIES_INDEX.md` and `tasks/EPICS_INDEX.md`.
+2. `ck-index` regenerates `_ck-code/tasks/<plan>/STORIES_INDEX.md` and `_ck-code/tasks/EPICS_INDEX.md`.
    They stay uncommitted; relay every `ck-index: WARN` line.
-3. `tasks/VERSION.md`, per [`version-gate.md`](../../../references/version-gate.md#the-stamp-tasksversionmd):
+3. `_ck-code/tasks/VERSION.md`, per [`version-gate.md`](../../../references/version-gate.md#the-stamp-_ck-codetasksversionmd):
 
    ```markdown
    <!-- AUTO-GENERATED by ck-code. DO NOT EDIT BY HAND. -->
 
-   layout: v7
-   requires: ck-code >= 7.0.0
+   layout: v8
+   requires: ck-code >= 7.36.0
    ```
 
 4. The guard, per `migrate` Phase 4 (`ck-bootstrap install` when `check` finds it missing).
 
-## `docs/ARCHITECTURE.md` → `docs/architecture/`
+## `_ck-code-lite/docs/ARCHITECTURE.md` → `_ck-code/docs/architecture/`
 
 Every target file comes from
 [`architecture-templates.md`](../../design/references/architecture-templates.md).
 
-| lite section | v7 destination |
+| lite section | v8 destination |
 |---|---|
 | intro paragraph | `overview.md` → `## Vision` |
 | `## Stack` | `tech-stack.md` → `## Overview` table (version into `Version`; every stamp lite writes is dropped: `— verified <date>`, a trailing `· idioms unverified`, and `— unverified` on a line with no version — an unversioned line keeps its name and gets `Version` = `-`). Idiom bullets under a line (ck-code-lite 1.1.1+) → that technology's entry under `## [Component/Layer Name]`, verbatim, as sub-bullets |
@@ -200,19 +217,19 @@ Every target file comes from
 | `## Decisions` | `overview.md` → `## Key Design Decisions` |
 | `## Conventions` | `_shared.md` → `## Conventions` |
 | `## Areas` | not copied — `EPICS_INDEX`'s Docs column takes over the routing; the rows only seed the [epic grouping](#epic-grouping) |
-| `## Design` (ck-code-lite 1.2.0+) | not copied — the state is carried by the design files below. A `none` line has no counterpart and needs none: the migrated project has `docs/architecture/`, so `design` runs in Feature Mode and never re-offers |
+| `## Design` (ck-code-lite 1.2.0+) | not copied — the state is carried by the design files below. A `none` line has no counterpart and needs none: the migrated project has `_ck-code/docs/architecture/`, so `design` runs in Feature Mode and never re-offers |
 
 ### Claude Design files (ck-code-lite 1.2.0+)
 
-| lite path | v7 destination |
+| lite path | v8 destination |
 |---|---|
-| `docs/design-system/` (`index.md`, `manifest.json`, `cards/`) | `git mv` to `docs/architecture/design-system/` — the cache format is identical by contract ([`design-system.md`](../../../references/design-system.md) § Cache layout), with one edit: `index.md`'s `## Off-ramp` is rewritten (see below). `manifest.json` `tokensPath` already names the repo-relative token file, so it carries over as-is, and so does `artifactUrl` (a design linked from a claude.ai artifact) — ck-code refreshes such a cache from the artifact by the same key |
-| `docs/design-brief.md` | stays where it is. With no `docs/architecture/design-system/`, it is ck-code's no-spec pending marker ([§ Pending link](../../../references/design-system.md#pending-link)) |
-| `docs/replica/<slug>/` (ck-code-lite 1.11.0+) | stays where it is — ck-code reads the same path and pack ([`replicate.md`](../../../references/replicate.md) § Pack layout). Its `.gitignore` lines carry over. Task criteria citing `S-NN` move verbatim into story criteria, which is how ck-code finds the pack; the `- Replica:` line under lite's `## Design` is not copied |
+| `_ck-code-lite/docs/design-system/` (`index.md`, `manifest.json`, `cards/`) | `git mv` to `_ck-code/docs/architecture/design-system/` — the cache format is identical by contract ([`design-system.md`](../../../references/design-system.md) § Cache layout), with one edit: `index.md`'s `## Off-ramp` is rewritten (see below). `manifest.json` `tokensPath` already names the repo-relative token file, so it carries over as-is, and so does `artifactUrl` (a design linked from a claude.ai artifact) — ck-code refreshes such a cache from the artifact by the same key |
+| `_ck-code-lite/docs/design-brief.md` | `git mv` to `_ck-code/docs/design-brief.md`. With no `_ck-code/docs/architecture/design-system/`, it is ck-code's no-spec pending marker ([§ Pending link](../../../references/design-system.md#pending-link)) |
+| `_ck-code-lite/docs/replica/<slug>/` (ck-code-lite 1.11.0+) | `git mv` to `_ck-code/docs/replica/<slug>/` — ck-code reads the same pack ([`replicate.md`](../../../references/replicate.md) § Pack layout). Its `.gitignore` lines carry over. Task criteria citing `S-NN` move verbatim into story criteria, which is how ck-code finds the pack; the `- Replica:` line under lite's `## Design` is not copied |
 
-After the `git mv`, rewrite the `## Off-ramp` section of `docs/architecture/design-system/index.md`:
-lite's text points at `docs/design-system/` and a `## Design` line that no longer exist. Replace
-its body with ck-code's wording — "Delete `docs/architecture/design-system/` and run
+After the `git mv`, rewrite the `## Off-ramp` section of `_ck-code/docs/architecture/design-system/index.md`:
+lite's text points at `_ck-code-lite/docs/design-system/` and a `## Design` line that no longer exist. Replace
+its body with ck-code's wording — "Delete `_ck-code/docs/architecture/design-system/` and run
 `/ck-code:team --regenerate`. Nothing else in the project references the design system." —
 the same text [`architecture-templates.md`](../../design/references/architecture-templates.md)
 § `design-system/index.md` generates. No other line of `index.md` changes.
@@ -229,7 +246,7 @@ Sections lite never records (Goals, Target Users, Scope, prerequisites versions)
 
 ## Feature docs
 
-One `docs/architecture/features/<epic-slug>/index.md` per epic, so the `EPICS_INDEX`
+One `_ck-code/docs/architecture/features/<epic-slug>/index.md` per epic, so the `EPICS_INDEX`
 Docs cell resolves.
 
 ```markdown
@@ -241,7 +258,7 @@ design: planned
 
 `design: planned` because the epic already has stories.
 
-**An epic seeded by an area** gets its feature doc from `docs/areas/<area>.md`, moved
+**An epic seeded by an area** gets its feature doc from `_ck-code-lite/docs/areas/<area>.md`, moved
 verbatim:
 
 | area doc section | feature doc section |
@@ -268,22 +285,22 @@ The report tells the user to run `/ck-code:design` to fill the `[TO BE DEFINED]`
 
 Content is kept; only the live plan is stood down.
 
-1. `git mv tasks/PLAN.md tasks/PLAN.superseded.md`, then prepend:
+1. `git mv _ck-code-lite/tasks/PLAN.md _ck-code-lite/tasks/PLAN.superseded.md`, then prepend:
 
    ```markdown
-   > **Superseded.** Migrated to the ck-code v7 layout on <date>.
-   > The live plan is `tasks/<plan-folder>/`; `/ck-code:track` shows its stories.
+   > **Superseded.** Migrated to the ck-code v8 layout on <date>.
+   > The live plan is `_ck-code/tasks/<plan-folder>/`; `/ck-code:track` shows its stories.
    > Kept for reference; nothing reads this file.
    ```
 
-2. Prepend to `docs/ARCHITECTURE.md`, and to every `docs/areas/*.md`:
+2. Prepend to `_ck-code-lite/docs/ARCHITECTURE.md`, and to every `_ck-code-lite/docs/areas/*.md`:
 
    ```markdown
-   > **Superseded** by `docs/architecture/` — see its `README.md`.
+   > **Superseded** by `_ck-code/docs/architecture/` — see its `README.md`.
    ```
 
 The rename is what stops a stray `/ck-code-lite:build` writing into a plan ck-code no
-longer reads, and it clears the `tasks/PLAN.md` marker so the
+longer reads, and it clears the `_ck-code-lite/tasks/PLAN.md` marker so the
 [version gate](../../../references/version-gate.md) cannot re-fire.
 
 ## Plugin swap
@@ -322,7 +339,7 @@ On top of the standard `migrate` report:
   `ck-code@ck-marketplace` is `true` either way because `ck-bootstrap install` adds it, so
   say plainly whether `ck-code-lite@ck-marketplace` is still `true` and how to turn it off
 - the lite plugin guard, when `.claude/ck-code-lite-required.sh` exists: it goes silent once
-  `tasks/PLAN.md` is renamed, so it is left in place; say the user may delete it and its
+  `_ck-code-lite/tasks/PLAN.md` is renamed, so it is left in place; say the user may delete it and its
   `SessionStart` entry
 - lite artifacts renamed / bannered
 - a moved design system, with `/ck-code:team --regenerate` as the follow-up

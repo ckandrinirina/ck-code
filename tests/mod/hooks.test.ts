@@ -1,10 +1,10 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-// A ck-code project at /p: docs/architecture exists, nothing else does.
+// A ck-code project at /p: _ck-code/docs/architecture exists, nothing else does.
 function codeProject(on: On) {
   on('session.cwd', () => ({ value: '/p' }))
-  on('fs.exists', (_$, e) => ({ value: e.path === '/p/docs/architecture' }))
+  on('fs.exists', (_$, e) => ({ value: e.path === '/p/_ck-code/docs/architecture' }))
   on('fs.list', () => ({ value: [] }))
 }
 
@@ -18,14 +18,14 @@ function scratchProject(on: On) {
 test('a hand edit of a generated view is refused in a ck-code project', async ($, on) => {
   codeProject(on)
   on('tool.call', () => ({ result: 'written' }))
-  const r = await $.tool.call({ tool: 'Write', file_path: '/p/tasks/v1/STORIES_INDEX.md', content: 'x' })
+  const r = await $.tool.call({ tool: 'Write', file_path: '/p/_ck-code/tasks/v1/STORIES_INDEX.md', content: 'x' })
   expect(JSON.stringify(r)).toContain('generated view')
 })
 
 test('the same write runs in a project that has not adopted ck-code', async ($, on) => {
   scratchProject(on)
   on('tool.call', () => ({ result: 'written' }))
-  const r = await $.tool.call({ tool: 'Write', file_path: '/p/tasks/v1/STORIES_INDEX.md', content: 'x' })
+  const r = await $.tool.call({ tool: 'Write', file_path: '/p/_ck-code/tasks/v1/STORIES_INDEX.md', content: 'x' })
   expect(JSON.stringify(r)).toContain('written')
 })
 
@@ -93,7 +93,7 @@ test('a slash command is never routed', async ($, on) => {
 
 test('a lite project is left to ck-code-lite: no routing, no ck-code-lite commands hidden', async ($, on) => {
   on('session.cwd', () => ({ value: '/p' }))
-  on('fs.exists', (_$, e) => ({ value: e.path === '/p/tasks/PLAN.md' || e.path === '/p/docs/specs' }))
+  on('fs.exists', (_$, e) => ({ value: e.path === '/p/_ck-code-lite/tasks/PLAN.md' || e.path === '/p/_ck-code/docs/specs' }))
   on('fs.list', () => ({ value: [] }))
   on('fs.read', () => ({ value: '# Routing' }))
   on('prompt.submit', (_$, e) => ({ text: e.text, context: e.context }))
@@ -101,17 +101,17 @@ test('a lite project is left to ck-code-lite: no routing, no ck-code-lite comman
   expect(r.context ?? []).toEqual([])
 })
 
-test('tasks/PLAN.md beside an unstamped docs/architecture stays lite (half-migrated)', async ($, on) => {
+test('_ck-code-lite/tasks/PLAN.md beside an unstamped _ck-code/docs/architecture stays lite (half-migrated)', async ($, on) => {
   on('session.cwd', () => ({ value: '/p' }))
-  on('fs.exists', (_$, e) => ({ value: e.path === '/p/tasks/PLAN.md' || e.path === '/p/docs/architecture' }))
+  on('fs.exists', (_$, e) => ({ value: e.path === '/p/_ck-code-lite/tasks/PLAN.md' || e.path === '/p/_ck-code/docs/architecture' }))
   on('fs.list', () => ({ value: [] }))
   on('attribution.text', (_$, e) => ({ text: e.text }))
   expect((await $.attribution.text({ kind: 'commit', text: 'x' })).text).toBe('x')
 })
 
-test('a stamped project is ck-code’s even with a tasks/PLAN.md', async ($, on) => {
+test('a stamped project is ck-code’s even with a _ck-code-lite/tasks/PLAN.md', async ($, on) => {
   on('session.cwd', () => ({ value: '/p' }))
-  on('fs.exists', (_$, e) => ({ value: ['/p/tasks/PLAN.md', '/p/tasks/VERSION.md'].includes(e.path) }))
+  on('fs.exists', (_$, e) => ({ value: ['/p/_ck-code-lite/tasks/PLAN.md', '/p/_ck-code/tasks/VERSION.md'].includes(e.path) }))
   on('fs.list', () => ({ value: [] }))
   on('attribution.text', (_$, e) => ({ text: e.text }))
   expect((await $.attribution.text({ kind: 'commit', text: 'x' })).text).toBe('')
@@ -119,7 +119,7 @@ test('a stamped project is ck-code’s even with a tasks/PLAN.md', async ($, on)
 
 test('a shell cd into a subfolder is still the ck-code project', async ($, on) => {
   on('session.cwd', () => ({ value: '/p/src/app' }))
-  on('fs.exists', (_$, e) => ({ value: ['/p/docs', '/p/docs/architecture', '/p/.git'].includes(e.path) }))
+  on('fs.exists', (_$, e) => ({ value: ['/p/docs', '/p/_ck-code/docs/architecture', '/p/.git'].includes(e.path) }))
   on('fs.list', () => ({ value: [] }))
   on('attribution.text', (_$, e) => ({ text: e.text }))
   expect((await $.attribution.text({ kind: 'commit', text: 'x' })).text).toBe('')
@@ -131,7 +131,7 @@ test('compaction waits for background builders, then runs once', async ($, on) =
   let inProgress = 1
   let compacted = 0
   on('session.cwd', () => ({ value: '/p' }))
-  on('fs.exists', (_$, e) => ({ value: e.path === '/p/docs/architecture' || e.path === '/p/tasks' }))
+  on('fs.exists', (_$, e) => ({ value: e.path === '/p/_ck-code/docs/architecture' || e.path === '/p/tasks' }))
   on('fs.list', () => ({ value: [] }))
   on('agent.list', () => ({ value: [] }))
   on('process.run', (_$, e) => {

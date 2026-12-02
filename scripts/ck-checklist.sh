@@ -3,10 +3,10 @@
 # test session that walks them. `verify` writes it only through this script.
 #
 # Layout (skills/verify/references/checklist-format.md):
-#   tasks/<plan>/CHECKLIST.md               index: frontmatter (plan, feature, format, session_*)
+#   _ck-code/tasks/<plan>/CHECKLIST.md               index: frontmatter (plan, feature, format, session_*)
 #                                           + Before you test + Not yet testable
-#   tasks/<plan>/checklist/NN_<epic-slug>/C-NN_<slug>.md   an item of one epic: state + steps
-#   tasks/<plan>/checklist/journeys/C-NN_<slug>.md        a journey, or an item spanning epics
+#   _ck-code/tasks/<plan>/checklist/NN_<epic-slug>/C-NN_<slug>.md   an item of one epic: state + steps
+#   _ck-code/tasks/<plan>/checklist/journeys/C-NN_<slug>.md        a journey, or an item spanning epics
 #
 # Usage:
 #   ck-checklist.sh init    <plan> [--feature <slug>] [--title "<plan title>"]

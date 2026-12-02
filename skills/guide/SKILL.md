@@ -31,14 +31,14 @@ Pick the mode from `$ARGUMENTS`, then run only that section:
 
 ## VERSION GATE (hint only — Tier 1)
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
-Read the injected stamp; never spend a `Read` call on `tasks/VERSION.md`. `layout: v7` →
+Read the injected stamp; never spend a `Read` call on `_ck-code/tasks/VERSION.md`. `layout: v8` →
 proceed silently. A newer layout → emit `ℹ newer ck-code layout — update the plugin`;
 `LITE …` → print the [wrong-plugin
 BLOCK](../../references/version-gate.md#lite--wrong-plugin-block) and **stop**, never offering
 to run `/ck-code:migrate`; anything else
-(older, or `ABSENT` with a `tasks/` folder) → emit `ℹ older ck-code layout — run
+(older, or `ABSENT` with a `_ck-code/tasks/` folder) → emit `ℹ older ck-code layout — run
 /ck-code:migrate` and **continue read-only**. Never run Tier 2, never block on anything but
 `LITE`, never stamp. See
 [`../../references/version-gate.md`](../../references/version-gate.md#scope).
@@ -152,20 +152,20 @@ If nothing matches, say so plainly and point to Mode A (state routing) or
 A recommendation is wrong if its prerequisite is missing. Probe read-only, then adjust:
 
 ```bash
-find docs/architecture -name '*.md' -print -quit 2>/dev/null
+find _ck-code/docs/architecture -name '*.md' -print -quit 2>/dev/null
 find tasks -mindepth 2 -maxdepth 2 -name OVERVIEW.md -print -quit 2>/dev/null
 ```
 
-Read the output by path: a `docs/architecture/…` line means the architecture exists, a
+Read the output by path: a `_ck-code/docs/architecture/…` line means the architecture exists, a
 `…/OVERVIEW.md` line means a plan exists; a missing one means that prerequisite is missing.
 
 First matching rule:
 
 | Intent | If… | Recommend instead (prerequisite first) |
 |---|---|---|
-| `build` / `plan --quick` | no `tasks/<plan>/OVERVIEW.md` exists | `/ck-code:plan` (then build) |
-| `plan` | no `docs/architecture/` exists | `/ck-code:design` (then plan); `/ck-code:init` when the repo already has code and no spec |
-| `team` | no `docs/architecture/` exists | `/ck-code:design` (then team); `/ck-code:init` when the repo already has code and no spec |
+| `build` / `plan --quick` | no `_ck-code/tasks/<plan>/OVERVIEW.md` exists | `/ck-code:plan` (then build) |
+| `plan` | no `_ck-code/docs/architecture/` exists | `/ck-code:design` (then plan); `/ck-code:init` when the repo already has code and no spec |
+| `team` | no `_ck-code/docs/architecture/` exists | `/ck-code:design` (then team); `/ck-code:init` when the repo already has code and no spec |
 | `ship` | no implemented work on the branch | `/ck-code:build` or `/ck-code:fix` (then ship) |
 | `fix` | the "bug" is actually new functionality | `/ck-code:plan --quick` (add a story), then `build` |
 

@@ -151,7 +151,7 @@ generated body as a text preview, then confirms via `AskUserQuestion` before cre
 gh issue create \
   --repo <owner>/<repo> \
   --title "<title>" \
-  --body-file docs/specs/YYYY-MM-DD_<slug>/spec.md \
+  --body-file _ck-code/docs/specs/YYYY-MM-DD_<slug>/spec.md \
   --label "<l1>" --label "<l2>"
 ```
 
@@ -169,10 +169,10 @@ skill on a diff/fetch error. Use a temp file from `mktemp` — never a hardcoded
 ```bash
 remote=$(mktemp)
 gh issue view <num> --repo <repo> --json body --jq .body > "$remote" 2>/dev/null || true
-diff "$remote" docs/specs/YYYY-MM-DD_<slug>/spec.md || true   # non-zero diff is informational
+diff "$remote" _ck-code/docs/specs/YYYY-MM-DD_<slug>/spec.md || true   # non-zero diff is informational
 rm -f "$remote"
 # If the diff showed remote-only edits, resolve with the user before overwriting.
-gh issue edit <num> --repo <repo> --body-file docs/specs/YYYY-MM-DD_<slug>/spec.md
+gh issue edit <num> --repo <repo> --body-file _ck-code/docs/specs/YYYY-MM-DD_<slug>/spec.md
 ```
 
 Sync labels / project membership with `gh issue edit --add-label` /

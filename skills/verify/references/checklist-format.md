@@ -6,13 +6,13 @@ creates it, and a plan without one is complete. It is **committed**: authored st
 generated view, which is what makes a session resumable on another day, machine or chat.
 
 ```
-tasks/<plan>/CHECKLIST.md               index — plan, session state, Before you test, Not yet testable
-tasks/<plan>/checklist/NN_<epic-slug>/C-NN_<slug>.md   an item of one epic — its state and its test steps
-tasks/<plan>/checklist/journeys/C-NN_<slug>.md        a journey, or an item spanning several epics
+_ck-code/tasks/<plan>/CHECKLIST.md               index — plan, session state, Before you test, Not yet testable
+_ck-code/tasks/<plan>/checklist/NN_<epic-slug>/C-NN_<slug>.md   an item of one epic — its state and its test steps
+_ck-code/tasks/<plan>/checklist/journeys/C-NN_<slug>.md        a journey, or an item spanning several epics
 ```
 
 Items are **grouped by epic** the way stories are: an item whose `epics` is a single epic lives
-in that epic's folder, named exactly as `tasks/<plan>/epics/NN_<epic-slug>/`. A `journey · …`
+in that epic's folder, named exactly as `_ck-code/tasks/<plan>/epics/NN_<epic-slug>/`. A `journey · …`
 source, or more than one epic, goes to `journeys/`. `new` picks the folder, and `C-NN` stays
 one sequence across the whole plan, so an id never depends on its folder.
 

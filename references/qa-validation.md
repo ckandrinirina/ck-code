@@ -60,7 +60,7 @@ for a test hit, the test to delete or merge and the test that already covers its
 ## Step 4 — Architecture compliance
 
 Check the implementation against the story's **feature doc**
-(`docs/architecture/features/<slug>/index.md`, routed via the `Docs` column of `EPICS_INDEX.md`) +
+(`_ck-code/docs/architecture/features/<slug>/index.md`, routed via the `Docs` column of `EPICS_INDEX.md`) +
 `folder-structure.md`:
 
 - New files in correct directories per `folder-structure.md`.
@@ -122,7 +122,7 @@ Exact wording for the escalation lives in the calling skill's references
 
 ## Design fidelity (conditional)
 
-**Skip entirely** when `docs/architecture/design-system/index.md` does not exist, or when
+**Skip entirely** when `_ck-code/docs/architecture/design-system/index.md` does not exist, or when
 the story touched no UI files. No design system means no fidelity check.
 
 When both hold, add these to the normal findings — they are ordinary QA findings inside the
@@ -149,7 +149,7 @@ Rules, lookup order and the loop: [`design-system.md`](design-system.md) § Fide
 ## Replica fidelity (conditional)
 
 **Skip entirely** unless the story's acceptance criteria cite an `S-NN` from a
-`docs/replica/<slug>/REPLICA.md`. Then one ordinary finding when the story's
+`_ck-code/docs/replica/<slug>/REPLICA.md`. Then one ordinary finding when the story's
 `## Implementation Summary` carries no `Fidelity S-NN:` line — the
 [fidelity loop](replicate.md#fidelity-loop) never ran — and one per difference that line
 lists as remaining where a replica token or component would have fixed it.

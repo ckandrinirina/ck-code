@@ -11,7 +11,7 @@
 #   (5) Keep the committed ".claude/ck-code-required.sh" guard current, so a clone
 #       of this repo on a machine with no ck-code is told to install it first.
 #
-# The stamp is never rewritten here, and the views sit behind tasks/.gitignore. The one
+# The stamp is never rewritten here, and the views sit behind _ck-code/tasks/.gitignore. The one
 # tracked write is (5): a missing or outdated guard is installed (.claude/ck-code-required.sh
 # and its .claude/settings.json entry) and the notice tells the user to commit both.
 #
@@ -60,7 +60,7 @@ emit_plain() {
 # short-circuits the version gate at Tier 1 and never reaches its stamp step again.
 # Purely local, idempotent, and announced -- never silent.
 #
-# Computed before the tasks/ check: the leftover-vendor warning applies to a project with
+# Computed before the _ck-code/tasks/ check: the leftover-vendor warning applies to a project with
 # no plan yet.
 CK_NOTE=""
 guard_notice() {
@@ -68,9 +68,9 @@ guard_notice() {
   sh="$CK_HERE/ck-bootstrap.sh"
   [ -x "$sh" ] || return 0
 
-  # Only a stamped project gets the guard -- the guard's own trigger is tasks/VERSION.md,
+  # Only a stamped project gets the guard -- the guard's own trigger is _ck-code/tasks/VERSION.md,
   # so installing it anywhere else would commit a permanent no-op.
-  if [ -f tasks/VERSION.md ]; then
+  if [ -f _ck-code/tasks/VERSION.md ]; then
     want="$CK_GUARD_VERSION"
     have=$(awk '/^# ck-code-guard:/{print $3; exit}' .claude/ck-code-required.sh 2>/dev/null)
     if [ -n "$want" ] && [ "$have" != "$want" ]; then
@@ -94,40 +94,47 @@ guard_notice
 # ---- pending Claude Design link ---------------------------------------------
 # /ck-code:spec can hand the user a design brief to build at claude.ai/design and then
 # stop -- the user may come back days later, in a session that never saw that
-# conversation. The only things bridging the gap are docs/specs/*/.metadata.json and, with
-# no spec, docs/design-brief.md, so the reminder is re-derived here from disk.
+# conversation. The only things bridging the gap are _ck-code/docs/specs/*/.metadata.json and, with
+# no spec, _ck-code/docs/design-brief.md, so the reminder is re-derived here from disk.
 #
-# Deliberately BEFORE the `tasks/` early-exit below: a project that has only ever run
-# `spec` has no tasks/ directory at all, and that is exactly the project waiting.
+# Deliberately BEFORE the `_ck-code/tasks/` early-exit below: a project that has only ever run
+# `spec` has no _ck-code/tasks/ directory at all, and that is exactly the project waiting.
 # Suppressed once the cache exists -- a linked project has nothing to be reminded of.
 ds_pending_notice() {
-  [ -d docs/architecture/design-system ] && return 0
+  [ -d _ck-code/docs/architecture/design-system ] && return 0
   local hits n first what=""
-  hits=$(grep -l '"awaiting-link"' docs/specs/*/.metadata.json 2>/dev/null)
+  hits=$(grep -l '"awaiting-link"' _ck-code/docs/specs/*/.metadata.json 2>/dev/null)
   if [ -n "$hits" ]; then
     n=$(printf '%s\n' "$hits" | grep -c .)
     first=$(dirname "$(printf '%s\n' "$hits" | head -1)")
     what="a Claude Design system is pending for $first"
     [ "$n" -gt 1 ] && what="a Claude Design system is pending for $n specs (including $first)"
-  elif [ -f docs/design-brief.md ] && [ -d docs/architecture ]; then
+  elif [ -f _ck-code/docs/design-brief.md ] && [ -d _ck-code/docs/architecture ]; then
     # A brief written by /ck-code:design with no spec folder is its own pending marker.
-    # design writes it after the architecture docs, so docs/architecture/ is always there;
+    # design writes it after the architecture docs, so _ck-code/docs/architecture/ is always there;
     # without it the file belongs to a ck-code-lite project, whose own design skill owns it.
-    what="a Claude Design system is pending (brief: docs/design-brief.md)"
+    what="a Claude Design system is pending (brief: _ck-code/docs/design-brief.md)"
   fi
   [ -n "$what" ] || return 0
   CK_NOTE="${CK_NOTE:+$CK_NOTE }ck-code: $what. Once the design system is ready at claude.ai/design, paste its URL into /ck-code:design ds <url> to link and cache it."
 }
 ds_pending_notice
 
-# No tasks/ at all → nothing to summarise (the guard notice may still be worth saying).
-[ -d tasks ] || { if [ -n "$CK_NOTE" ]; then emit "$CK_NOTE"; else emit_plain; fi; exit 0; }
+# A pre-v8 project keeps tasks/ at the root (a stamp or an epics folder there; a root
+# tasks/PLAN.md alone is ck-code-lite's). Name the move once, before anything reads _ck-code/.
+if [ ! -d _ck-code/tasks ] && { [ -f tasks/VERSION.md ] || [ -n "$(find tasks -mindepth 2 -maxdepth 2 -name epics 2>/dev/null | head -n 1)" ]; }; then
+  emit "ck-code detected a pre-v8 project: its files sit at tasks/ and docs/architecture/, and this ck-code keeps them under _ck-code/. Run /ck-code:migrate to move them (git mv, one revertable commit) before using design/plan/build/fix.${CK_NOTE:+ $CK_NOTE}"
+  exit 0
+fi
+
+# No _ck-code/tasks/ at all → nothing to summarise (the guard notice may still be worth saying).
+[ -d _ck-code/tasks ] || { if [ -n "$CK_NOTE" ]; then emit "$CK_NOTE"; else emit_plain; fi; exit 0; }
 
 # Layout check. LAYOUT must track references/version-gate.md (tests/smoke.sh asserts
 # it) — a stale value here nags every correctly-stamped project on every start.
-LAYOUT=v7
+LAYOUT=v8
 layout="$(ck_stamp layout)"
-has_plan=$(ls -d tasks/*/epics 2>/dev/null | head -1)
+has_plan=$(ls -d _ck-code/tasks/*/epics 2>/dev/null | head -1)
 running="$(ck_plugin_version)"
 required="$(ck_stamp requires)"
 
@@ -191,7 +198,7 @@ counts=$(awk '
     }
   }
   END{ printf "%d %d %d %d %d", todo, ip, done, bug, pend }
-' tasks/*/STORIES_INDEX.md 2>/dev/null)
+' _ck-code/tasks/*/STORIES_INDEX.md 2>/dev/null)
 
 if [ -n "$counts" ]; then
   set -- $counts

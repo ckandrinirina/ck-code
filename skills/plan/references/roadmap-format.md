@@ -49,7 +49,7 @@ After **Epic [NN]**: [what a human can click, run, or call, and with which comma
 - `[seam path]` — stubbed by [EE-SS], replaced by [EE-SS]
 
 ### Output Location
-tasks/YYYY-MM-DD_[slug]/
+_ck-code/tasks/YYYY-MM-DD_[slug]/
 ```
 
 The epic numbers above (`Epic 01`, `Epic 02`, the final `NN_integration-e2e`) are
@@ -141,7 +141,7 @@ verified through a manual API client (`plan` 3.2).
 ## Plan Generated Successfully
 
 **Mode:** New Project
-**Location:** tasks/YYYY-MM-DD_[project-slug]/
+**Location:** _ck-code/tasks/YYYY-MM-DD_[project-slug]/
 **Integration:** [story | epic | plan] — change later with /ck-code:config integration
 **Epics:** [count]
 **Stories:** [total count]
@@ -153,9 +153,9 @@ verified through a manual API client (`plan` 3.2).
 (Every story is sized S/M — single-dispatch. Views regenerated from frontmatter.)
 
 ### Next Steps
-1. Review the generated plan in tasks/
+1. Review the generated plan in _ck-code/tasks/
 2. Adjust stories or sizing as needed
-3. `/ck-code:plan --publish tasks/YYYY-MM-DD_[project-slug]` to publish to GitHub Issues (optional)
+3. `/ck-code:plan --publish _ck-code/tasks/YYYY-MM-DD_[project-slug]` to publish to GitHub Issues (optional)
 4. Start with `/ck-code:build` (pass several story IDs to build independent stories at once)
 ```
 
@@ -166,7 +166,7 @@ verified through a manual API client (`plan` 3.2).
 
 **Mode:** Increment
 **Plan:** [plan title]
-**Location:** tasks/YYYY-MM-DD_[slug]/
+**Location:** _ck-code/tasks/YYYY-MM-DD_[slug]/
 **Integration:** [story | epic | plan] — change later with /ck-code:config integration
 **Epics:** [count]
 **Stories:** [total count]
@@ -181,8 +181,8 @@ verified through a manual API client (`plan` 3.2).
 - M stories: [count]
 
 ### Next Steps
-1. Review the plan in tasks/
-2. `/ck-code:plan --publish tasks/YYYY-MM-DD_[slug]` to publish to GitHub Issues (optional)
+1. Review the plan in _ck-code/tasks/
+2. `/ck-code:plan --publish _ck-code/tasks/YYYY-MM-DD_[slug]` to publish to GitHub Issues (optional)
 3. Start with `/ck-code:build` on the first story in the roadmap
 ```
 
@@ -192,7 +192,7 @@ verified through a manual API client (`plan` 3.2).
 ## Plan Extended Successfully
 
 **Mode:** Continue Existing Plan
-**Location:** tasks/[existing-folder]/
+**Location:** _ck-code/tasks/[existing-folder]/
 **New epics added:** [count] (numbered [NN] to [MM])
 **New stories added:** [total count]
 **Total plan now:** [total epics] epics, [total stories] stories
@@ -202,8 +202,8 @@ verified through a manual API client (`plan` 3.2).
 - Epic [MM]: [Title] ([story count] stories)
 
 ### Next Steps
-1. Review the new epics in tasks/[existing-folder]/epics/
+1. Review the new epics in _ck-code/tasks/[existing-folder]/epics/
 2. ROADMAP.md has been updated with the new epics
-3. `/ck-code:plan --publish tasks/[existing-folder]` to publish the new epics to GitHub
+3. `/ck-code:plan --publish _ck-code/tasks/[existing-folder]` to publish the new epics to GitHub
    Issues (entries already published are reused, never duplicated)
 ```

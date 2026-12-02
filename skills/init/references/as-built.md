@@ -113,13 +113,13 @@ Source docs that describe it: <paths, or none>
 Commit: <short-sha>
 
 Read first, in this order:
-1. docs/architecture/_shared.md — FROZEN; link to it, never restate it, never edit it
-2. docs/architecture/folder-structure.md and tech-stack.md
+1. _ck-code/docs/architecture/_shared.md — FROZEN; link to it, never restate it, never edit it
+2. _ck-code/docs/architecture/folder-structure.md and tech-stack.md
 3. <plugin-root>/skills/design/references/architecture-templates.md § Feature Doc — the template
 4. <plugin-root>/skills/init/references/as-built.md § Template deltas — the as-built changes
 
 Then read the owned source (entry points, routes, services, models, UI) and write exactly
-one file: docs/architecture/features/<slug>/index.md (mkdir -p its folder).
+one file: _ck-code/docs/architecture/features/<slug>/index.md (mkdir -p its folder).
 
 Rules:
 - Frontmatter `slug: <slug>` and `design: built`.
@@ -130,7 +130,7 @@ Rules:
 - ≤ 250 lines. Write no other file. Never commit.
 
 Return exactly this JSON and nothing else:
-{"slug":"<slug>","status":"ok|failed","path":"docs/architecture/features/<slug>/index.md",
+{"slug":"<slug>","status":"ok|failed","path":"_ck-code/docs/architecture/features/<slug>/index.md",
  "lines":<n>,"gaps":["<section: what is undetermined>"],
  "shared_candidates":["<component/table/middleware also used outside this feature>"]}
 ```
@@ -140,24 +140,24 @@ Return exactly this JSON and nothing else:
 ```
 ck-code init — <MODE>
 Project:   <repo name> @ <short-sha>
-Layout:    tasks/VERSION.md → v7 (requires ck-code >= <MIN_PLUGIN>)
+Layout:    _ck-code/tasks/VERSION.md → v8 (requires ck-code >= <MIN_PLUGIN>)
 Guard:     .claude/ck-code-required.sh + .claude/settings.json — <installed | already current>
 
 Dependencies
   <the table from dependencies.md § Report format>
 
 Architecture (as built)          [EXISTING only]
-  docs/architecture/README.md, overview.md, folder-structure.md, tech-stack.md,
+  _ck-code/docs/architecture/README.md, overview.md, folder-structure.md, tech-stack.md,
   _shared.md, configuration.md, dev-guide.md
   features/<slug>/index.md × <n>   (design: built)
   Gaps: <n> [TO BE DEFINED] — <doc: section, …>
-  Source docs read: <n> (listed in docs/architecture/README.md § Source)
-  Archived: <docs/architecture/archive/…, or none>
+  Source docs read: <n> (listed in _ck-code/docs/architecture/README.md § Source)
+  Archived: <_ck-code/docs/architecture/archive/…, or none>
   Shared candidates: <list → /ck-code:design optimize, or none>
 
 Commit these (the guard does nothing until it is committed):
-  tasks/VERSION.md  tasks/.gitignore  .claude/ck-code-required.sh  .claude/settings.json
-  docs/architecture/                 [EXISTING only]
+  _ck-code/tasks/VERSION.md  _ck-code/tasks/.gitignore  .claude/ck-code-required.sh  .claude/settings.json
+  _ck-code/docs/architecture/                 [EXISTING only]
 
 Settings: GitHub issues, trunk branch and board → /ck-code:config
 Next: <the Phase 6 hand-off>

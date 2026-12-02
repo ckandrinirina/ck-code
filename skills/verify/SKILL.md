@@ -1,7 +1,7 @@
 ---
 name: verify
-description: Use when the user wants to manually test a whole feature, plan or epic before promoting it — a checklist of every human check to run, resuming a test session, recording pass or fail results, or reporting an issue found while testing. Not for explaining code (use explain) or for a bug found outside a test session (use fix). Argument is an optional `tasks/<plan>` path, `--epic NN`, or a feature name, plus `--all` (retest passed items too) or `--recheck` (reset, retest from scratch).
-argument-hint: "[tasks/<plan> | --epic NN | <feature name>] [--all | --recheck]"
+description: Use when the user wants to manually test a whole feature, plan or epic before promoting it — a checklist of every human check to run, resuming a test session, recording pass or fail results, or reporting an issue found while testing. Not for explaining code (use explain) or for a bug found outside a test session (use fix). Argument is an optional `_ck-code/tasks/<plan>` path, `--epic NN`, or a feature name, plus `--all` (retest passed items too) or `--recheck` (reset, retest from scratch).
+argument-hint: "[_ck-code/tasks/<plan> | --epic NN | <feature name>] [--all | --recheck]"
 effort: medium
 allowed-tools: Bash(ck-checklist*) Bash(ck-story get*) Bash(ck-plan get*) Bash(ck-view*) Bash(ck-bootstrap*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git branch*) Bash(git rev-parse*) Bash(git add*) Bash(git commit*) Bash(git ls-files*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Skill
 hooks:
@@ -15,7 +15,7 @@ hooks:
 # Verify — Whole-Feature Manual Test Checklist
 
 Builds one checklist of every manual test a feature needs, walks the tester through it, and
-records each result: an index `tasks/<plan>/CHECKLIST.md` plus one file per item, grouped by epic
+records each result: an index `_ck-code/tasks/<plan>/CHECKLIST.md` plus one file per item, grouped by epic
 like the stories (`checklist/NN_<epic-slug>/C-NN_<slug>.md`, cross-epic journeys in
 `checklist/journeys/`), state in YAML frontmatter. A pass ticks the story's human-check box.
 An issue is recorded, then handed to `/ck-code:fix`, which diagnoses it against the right story
@@ -49,13 +49,13 @@ Full matrix: [`workflow-map.md`](../../references/workflow-map.md#misuse-redirec
 
 ## PHASE 0: VERSION GATE (hard gate)
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
-`layout: v7` → **PASS**. Anything else runs the shared
+`layout: v8` → **PASS**. Anything else runs the shared
 [version gate](../../references/version-gate.md) (HARD GATE). Never read or write project
 state before it passes.
 
-`LITE — tasks/PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout: print the
+`LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout: print the
 [wrong-plugin BLOCK](../../references/version-gate.md#lite--wrong-plugin-block), naming the
 `/ck-code-lite:` command to use, and **stop**. Never offer to run `/ck-code:migrate` for it.
 
@@ -63,16 +63,16 @@ state before it passes.
 
 | Argument | Scope |
 |---|---|
-| `tasks/<plan>` | that plan |
-| `--epic NN` | the plan owning `tasks/*/epics/NN_*/` (zero-pad `NN`), with items filtered to epic `NN`. The checklist file is still the plan's |
-| free text | match its keywords against `docs/architecture/features/*/` slugs and `EPIC.md` `slug:`/`title:` lines, as `explain` FEATURE MODE F.1 does. One plan → that plan. Several, or none → list them and stop |
+| `_ck-code/tasks/<plan>` | that plan |
+| `--epic NN` | the plan owning `_ck-code/tasks/*/epics/NN_*/` (zero-pad `NN`), with items filtered to epic `NN`. The checklist file is still the plan's |
+| free text | match its keywords against `_ck-code/docs/architecture/features/*/` slugs and `EPIC.md` `slug:`/`title:` lines, as `explain` FEATURE MODE F.1 does. One plan → that plan. Several, or none → list them and stop |
 | empty | the plans with an open session (`session_scope:` set in `CHECKLIST.md`), else those with open items (`ck-checklist count` > 0), else those with `done` stories holding an unticked human check. Exactly one → use it. Several → `AskUserQuestion`. None → say so and stop |
 
 `--all` or `--recheck` combines with any row above. Each changes only which items the session
 walks (3.1), never how the checklist is built. Both together mean `--recheck`.
 
 **Older layouts.** When `CHECKLIST.md` holds `### C-NN` headings and no `format: 2`, or any
-`ck-checklist` command says the items are ungrouped, run `ck-checklist import tasks/<plan>` first, relay its WARN lines, and commit the conversion
+`ck-checklist` command says the items are ungrouped, run `ck-checklist import _ck-code/tasks/<plan>` first, relay its WARN lines, and commit the conversion
 (`git add` the paths it prints) as `chore(tasks): convert the checklist of <plan> to format 2`.
 
 `--epic` without a two-digit number is an error. Say so and stop. Never guess a plan.
@@ -81,11 +81,11 @@ walks (3.1), never how the checklist is built. Both together mean `--recheck`.
 
 ### 2.1 Read (one parallel batch)
 
-- `tasks/<plan>/OVERVIEW.md` (title, `integration:`), and `ck-checklist summary` +
+- `_ck-code/tasks/<plan>/OVERVIEW.md` (title, `integration:`), and `ck-checklist summary` +
   `ck-checklist list` when `CHECKLIST.md` exists (never read every item file)
 - every `EPIC.md` and story file in scope: frontmatter `id`, `title`, `status`, `files:`,
   and the Acceptance Criteria
-- the feature doc `docs/architecture/features/<slug>/index.md` (slug from the epics), for its
+- the feature doc `_ck-code/docs/architecture/features/<slug>/index.md` (slug from the epics), for its
   `## Flows` and setup facts. Skip it if absent
 
 That batch is the whole of Phase 2's reading. Source files are read later, per item, in 3.2.
@@ -111,7 +111,7 @@ allows.
 
 ### 2.3 Write
 
-With no `CHECKLIST.md`, run `ck-checklist init tasks/<plan> --feature <slug> --title "<plan title>"`,
+With no `CHECKLIST.md`, run `ck-checklist init _ck-code/tasks/<plan> --feature <slug> --title "<plan title>"`,
 then fill its `## Before you test` body. With one, apply the refresh merge rules. Both are in
 [checklist-format.md](references/checklist-format.md). Items come from 2.2 through `ck-checklist new`.
 Then print `ck-checklist summary` as it outputs it: counts, **Retest**, **Waiting on fix**, session.
@@ -123,14 +123,14 @@ Then print `ck-checklist summary` as it outputs it: counts, **Retest**, **Waitin
 - **An open session, and the arguments did not change its scope** (no `--epic`/`--all`, or
   the same ones) → **resume**. Say `Resuming session N at <next C-NN> (last answered C-NN)`.
   `--recheck` never resumes.
-- **`--recheck`** → `ck-checklist start tasks/<plan> [--epic NN] --recheck`. It resets every
+- **`--recheck`** → `ck-checklist start _ck-code/tasks/<plan> [--epic NN] --recheck`. It resets every
   item in scope to `todo` (each previous result kept as `was`) and leaves a fail still waiting
   on its fix as it is. Relay its lines, then commit the paths on its `stage:` line as
   `chore(tasks): reset the checklist of <plan> for a full recheck`. Story ticks stay: the next
   pass finds them already ticked, and a fail goes to `fix` as usual.
-- **Otherwise** → `ck-checklist start tasks/<plan> [--epic NN] [--all]`.
+- **Otherwise** → `ck-checklist start _ck-code/tasks/<plan> [--epic NN] [--all]`.
 
-Print the index's `## Before you test` steps once. Then `ck-checklist next tasks/<plan>`
+Print the index's `## Before you test` steps once. Then `ck-checklist next _ck-code/tasks/<plan>`
 gives the items in order: Retest, then `todo` and `blocked` (plus `pass` and `skip` with
 `--all`, a full retest after a refactor or before a release), epic by epic with journeys last,
 by `C-NN` within an epic, only epic `NN` with `--epic`. When the next item opens a new epic,
@@ -141,7 +141,7 @@ Never reorder or pick items by hand.
 
 Read the two item files `next` printed. For each at `detail: outline`, or short of the
 **detail standard** in [checklist-format.md](references/checklist-format.md#writing-an-item--the-detail-standard),
-write its body in full now, then `ck-checklist set tasks/<plan> C-NN detail=full`. Ground it by reading that item's
+write its body in full now, then `ck-checklist set _ck-code/tasks/<plan> C-NN detail=full`. Ground it by reading that item's
 stories' `files:` directly, in one parallel batch, plus a targeted `grep` for a label or string
 they do not show. Read nothing else, and never dispatch a subagent. A tester who has never seen
 the code must be able to run the item alone, and the item stays terse: exact, never wordy.
@@ -157,8 +157,8 @@ asking for it. Never record an issue without the tester's own words.
 One `ck-checklist record` per answer, the tester's words verbatim:
 
 ```bash
-ck-checklist record tasks/2026-09-24_ariary-paid-games C-04 pass
-ck-checklist record tasks/2026-09-24_ariary-paid-games C-05 fail "the counter still shows 3/10 after sign-in"
+ck-checklist record _ck-code/tasks/2026-09-24_ariary-paid-games C-04 pass
+ck-checklist record _ck-code/tasks/2026-09-24_ariary-paid-games C-05 fail "the counter still shows 3/10 after sign-in"
 ```
 
 `pass`, `fail` (ISSUE), `blocked`, `skip`. The script dates the result, keeps the previous one
@@ -169,7 +169,7 @@ record. Relay any WARN it prints. An ISSUE then goes to 3.4.
 Then commit every path the `stage:` lines printed, on the current branch:
 
 ```bash
-git add tasks/2026-09-24_ariary-paid-games/CHECKLIST.md tasks/2026-09-24_ariary-paid-games/checklist/41_soka-stake-integration/C-04_real-ariary-counter-after-sign-in.md tasks/2026-09-24_ariary-paid-games/epics/41_soka-stake-integration/stories/02_real-ariary-status-read.md
+git add _ck-code/tasks/2026-09-24_ariary-paid-games/CHECKLIST.md _ck-code/tasks/2026-09-24_ariary-paid-games/checklist/41_soka-stake-integration/C-04_real-ariary-counter-after-sign-in.md _ck-code/tasks/2026-09-24_ariary-paid-games/epics/41_soka-stake-integration/stories/02_real-ariary-status-read.md
 git commit -m "chore(tasks): record manual verification for ariary-paid-games"
 ```
 
@@ -183,7 +183,7 @@ The report is `C-NN — expected <the item's Expected> — saw <the tester's wor
 Hand off per [`skill-invocation.md`](../../references/skill-invocation.md):
 
 ```
-→ [verify → fix] /ck-code:fix tasks/2026-09-24_ariary-paid-games/epics/41_soka-stake-integration/stories/02_real-ariary-status-read.md --report "C-04 — expected the real N/10 counter on the fifth card — saw the fixture 3/10 after sign-in"
+→ [verify → fix] /ck-code:fix _ck-code/tasks/2026-09-24_ariary-paid-games/epics/41_soka-stake-integration/stories/02_real-ariary-status-read.md --report "C-04 — expected the real N/10 counter on the fifth card — saw the fixture 3/10 after sign-in"
   reason: C-04 failed during manual verification
 ```
 
@@ -192,24 +192,24 @@ Hand off per [`skill-invocation.md`](../../references/skill-invocation.md):
 - **Skip**: the item stays `fail`. Run the printed command later.
 - **Change arguments**: a different story.
 
-When `fix` returns, run `ck-checklist set tasks/<plan> C-NN fix=NN-SS`, commit the item, and
+When `fix` returns, run `ck-checklist set _ck-code/tasks/<plan> C-NN fix=NN-SS`, commit the item, and
 continue at 3.2 with `ck-checklist next`. When `fix` fails, report the failure and stop, per the contract.
 
 ## PHASE 4: CLOSE
 
-When `next` prints `nothing left in this session`, run `ck-checklist close tasks/<plan>` and
+When `next` prints `nothing left in this session`, run `ck-checklist close _ck-code/tasks/<plan>` and
 commit the index. When the tester stops early, leave the session open: the next run resumes it.
 Print `ck-checklist summary` and the open items by `C-NN`. When nothing is open, say
 the feature is verified and name its promotion as a plain next step:
-`/ck-code:ship --promote tasks/<plan>` at level `plan`, `--promote --epic NN` at level `epic`,
+`/ck-code:ship --promote _ck-code/tasks/<plan>` at level `plan`, `--promote --epic NN` at level `epic`,
 nothing at level `story`. It is a recommendation, not a hand-off. When items remain open,
-the command to resume is `/ck-code:verify tasks/<plan>`, `--all` retests everything, and
+the command to resume is `/ck-code:verify _ck-code/tasks/<plan>`, `--all` retests everything, and
 `--recheck` resets the checklist for a clean retest from the start.
 
 ## RULES
 
-- **Never** write the checklist anywhere but `tasks/<plan>/CHECKLIST.md` and
-  `tasks/<plan>/checklist/`, and never under any format but [checklist-format.md](references/checklist-format.md).
+- **Never** write the checklist anywhere but `_ck-code/tasks/<plan>/CHECKLIST.md` and
+  `_ck-code/tasks/<plan>/checklist/`, and never under any format but [checklist-format.md](references/checklist-format.md).
 - **Never** edit checklist frontmatter by hand. IDs, statuses, results, ticks and the session
   go through `ck-checklist`; this skill writes only Markdown bodies.
 - **Never** create a checklist outside a `/ck-code:verify` run. It is optional.

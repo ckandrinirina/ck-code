@@ -2,7 +2,7 @@
 # ck-bootstrap — install the committed "ck-code is required here" guard.
 #
 # A ck-code project keeps its plan, stories and architecture in a layout only the
-# plugin maintains (tasks/VERSION.md is its stamp). On a machine that never installed
+# plugin maintains (_ck-code/tasks/VERSION.md is its stamp). On a machine that never installed
 # ck-code, none of the /ck-code:* commands exist — and nothing in the plugin can say so,
 # because the plugin is what is missing.
 #
@@ -43,7 +43,7 @@ ck-bootstrap — commit the "ck-code is required here" guard into this project
   ck-bootstrap check      report guard, settings and delivery state (read-only)
   ck-bootstrap remove     delete the guard and unwire it
 
-The guard only ever speaks on a clone where tasks/VERSION.md exists and ck-code is
+The guard only ever speaks on a clone where _ck-code/tasks/VERSION.md exists and ck-code is
 not installed. It is useless until committed — `check` says whether it is.
 EOF
 }
@@ -60,7 +60,7 @@ emit_guard() {
 #
 # Committed with the repo so it runs on ANY clone, including one on a machine that has
 # never installed ck-code. This project stores its plan under the ck-code layout
-# (tasks/VERSION.md), and every command that reads or writes that state ships with the
+# (_ck-code/tasks/VERSION.md), and every command that reads or writes that state ships with the
 # plugin — so a session without it can only improvise around the gap.
 #
 # Best-effort by design: never fails, never blocks, emits one JSON line or nothing.
@@ -69,7 +69,7 @@ EOF
 cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
 
 # Not a ck-code project → not this guard's business.
-[ -f tasks/VERSION.md ] || exit 0
+[ -f _ck-code/tasks/VERSION.md ] || [ -f tasks/VERSION.md ] || exit 0
 
 CFG="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 installed=no
@@ -91,7 +91,7 @@ fi
 [ "$installed" = yes ] && exit 0
 
 say() { printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$1"; }
-STOP='STOP before doing anything else here: do not plan, implement, commit, edit tasks/ or docs/architecture/, and never improvise a stand-in for a /ck-code:* command.'
+STOP='STOP before doing anything else here: do not plan, implement, commit, edit _ck-code/tasks/ or _ck-code/docs/architecture/, and never improvise a stand-in for a /ck-code:* command.'
 
 # A cloud session (CLAUDE_CODE_REMOTE=true) never installs the plugins a repo enables in
 # .claude/settings.json, and the user has no machine of their own there to install it on.
@@ -107,7 +107,7 @@ if [ "${CLAUDE_CODE_REMOTE:-}" = true ] && command -v claude >/dev/null 2>&1; th
   exit 0
 fi
 
-say "⛔ ck-code is REQUIRED in this project and is not installed. This repo keeps its plan, stories and architecture in the ck-code layout (tasks/VERSION.md), and every command that reads or writes that state ships with the plugin. $STOP Give the user these commands and wait: /plugin marketplace add ckandrinirina/ck-code — then /plugin install ck-code@ck-marketplace — then /reload-plugins."
+say "⛔ ck-code is REQUIRED in this project and is not installed. This repo keeps its plan, stories and architecture in the ck-code layout (_ck-code/tasks/VERSION.md), and every command that reads or writes that state ships with the plugin. $STOP Give the user these commands and wait: /plugin marketplace add ckandrinirina/ck-code — then /plugin install ck-code@ck-marketplace — then /reload-plugins."
 EOF
 }
 
@@ -267,9 +267,9 @@ check_delivery() {
 }
 
 # ---- subcommands -------------------------------------------------------------
-# cmd_install intentionally has no tasks/VERSION.md gate (unlike cmd_check below):
+# cmd_install intentionally has no _ck-code/tasks/VERSION.md gate (unlike cmd_check below):
 # the version gate in references/version-gate.md calls `ck-bootstrap install` right
-# after stamping tasks/VERSION.md for a brand-new project, so requiring the stamp
+# after stamping _ck-code/tasks/VERSION.md for a brand-new project, so requiring the stamp
 # to already exist here would make that ordering impossible.
 cmd_install() {
   local had
@@ -296,8 +296,8 @@ cmd_install() {
 
 cmd_check() {
   local had
-  if [ ! -f tasks/VERSION.md ] && [ ! -f "$ROOT/tasks/VERSION.md" ]; then
-    row "project" "no tasks/VERSION.md — not a ck-code project"
+  if [ ! -f _ck-code/tasks/VERSION.md ] && [ ! -f "$ROOT/_ck-code/tasks/VERSION.md" ]; then
+    row "project" "no _ck-code/tasks/VERSION.md — not a ck-code project"
     return 0
   fi
   had=$(guard_installed_version) || had=""

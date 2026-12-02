@@ -3,14 +3,14 @@
 #
 # The counterpart to ck-index.sh: that script WRITES the generated views from story
 # frontmatter, this one READS them and renders. Everything here is a pure function of
-# `tasks/<slug>/STORIES_INDEX.md` — no judgement, no prose, nothing a model needs to
+# `_ck-code/tasks/<slug>/STORIES_INDEX.md` — no judgement, no prose, nothing a model needs to
 # re-derive — so it costs zero tokens to compute and cannot make an arithmetic or
 # dependency-resolution mistake.
 #
 # Usage:
-#   ck-view.sh status   [tasks/<slug>]   # full dashboard (default)
-#   ck-view.sh next     [tasks/<slug>]   # the next ready story + Also Ready
-#   ck-view.sh progress [tasks/<slug>]   # epic rollup, by-size, bottlenecks, milestones
+#   ck-view.sh status   [_ck-code/tasks/<slug>]   # full dashboard (default)
+#   ck-view.sh next     [_ck-code/tasks/<slug>]   # the next ready story + Also Ready
+#   ck-view.sh progress [_ck-code/tasks/<slug>]   # epic rollup, by-size, bottlenecks, milestones
 #   ck-view.sh state                     # project-state probe + counts + routing verdict
 #   ck-view.sh waves --epic NN           # dependency-ordered wave plan for one epic
 #
@@ -28,10 +28,10 @@ CK_HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
 # shellcheck source=scripts/lib/ck-common.sh
 . "$CK_HERE/lib/ck-common.sh"
 
-# Locate tasks/ from any subdirectory, so a run from a dispatched subagent is never a
-# silent no-op. `state` answers for a project with no tasks/ at all.
+# Locate _ck-code/tasks/ from any subdirectory, so a run from a dispatched subagent is never a
+# silent no-op. `state` answers for a project with no _ck-code/tasks/ at all.
 if ! ck_root && [ "${1:-status}" != "state" ]; then
-  echo "ck-view: no tasks/ directory (cwd: $PWD) — run /ck-code:plan first." >&2
+  echo "ck-view: no _ck-code/tasks/ directory (cwd: $PWD) — run /ck-code:plan first." >&2
   exit 0
 fi
 
@@ -48,7 +48,7 @@ while [ "$#" -gt 0 ]; do
     --epic)   EPIC_ARG="${2:-}"; shift 2 || shift ;;
     --epic=*) EPIC_ARG="${1#*=}"; shift ;;
     -h|--help) usage; exit 0 ;;
-    tasks/*)  PLAN_ARG="${1%/}"; shift ;;
+    _ck-code/tasks/*)  PLAN_ARG="${1%/}"; shift ;;
     *)        echo "ck-view: WARN — ignoring unrecognised argument: $1" >&2; shift ;;
   esac
 done
@@ -74,7 +74,7 @@ list_plans() { ck_plans; }
 # ensure_views — regenerate every view when any is missing, unstamped or older than the
 # frontmatter it projects. One ck-index run covers every plan and the epic index.
 ensure_views() {
-  [ -d tasks ] || return 0
+  [ -d _ck-code/tasks ] || return 0
   ck_views_fresh && return 0
   ck_run ck-index >/dev/null 2>&1 || {
     echo "ck-view: WARN — the generated views are stale and ck-index could not be run." >&2
@@ -120,7 +120,7 @@ plan_name() {
     [ -n "$n" ] || n=$(awk '/^# /{sub(/^# +/,""); print; exit}' "$f")
     [ -n "$n" ] && { printf '%s' "$n"; return; }
   fi
-  printf '%s' "${p#tasks/}"
+  printf '%s' "${p#_ck-code/tasks/}"
 }
 
 # Shared awk preamble: the Ready rule, the progress bar, and the maps every mode needs.
@@ -419,22 +419,22 @@ count_existing() {
 
 render_state() {
   local n_specs n_arch n_team n_tasks n_idx n_src ds_linked ds_pending
-  n_specs=$(count_existing docs/specs/*/)
-  n_arch=$(find docs/architecture -name '*.md' 2>/dev/null | head -1 | grep -c . || true)
+  n_specs=$(count_existing _ck-code/docs/specs/*/)
+  n_arch=$(find _ck-code/docs/architecture -name '*.md' 2>/dev/null | head -1 | grep -c . || true)
   n_team=$(count_existing .claude/skills/expert-*/ .claude/skills/guide-*/)
-  n_tasks=$(count_existing tasks/*/)
+  n_tasks=$(count_existing _ck-code/tasks/*/)
   # Tracked source outside docs, plans and tooling: an existing codebase, which
   # /ck-code:init documents as built instead of starting from a spec. Keep this filter in
   # lockstep with init's Phase 1 probe (skills/init/SKILL.md).
   n_src=$(git ls-files 2>/dev/null \
-    | grep -vE '^(docs|tasks|\.claude|\.github)/|^[^/]+\.(md|txt|rst)$|^(LICENSE|\.git|\.editorconfig)' \
+    | grep -vE '^(docs|tasks|_ck-code|_ck-code-lite|\.claude|\.github)/|^[^/]+\.(md|txt|rst)$|^(LICENSE|\.git|\.editorconfig)' \
     | head -1 | grep -c . || true)
   n_idx=0
-  if [ -f tasks/EPICS_INDEX.md ] && ls tasks/*/STORIES_INDEX.md >/dev/null 2>&1; then n_idx=1; fi
-  ds_linked=0; [ -d docs/architecture/design-system ] && ds_linked=1
-  ds_pending=$(grep -l '"awaiting-link"' docs/specs/*/.metadata.json 2>/dev/null | grep -c . || true)
+  if [ -f _ck-code/tasks/EPICS_INDEX.md ] && ls _ck-code/tasks/*/STORIES_INDEX.md >/dev/null 2>&1; then n_idx=1; fi
+  ds_linked=0; [ -d _ck-code/docs/architecture/design-system ] && ds_linked=1
+  ds_pending=$(grep -l '"awaiting-link"' _ck-code/docs/specs/*/.metadata.json 2>/dev/null | grep -c . || true)
   # A brief /ck-code:design wrote with no spec folder is its own pending marker.
-  [ -f docs/design-brief.md ] && [ -d docs/architecture ] && ds_pending=$((ds_pending + 1))
+  [ -f _ck-code/docs/design-brief.md ] && [ -d _ck-code/docs/architecture ] && ds_pending=$((ds_pending + 1))
 
   local counts
   counts=$(awk -F '\t' "
@@ -473,7 +473,7 @@ $AWK_COMMON
   elif [ "$n_tasks" -eq 0 ]; then
     cmd='/ck-code:plan <spec-file>'; why='architecture and team skills exist but nothing is planned'
   elif [ "$n_idx" -eq 0 ]; then
-    cmd='/ck-code:track'; why='tasks/ exists but the generated indexes are missing — track regenerates them'
+    cmd='/ck-code:track'; why='_ck-code/tasks/ exists but the generated indexes are missing — track regenerates them'
   elif [ "$bug" -gt 0 ]; then
     cmd='/ck-code:track next'; why="$bug open bug(s) — a diagnosed bug outranks new work (Bug-Fix Mode)"
   elif [ "$ready" -gt 0 ]; then
@@ -487,8 +487,8 @@ $AWK_COMMON
   else
     # n_tasks is already known > 0 here (the `-eq 0` branch above would have
     # matched otherwise), so this is the only remaining case: indexes and
-    # counts are all empty even though tasks/ exists.
-    cmd='/ck-code:plan'; why='tasks/ exists but carries no story rows — re-check tasks/<slug>/'
+    # counts are all empty even though _ck-code/tasks/ exists.
+    cmd='/ck-code:plan'; why='_ck-code/tasks/ exists but carries no story rows — re-check _ck-code/tasks/<slug>/'
   fi
 
   local dscell='—'
@@ -499,10 +499,10 @@ $AWK_COMMON
   echo
   echo "| Check | Value |"
   echo "|---|---|"
-  printf '| docs/specs/        | %s |\n' "$([ "$n_specs" -gt 0 ] && echo "has ($n_specs)" || echo '—')"
-  printf '| docs/architecture/ | %s |\n' "$([ "$n_arch" -gt 0 ] && echo 'has' || echo '—')"
+  printf '| _ck-code/docs/specs/        | %s |\n' "$([ "$n_specs" -gt 0 ] && echo "has ($n_specs)" || echo '—')"
+  printf '| _ck-code/docs/architecture/ | %s |\n' "$([ "$n_arch" -gt 0 ] && echo 'has' || echo '—')"
   printf '| .claude/skills/    | %s |\n' "$([ "$n_team" -gt 0 ] && echo "$n_team" || echo '—')"
-  printf '| tasks/             | %s |\n' "$([ "$n_tasks" -gt 0 ] && echo "has ($n_tasks)" || echo '—')"
+  printf '| _ck-code/tasks/             | %s |\n' "$([ "$n_tasks" -gt 0 ] && echo "has ($n_tasks)" || echo '—')"
   printf '| generated indexes  | %s |\n' "$([ "$n_idx" -gt 0 ] && echo 'has' || echo '—')"
   printf '| Claude Design      | %s |\n' "$dscell"
   if [ "$total" -gt 0 ]; then
@@ -527,11 +527,11 @@ render_waves() {
   [ "${#epic}" -eq 1 ] && epic="0$epic"
 
   local dirs n
-  dirs=$(find tasks -mindepth 3 -maxdepth 3 -type d -path "tasks/*/epics/${epic}_*" 2>/dev/null)
+  dirs=$(find _ck-code/tasks -mindepth 3 -maxdepth 3 -type d -path "_ck-code/tasks/*/epics/${epic}_*" 2>/dev/null)
   n=$(printf '%s\n' "$dirs" | grep -c . || true)
   if [ "$n" -eq 0 ]; then
-    echo "ck-view: ERROR — no epic $epic in tasks/. Epics present:" >&2
-    find tasks -mindepth 3 -maxdepth 3 -type d -path 'tasks/*/epics/*' 2>/dev/null \
+    echo "ck-view: ERROR — no epic $epic in _ck-code/tasks/. Epics present:" >&2
+    find _ck-code/tasks -mindepth 3 -maxdepth 3 -type d -path '_ck-code/tasks/*/epics/*' 2>/dev/null \
       | sed 's|.*/epics/||' | sort >&2
     exit 1
   fi
@@ -674,7 +674,7 @@ case "$MODE" in
     if [ -n "$PLAN_ARG" ]; then PLANS="$PLAN_ARG"; fi
     NPLANS=$(printf '%s\n' "$PLANS" | grep -c . || true)
     if [ "$NPLANS" -eq 0 ]; then
-      echo "No task plans found in tasks/."
+      echo "No task plans found in _ck-code/tasks/."
       echo "Run /ck-code:plan to generate epics and stories first."
       exit 0
     fi

@@ -10,7 +10,7 @@ the requirement.
 ## The rule
 
 - **Read context before acting.** Before designing or generating anything, read the
-  existing architecture docs (`docs/architecture/`), the spec, and any directly-related
+  existing architecture docs (`_ck-code/docs/architecture/`), the spec, and any directly-related
   source — never re-derive what a doc or the code already states.
 - **Reuse before you build.** Prefer an existing component, pattern, utility, doc
   section, or reference file over authoring a new one. Point to the source instead of

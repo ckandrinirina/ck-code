@@ -73,7 +73,7 @@ CI, because every run spends model tokens. Run it after changing a skill `descri
 `references/prompt-routing.md`, the router in `hooks/mod/`, or guide Mode B.
 
 - **Seeded project:** `evals/_fixture/adopted/`, copied into each run's cwd by
-  `evals/_fixture/scaffold.sh` (`no-arch` variant drops `docs/architecture/`). It is a v7
+  `evals/_fixture/scaffold.sh` (`no-arch` variant drops `_ck-code/docs/architecture/`). It is a v7
   project, so it carries no views; they are regenerated in the run's copy.
 - **Grading:** `routes-to-<skill>` matches `ck-code:<skill>` in the Skill call's input;
   `no-other-ck-code-skill` forbids every other `ck-code:` skill, and `passes-*` checks a

@@ -31,7 +31,7 @@ This skill drafts a **stakeholder-friendly spec** before any technical work.
 If the request is actually something else, STOP and recommend the better skill:
 
 - A spec already exists / ready for architecture → `/ck-code:design`
-- One tiny tweak to an existing `tasks/` plan → `/ck-code:plan` (single-story `--quick` mode)
+- One tiny tweak to an existing `_ck-code/tasks/` plan → `/ck-code:plan` (single-story `--quick` mode)
 
 Full matrix: [`workflow-map.md`](../../references/workflow-map.md#misuse-redirects--am-i-the-right-skill).
 **Next step after this skill:** `/ck-code:design`.
@@ -47,7 +47,7 @@ gaps — don't pad breadth or re-ask what's already clear. See
 Per-feature folder, shared with later design output:
 
 ```
-docs/specs/YYYY-MM-DD_<slug>/
+_ck-code/docs/specs/YYYY-MM-DD_<slug>/
 ├── spec.md           # this skill writes here
 ├── design-brief.md   # PHASE 5, only when a Claude Design link was accepted
 └── .metadata.json    # canonical, generated — see references/templates.md
@@ -68,11 +68,11 @@ table, and the CREATE/ADJUST write procedure.
 
 Resolve `$ARGUMENTS` against on-disk state:
 
-- **slug** → glob `docs/specs/*_<slug>/.metadata.json` → ADJUST
+- **slug** → glob `_ck-code/docs/specs/*_<slug>/.metadata.json` → ADJUST
 - **path** to `spec.md` or its folder → ADJUST
 - **issue URL or `#NNN`** → glob `.metadata.json` files for matching
   `github.issueUrl` → ADJUST if found; otherwise ask
-- **empty** → if any `docs/specs/*/spec.md` exist, list them and gate
+- **empty** → if any `_ck-code/docs/specs/*/spec.md` exist, list them and gate
   CREATE-vs-ADJUST with `AskUserQuestion`; else CREATE
 - **free-text description / unknown path** → CREATE
 
@@ -91,15 +91,15 @@ updates to the end.
 
 The stamp is injected at skill-load time — **do not spend a `Read` on it**:
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
-Reads `layout: v7` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
+Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
 shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
 or newer layout, offers `/ck-code:migrate` for an older one, or a plugin update for a newer
 one (never migrate a newer layout), and stamps. Never read or write project state before
 this PASSes.
 
-`LITE — tasks/PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
+`LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
 [redirect to ck-code-lite](../../references/version-gate.md#lite--redirect-to-ck-code-lite) —
 print its `↪` line, run `ck-code-lite:start` with the brief, and **stop**. Never offer to run `/ck-code:migrate` for it.
 
@@ -119,8 +119,8 @@ print its `↪` line, run `ck-code-lite:start` with the brief, and **stop**. Nev
      conventions, default branches — these take priority over inference)
    - `README.md`, `docs/SPEC.md`, `docs/specifications.md`,
      `docs/product/*`, `docs/functional-spec.md` if present
-   - Glob `docs/architecture/*.md` (the global docs + `README.md` index) and
-     `docs/specs/*/spec.md`. Do NOT read every `docs/architecture/features/*/index.md`;
+   - Glob `_ck-code/docs/architecture/*.md` (the global docs + `README.md` index) and
+     `_ck-code/docs/specs/*/spec.md`. Do NOT read every `_ck-code/docs/architecture/features/*/index.md`;
      open a single feature doc only when this spec extends that existing feature.
 3. Propose a kebab-case ASCII slug from the feature name.
 4. **Setup gate — one `AskUserQuestion` call**, skipping any question already
@@ -209,9 +209,9 @@ Editing rules:
 ### Write local files
 
 ```
-mkdir -p docs/specs/YYYY-MM-DD_<slug>/
-write docs/specs/YYYY-MM-DD_<slug>/spec.md
-write docs/specs/YYYY-MM-DD_<slug>/.metadata.json
+mkdir -p _ck-code/docs/specs/YYYY-MM-DD_<slug>/
+write _ck-code/docs/specs/YYYY-MM-DD_<slug>/spec.md
+write _ck-code/docs/specs/YYYY-MM-DD_<slug>/.metadata.json
 ```
 
 `.metadata.json` is written by the **write procedure** in
@@ -275,9 +275,9 @@ generated from it.
 
 Ask **only** when all three hold. Each is a cheap local check; run them together:
 
-1. Neither `docs/architecture/design-system/` nor `docs/design-brief.md` exists (the project
+1. Neither `_ck-code/docs/architecture/design-system/` nor `_ck-code/docs/design-brief.md` exists (the project
    is not already linked or waiting on a brief).
-2. No sibling `docs/specs/*/.metadata.json` has `designSystem.status` of `awaiting-link`
+2. No sibling `_ck-code/docs/specs/*/.metadata.json` has `designSystem.status` of `awaiting-link`
    or `linked` — glob and read them.
 3. The spec just written or edited has user-visible surfaces (it has a
    *User-facing view* section, or its behaviors describe screens, and the product is not
@@ -305,14 +305,14 @@ against real components and tokens, rather than improvised story by story and re
 
 ### 5.3 On "Yes" — write the brief
 
-Generate `docs/specs/YYYY-MM-DD_<slug>/design-brief.md` from
+Generate `_ck-code/docs/specs/YYYY-MM-DD_<slug>/design-brief.md` from
 [`references/design-brief.md`](references/design-brief.md), deriving every section from the
 spec just written. Then stamp the metadata (canonical rewrite, per the Phase 4 procedure):
 
 ```json
 "designSystem": {
   "status": "awaiting-link",
-  "briefPath": "docs/specs/YYYY-MM-DD_<slug>/design-brief.md",
+  "briefPath": "_ck-code/docs/specs/YYYY-MM-DD_<slug>/design-brief.md",
   "projectId": null, "projectUrl": null, "linkedAt": null
 }
 ```
@@ -360,7 +360,7 @@ Brief block reporting:
 ## NEXT
 
 Once stakeholders sign off and the spec status is `ready-for-design`, hand off to
-`/ck-code:design docs/specs/YYYY-MM-DD_<slug>/spec.md` (the path just written) per
+`/ck-code:design _ck-code/docs/specs/YYYY-MM-DD_<slug>/spec.md` (the path just written) per
 [`skill-invocation.md`](../../references/skill-invocation.md) — one question, the path
 already resolved. The user never retypes it.
 
@@ -375,7 +375,7 @@ in review the next step is stakeholder sign-off, not architecture; say so and st
 When the user marks the spec ready (Phase 4 readiness gate), `status` becomes
 `ready-for-design`. The NEXT hand-off passes the `spec.md` path to `/ck-code:design`, which
 treats it as its input spec, writes the architecture docs under
-`docs/architecture/features/`, sets `linkedDesign` to the feature-doc folder(s) it
+`_ck-code/docs/architecture/features/`, sets `linkedDesign` to the feature-doc folder(s) it
 wrote, and bumps status to `design-in-progress` (design Phase 3.12).
 
 ---

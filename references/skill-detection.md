@@ -7,7 +7,7 @@ the files a story or bug touches.
 ## Step 1 — Read the story's feature doc (feature-scoped)
 
 Architecture docs are **feature-scoped**: each feature owns a self-contained
-`docs/architecture/features/<slug>/index.md` with its components, APIs, data, and
+`_ck-code/docs/architecture/features/<slug>/index.md` with its components, APIs, data, and
 flows. A story reads its **own feature's doc**, not the whole architecture. `design` writes no
 dated delta/journal docs (git is the history); if a pre-v4 project left some beside
 `index.md`, they are inert — `index.md` always carries current truth.
@@ -15,12 +15,12 @@ dated delta/journal docs (git is the history); if a pre-v4 project left some bes
 Read, in a **single parallel tool-call message** (sequential reads here are the
 largest avoidable latency in `build`/`fix` Phase 2):
 
-1. **`docs/architecture/folder-structure.md`** — always (small, universally useful).
+1. **`_ck-code/docs/architecture/folder-structure.md`** — always (small, universally useful).
 2. **The story's feature doc.** The caller already read the generated
-   `tasks/EPICS_INDEX.md` during selection ([`epics-index.md`](epics-index.md)); the
+   `_ck-code/tasks/EPICS_INDEX.md` during selection ([`epics-index.md`](epics-index.md)); the
    story's epic `NN` maps to one row. Read the path in that row's **`Docs`** column
-   (`docs/architecture/features/<slug>/index.md`).
-3. **`docs/architecture/_shared.md`** — only when the work touches cross-cutting infra:
+   (`_ck-code/docs/architecture/features/<slug>/index.md`).
+3. **`_ck-code/docs/architecture/_shared.md`** — only when the work touches cross-cutting infra:
    the feature doc's `## Shared dependencies` section links into it, OR the story's
    Technical Notes / touched paths involve shared concerns (auth, base entities,
    middleware, shared utils). When unsure for a cross-cutting story, read it.
@@ -32,7 +32,7 @@ largest avoidable latency in `build`/`fix` Phase 2):
 layout), plus [`design-system.md`](design-system.md) § Component lookup order, § Design
 fidelity loop and § Fidelity rules — their wording wins over an older copy in `index.md` or
 `guide-design-system`; when `index.md` is absent the project has no design system and nothing
-is read; `docs/replica/<slug>/REPLICA.md` (its `## Tokens`,
+is read; `_ck-code/docs/replica/<slug>/REPLICA.md` (its `## Tokens`,
 `## Components` and the cited rows of `## Screens`) plus the cited screens' reference
 screenshots, for a story whose acceptance criteria cite an `S-NN` — see
 [`replicate.md`](replicate.md).
@@ -41,8 +41,8 @@ screenshots, for a story whose acceptance criteria cite an `S-NN` — see
 is missing: read `folder-structure.md` + `_shared.md` only, and tell the user to run
 `/ck-code:design sync` to scaffold the missing feature doc. The retired layer docs
 (`components.md`, `api-contracts.md`, `database-schema.md`, `data-flow.md`) do not exist
-in a v7 project — the version gate sends any older project to `/ck-code:migrate` before this runs, and
-migrated originals live under `docs/architecture/archive/`. Never read them.
+in a v8 project — the version gate sends any older project to `/ck-code:migrate` before this runs, and
+migrated originals live under `_ck-code/docs/architecture/archive/`. Never read them.
 
 Skip files absent on disk. Do NOT read `ROADMAP.md` here — it is loaded
 only when the story's technical notes reference it.
@@ -130,7 +130,7 @@ follow and the build falls back to generic, un-tailored code.
 First check the project's standing answer:
 
 ```bash
-awk '/^---$/{n++; next} n==1 && /^experts:[[:space:]]*none[[:space:]]*$/{f=1} END{exit !f}' tasks/SETTINGS.md 2>/dev/null && echo "experts: none"
+awk '/^---$/{n++; next} n==1 && /^experts:[[:space:]]*none[[:space:]]*$/{f=1} END{exit !f}' _ck-code/tasks/SETTINGS.md 2>/dev/null && echo "experts: none"
 ```
 
 - **`experts: none`** → the gate never fires. Proceed to Step 5 and report the empty set
@@ -150,7 +150,7 @@ awk '/^---$/{n++; next} n==1 && /^experts:[[:space:]]*none[[:space:]]*$/{f=1} EN
   skill file here as a substitute.
 - **Continue without experts this time** → proceed to Step 5 and report the empty set. The
   user accepted the trade-off; do not re-ask later in the same run.
-- **Never ask in this project** → add `experts: none` to the `tasks/SETTINGS.md`
+- **Never ask in this project** → add `experts: none` to the `_ck-code/tasks/SETTINGS.md`
   frontmatter with a normal `Edit` (create the file with a `---`/`---` frontmatter block when
   it does not exist), then continue as above. The caller commits it with its own work.
   Removing the line re-enables the gate.
@@ -235,14 +235,14 @@ Skills loaded for this implementation:
   `Missing (skipped)` line; omit the line when nothing was skipped.
 - If no project skills exist (4a empty), state:
   `No project skills loaded — run /ck-code:team to generate them.` — or, under
-  `experts: none`, `No project skills loaded (experts: none in tasks/SETTINGS.md).`
+  `experts: none`, `No project skills loaded (experts: none in _ck-code/tasks/SETTINGS.md).`
 
 ## Rules
 
 - **Never** skip the 4a `ls` before loading or warning.
 - **Never** proceed past an empty 4a without the 4a.1 team gate — an interactive caller
   always warns and asks; a sub-agent always warns in its report. The only exception is
-  `experts: none` in `tasks/SETTINGS.md`, which the user chose.
+  `experts: none` in `_ck-code/tasks/SETTINGS.md`, which the user chose.
 - **Never** treat a CLAUDE.md or doc note as evidence that skills are absent — only 4a decides.
 - **Never** infer skill names from training data, or assume any example slug is the real set.
 - **Never** use the `Skill` tool here — project-local `Read` only.

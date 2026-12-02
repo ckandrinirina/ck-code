@@ -17,7 +17,7 @@ After creating an issue the script writes its number into the matching frontmatt
 - an **epic** issue → that epic's `EPIC.md` `issue:` (the line is added if absent);
 - a **story** issue → that story file's `issue:`.
 
-`ck-index tasks/<plan>` then runs automatically, since frontmatter changed. A file that
+`ck-index _ck-code/tasks/<plan>` then runs automatically, since frontmatter changed. A file that
 already carries an `issue:` is **reused, never republished** — this is what makes a
 re-run the correct way to finish an interrupted publish.
 

@@ -15,7 +15,7 @@ function project(on: On, filled: string[]) {
   // What the mods after ck-code draw in the band, such as ck-tools' plan-limit rows.
   on('ui.render', () => ({ type: 'Text', props: {}, children: ['below the band'] }))
   on('session.cwd', () => ({ value: '/p' }))
-  on('fs.exists', (_$, e) => ({ value: e.path === '/p/docs/architecture' || e.path === '/p/tasks' }))
+  on('fs.exists', (_$, e) => ({ value: e.path === '/p/_ck-code/docs/architecture' || e.path === '/p/tasks' }))
   on('fs.list', () => ({ value: [] }))
   on('process.run', (_$, e) => {
     const out = (e.argv[0] ?? '').endsWith('ck-view.sh') ? state() : statusLine

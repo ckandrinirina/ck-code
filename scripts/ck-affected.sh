@@ -146,7 +146,7 @@ is_test() {  # a file a runner executes as a test
 
 is_doc() {
   case "$1" in
-    *.md | *.mdx | *.markdown | docs/* | tasks/* | .github/* | .claude/* | .vscode/* | .idea/* | \
+    *.md | *.mdx | *.markdown | docs/* | tasks/* | _ck-code-lite/* | _ck-code/* | .github/* | .claude/* | .vscode/* | .idea/* | \
     .ck-heavy-tests | LICENSE* | */LICENSE* | .env.example | */.env.example | .env.sample | */.env.sample | .gitignore | */.gitignore | .gitattributes | .editorconfig | CODEOWNERS) return 0 ;;
   esac
   return 1

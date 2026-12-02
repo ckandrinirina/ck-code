@@ -1,6 +1,6 @@
 ---
 name: design
-description: Use when turning a project spec or feature description into feature-scoped architecture docs under docs/architecture/, when an existing website, app or CLI should be copied (`replicate <source>`), or when maintaining those docs — `optimize` (dedup into _shared.md), `sync` (scaffold missing feature docs), or `ds [link]` (link or refresh a Claude Design project or Figma file, create one in Figma, preview it). Argument is a spec path, or `replicate`/`optimize`/`sync`/`ds`. Runs before `plan`.
+description: Use when turning a project spec or feature description into feature-scoped architecture docs, when an existing website, app or CLI should be copied (`replicate <source>`), or when maintaining those docs — `optimize` (dedup into _shared.md), `sync` (scaffold missing feature docs), or `ds [link]` (link or refresh a Claude Design project or Figma file, create one in Figma, preview it). Argument is a spec path, or `replicate`/`optimize`/`sync`/`ds`. Runs before `plan`.
 argument-hint: "[path-to-spec | replicate <url|app|cli cmd|path> | optimize | sync | ds [claude.ai/design, claude.ai/artifact or figma.com URL | figma | preview]]"
 effort: high
 allowed-tools: Bash(ck-bootstrap*) Bash(ck-index*) Bash(awk*) Bash(git ls-files*) Bash(git status*) Bash(git mv*) Bash(mkdir*) Bash(cp*) Bash(date*) Bash(shasum*) Bash(find*) Bash(grep*) Bash(ls*) Bash(sort*) Bash(xargs*) Bash(pbcopy*) Bash(wl-copy*) Bash(xclip*) Bash(ck-replicate*) DesignSync Artifact Skill
@@ -13,7 +13,7 @@ development, and keep that documentation cheap to read as the project grows.
 
 The architecture is a few **global** docs (overview, folder-structure, tech-stack,
 `_shared.md`, configuration, dev-guide) plus one **self-contained feature doc** per
-feature at `docs/architecture/features/<slug>/index.md`. Each feature doc carries
+feature at `_ck-code/docs/architecture/features/<slug>/index.md`. Each feature doc carries
 frontmatter `slug: <slug>` and `design: pending`; a later `build`/`fix` story routes to
 the one doc it needs. There are **no journal/delta docs, no `DESIGN_LEDGER.md`, and no
 layer docs** (`components.md`, `api-contracts.md`, `database-schema.md`, `data-flow.md`) —
@@ -31,7 +31,7 @@ whole design→plan bridge, and every layer's content lives in the feature doc t
   `ds figma` draws the brief in a new Figma file; `ds preview` opens the cached design in a
   browser.
 - **replicate** — capture an existing app (website, Electron, macOS, Android, iOS, CLI, source
-  tree or screenshots) into `docs/replica/<slug>/REPLICA.md`, then design from it.
+  tree or screenshots) into `_ck-code/docs/replica/<slug>/REPLICA.md`, then design from it.
 
 ## ROUTING CHECK (do first)
 
@@ -39,7 +39,7 @@ This skill turns a spec into **architecture docs** (before `plan`) and maintains
 If the request is actually something else, STOP and recommend the better skill:
 
 - No stakeholder spec yet and you want one → `/ck-code:spec` (first)
-- An existing codebase with no spec and no `docs/architecture/`, to be documented as it is built → `/ck-code:init`
+- An existing codebase with no spec and no `_ck-code/docs/architecture/`, to be documented as it is built → `/ck-code:init`
 - Breaking work into epics/stories → `/ck-code:plan` (design comes first)
 - Project is on an older layout (v6 or earlier: committed views, `PROJECT_OVERVIEW.md`, nested team skills, layer/flat docs) → `/ck-code:migrate`
 
@@ -64,15 +64,15 @@ updates to the end.
 
 The stamp is injected at skill-load time — **do not spend a `Read` on it**:
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat tasks/VERSION.md 2>/dev/null || ls tasks/PLAN.md 2>/dev/null | sed 's/^/LITE — /' | grep . || echo "ABSENT — no tasks/VERSION.md"`
+Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
 
-Reads `layout: v7` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
+Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
 shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
 or newer layout, offers `/ck-code:migrate` for an older one, or a plugin update for a newer
 one (never migrate a newer layout), and stamps. Never read or write project state before
 this PASSes.
 
-`LITE — tasks/PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
+`LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
 [redirect to ck-code-lite](../../references/version-gate.md#lite--redirect-to-ck-code-lite) —
 print its `↪` line, run `ck-code-lite:design <url>` for `ds [url]` (`ck-code-lite:design preview` for `ds preview`, `ck-code-lite:design figma` for `ds figma`), `ck-code-lite:start <spec>` for a spec path (`optimize`/`sync` → the BLOCK instead), and **stop**. Never offer to run `/ck-code:migrate` for it.
 
@@ -104,11 +104,11 @@ Spec file path comes from `$ARGUMENTS`.
 a path `/ck-code:spec` just wrote. One probe:
 
 ```bash
-find docs/specs -mindepth 2 -maxdepth 2 -name .metadata.json 2>/dev/null | sort -r \
+find _ck-code/docs/specs -mindepth 2 -maxdepth 2 -name .metadata.json 2>/dev/null | sort -r \
   | xargs grep -l '"status": *"ready-for-design"' 2>/dev/null
 ```
 
-1. **`docs/specs/*/spec.md` whose `.metadata.json` `status` is `ready-for-design`**, newest
+1. **`_ck-code/docs/specs/*/spec.md` whose `.metadata.json` `status` is `ready-for-design`**, newest
    folder first (the `YYYY-MM-DD_` prefix sorts by date). Exactly one → use it and say so in
    one line. Several → one `AskUserQuestion` listing them (newest first, the newest marked
    Recommended).
@@ -136,11 +136,11 @@ size budget in CONTENT SHAPE below still binds.
 Both probes below are independent — run them in **one parallel tool-call message** (or a
 single batched Bash probe), never two round-trips:
 
-1. Glob `docs/architecture/` — does it exist with files?
-2. Check `tasks/` for prior plans, and the codebase for source beyond docs.
+1. Glob `_ck-code/docs/architecture/` — does it exist with files?
+2. Check `_ck-code/tasks/` for prior plans, and the codebase for source beyond docs.
 
 ```
-IF docs/architecture/ exists AND has files → FEATURE MODE
+IF _ck-code/docs/architecture/ exists AND has files → FEATURE MODE
 ELSE                                        → NEW PROJECT MODE
 ```
 
@@ -161,8 +161,8 @@ ADD FEATURE / FULL REFRESH / DIFFERENT PROJECT) from
      rather than write into a path that already exists:
 
      ```bash
-     BACKUP="docs/architecture.backup-$(date +%Y-%m-%d_%H%M%S)"
-     if [ -e "$BACKUP" ]; then echo "refusing: $BACKUP already exists"; else cp -r docs/architecture "$BACKUP"; fi
+     BACKUP="_ck-code/docs/architecture.backup-$(date +%Y-%m-%d_%H%M%S)"
+     if [ -e "$BACKUP" ]; then echo "refusing: $BACKUP already exists"; else cp -r _ck-code/docs/architecture "$BACKUP"; fi
      ```
 
      `%Y-%m-%d_%H%M%S` (not a bare date) is what keeps two refreshes on the same day from
@@ -233,8 +233,8 @@ first](../../references/design-system.md#design-first)). Offer only when the ans
 put a UI in the stack **and both guards below come back empty** — one probe, run once:
 
 ```bash
-ls -d docs/architecture/design-system docs/design-brief.md 2>/dev/null
-find docs/specs -maxdepth 2 -name .metadata.json -exec grep -ho '"status": *"\(none\|awaiting-link\|linked\)"' {} + 2>/dev/null
+ls -d _ck-code/docs/architecture/design-system _ck-code/docs/design-brief.md 2>/dev/null
+find _ck-code/docs/specs -maxdepth 2 -name .metadata.json -exec grep -ho '"status": *"\(none\|awaiting-link\|linked\)"' {} + 2>/dev/null
 ```
 
 - Any output from the first line → a design system is already cached, or a brief is already
@@ -254,8 +254,8 @@ and the cache both draw on them):
 - **Design first** (recommended) → write the brief from
   [`design-brief.md`](../spec/references/design-brief.md), deriving every section from the
   refined answers and the docs just written: into the spec folder when this run's argument was
-  a `docs/specs/*_<slug>/` spec (stamp `designSystem.status: "awaiting-link"` with that
-  `briefPath`), else to `docs/design-brief.md` — the file is then the pending marker. Copy it
+  a `_ck-code/docs/specs/*_<slug>/` spec (stamp `designSystem.status: "awaiting-link"` with that
+  `briefPath`), else to `_ck-code/docs/design-brief.md` — the file is then the pending marker. Copy it
   to the clipboard (`pbcopy`, else `wl-copy`, else `xclip -selection clipboard`, best-effort)
   and print spec PHASE 5.3's three-line hand-off. Never call `DesignSync` for it.
 - **Link one I have** → with a spec folder set `designSystem.status: "awaiting-link"`,
@@ -267,7 +267,7 @@ and the cache both draw on them):
 
 Either way, re-emit the whole file in the canonical key order from
 [`templates.md`](../spec/references/templates.md#write-procedure) — never a text patch. With
-no spec folder, `docs/design-brief.md` and the `design-system/` directory are the guards,
+no spec folder, `_ck-code/docs/design-brief.md` and the `design-system/` directory are the guards,
 which is correct.
 
 Full wording of every question and the CLEAR/PARTIAL confirmation phrasing:
@@ -297,13 +297,13 @@ Present the pre-generation plan (New Project vs Feature content) and confirm via
 ### 3.2 Create Directory
 
 ```bash
-mkdir -p docs/architecture
+mkdir -p _ck-code/docs/architecture
 ```
 
 ### (Feature Mode) Update Strategy
 
 1. **Never delete or overwrite existing content.** Only add or extend.
-2. **One feature = one doc.** Write/extend `docs/architecture/features/<slug>/index.md`
+2. **One feature = one doc.** Write/extend `_ck-code/docs/architecture/features/<slug>/index.md`
    from the Feature Doc template (`mkdir -p` the `<slug>/` folder first). New feature →
    Write the file with frontmatter `slug: <slug>` + `design: pending`; existing feature →
    Read it, Edit the relevant section, and set its frontmatter `design: pending` (design
@@ -315,7 +315,7 @@ mkdir -p docs/architecture
 
 ### 3.3 – 3.10 Generate Each Architecture Document
 
-Generate the files below in `docs/architecture/`. The exact template for each lives in
+Generate the files below in `_ck-code/docs/architecture/`. The exact template for each lives in
 [references/architecture-templates.md](references/architecture-templates.md) — use it
 verbatim, filling placeholders with project-specific content from the spec and answers.
 
@@ -376,10 +376,10 @@ The views are gitignored and disposable — never stage or commit them.
 
 ### 3.12 Close the spec loop (spec-folder input only)
 
-When the spec argument was a `docs/specs/*_<slug>/spec.md` (a `/ck-code:spec` folder —
+When the spec argument was a `_ck-code/docs/specs/*_<slug>/spec.md` (a `/ck-code:spec` folder —
 a sibling `.metadata.json` exists), record the pass back into that metadata: set `status`
 to `design-in-progress` and `linkedDesign` to the array of feature-doc folders this run
-wrote (e.g. `["docs/architecture/features/<slug>/"]`). Change no other field, rewrite the
+wrote (e.g. `["_ck-code/docs/architecture/features/<slug>/"]`). Change no other field, rewrite the
 whole file in the canonical key order from
 [`templates.md`](../spec/references/templates.md#write-procedure) — backfilling any key an
 older ck-code left out — and skip this step entirely for any other spec source.
@@ -414,8 +414,8 @@ The token diet. Operates on the existing feature docs + `_shared.md` — never i
 content, only restructures and reports. Dedup rules and the token report format live in
 [references/maintenance-playbook.md](references/maintenance-playbook.md).
 
-1. **Detect state (read-only):** Glob `docs/architecture/*.md` and
-   `docs/architecture/features/*/index.md`. If `docs/architecture/` does not exist, tell
+1. **Detect state (read-only):** Glob `_ck-code/docs/architecture/*.md` and
+   `_ck-code/docs/architecture/features/*/index.md`. If `_ck-code/docs/architecture/` does not exist, tell
    the user to run `/ck-code:design` first and stop.
 2. **Measure** — report a per-doc token estimate (playbook format) and a total. Count the
    feature docs from step 1 and announce the branch **before measuring the first one**:
@@ -450,11 +450,11 @@ content, only restructures and reports. Dedup rules and the token report format 
 Bring the doc set into lockstep with `EPICS_INDEX` — the "as the project grows" pass. This
 does **not** do layout migration (flat→subfolder, legacy layer docs) — that is `/ck-code:migrate`.
 
-1. **Detect state:** read `tasks/EPICS_INDEX.md`. If missing or lacking the generated
+1. **Detect state:** read `_ck-code/tasks/EPICS_INDEX.md`. If missing or lacking the generated
    header, regenerate it (`ck-index`, local only) then read it. If
-   `docs/architecture/` does not exist, tell the user to run `/ck-code:design` and stop.
+   `_ck-code/docs/architecture/` does not exist, tell the user to run `/ck-code:design` and stop.
 2. For each epic in `EPICS_INDEX`, check whether
-   `docs/architecture/features/<slug>/index.md` exists.
+   `_ck-code/docs/architecture/features/<slug>/index.md` exists.
 3. **Missing** → `mkdir -p features/<slug>/` and scaffold `features/<slug>/index.md` from the
    Feature Doc template (frontmatter `slug`, header + section stubs + a `[TO BE DEFINED]`
    note), using the epic's description for `## Summary`. Set `design:` from whether an epic
@@ -469,13 +469,13 @@ does **not** do layout migration (flat→subfolder, legacy layer docs) — that 
    ambiguous (two candidate docs, or two epics claiming one doc):
 
    ```bash
-   git mv docs/architecture/features/roles docs/architecture/features/role-management
+   git mv _ck-code/docs/architecture/features/roles _ck-code/docs/architecture/features/role-management
    ```
 
    `git mv`, never copy-then-delete — the doc's history is the design history.
 
    Then fix the **inbound links**, which are exactly these three places and no others: the
-   `docs/architecture/README.md` Feature Documents table row; any other feature doc's
+   `_ck-code/docs/architecture/README.md` Feature Documents table row; any other feature doc's
    `## Shared dependencies` entry or prose link pointing at the old folder; and the renamed
    `index.md`'s own `slug:` frontmatter (set it to the epic slug). Its `../../` links to
    `_shared.md` and the globals are unaffected — the folder moved sideways, not deeper.
@@ -483,7 +483,7 @@ does **not** do layout migration (flat→subfolder, legacy layer docs) — that 
    Verify with a grep that must come back **empty** before the step is done:
 
    ```bash
-   grep -rn 'features/roles' docs/architecture/ tasks/ 2>/dev/null
+   grep -rn 'features/roles' _ck-code/docs/architecture/ _ck-code/tasks/ 2>/dev/null
    ```
 
    Any surviving hit is an inbound link the rename missed; fix it and re-run the grep.
@@ -497,7 +497,7 @@ does **not** do layout migration (flat→subfolder, legacy layer docs) — that 
 
 ## PHASE R: REPLICATE AN EXISTING APP
 
-Capture an app the user wants copied and distil it into `docs/replica/<slug>/REPLICA.md` — a
+Capture an app the user wants copied and distil it into `_ck-code/docs/replica/<slug>/REPLICA.md` — a
 spec the design flow turns into architecture docs, so the plan rebuilds it screen by screen.
 [`replicate.md`](../../references/replicate.md) owns the sources, copy policy, pack layout and
 template; run them, never restate them.
@@ -508,10 +508,10 @@ executable, an `.apk`), `cli <command>`, a source-tree path, or screenshot paths
 ### R.1 Identify and ask — one round
 
 Match the source to a row of [§ Sources](../../references/replicate.md#sources): an http(s)
-URL → web; a macOS `.app` or app name → `ck-replicate mac "<app>" --out docs/replica/<slug> --static-only`,
+URL → web; a macOS `.app` or app name → `ck-replicate mac "<app>" --out _ck-code/docs/replica/<slug> --static-only`,
 whose toolkit line routes an Electron app to the `electron` row; a connected phone or an
 `.apk` → android; `cli <command>` → cli; a directory with source → source tree; image paths →
-screenshots. Announce `Replicate: <source> — <kind> → docs/replica/<slug>/`.
+screenshots. Announce `Replicate: <source> — <kind> → _ck-code/docs/replica/<slug>/`.
 
 Then **one `AskUserQuestion`, at most 3 questions** (the source too, when `$ARGUMENTS` named none):
 
@@ -521,7 +521,7 @@ Then **one `AskUserQuestion`, at most 3 questions** (the source too, when `$ARGU
 
 ### R.2 Capture
 
-`mkdir -p docs/replica/<slug>`; append the three ignore lines from
+`mkdir -p _ck-code/docs/replica/<slug>`; append the three ignore lines from
 [§ Pack layout](../../references/replicate.md#pack-layout) to `.gitignore` when absent. Web and
 Electron → `ck-replicate doctor` first. Run the row's command; snap-per-screen kinds loop as
 § Sources says. Relay each command's last line; on a failure take § Sources' fallback.
@@ -535,7 +535,7 @@ Write `REPLICA.md` by [§ REPLICA.md](../../references/replicate.md#replicamd), 
 Source:  <source> (<kind>) · policy <own app|reference only> · fidelity <pixel|structural>
 Screens: <n> (S-01 … S-NN) · tokens <n> · components <n> · entities <n>
 Gaps:    <n> — listed in REPLICA.md § Gaps
-Pack:    docs/replica/<slug>/  (screenshots are git-ignored; REPLICA.md has the recapture command)
+Pack:    _ck-code/docs/replica/<slug>/  (screenshots are git-ignored; REPLICA.md has the recapture command)
 ```
 
 ### R.4 Hand off
@@ -543,12 +543,12 @@ Pack:    docs/replica/<slug>/  (screenshots are git-ignored; REPLICA.md has the 
 One `AskUserQuestion`:
 
 - **Design from it now** (Recommended) → continue into the design flow with
-  `docs/replica/<slug>/REPLICA.md` as the spec path; Phase 2's questions start from its
+  `_ck-code/docs/replica/<slug>/REPLICA.md` as the spec path; Phase 2's questions start from its
   `## Gaps`, and each feature doc lists the `S-NN` screens it owns
   ([§ Planning from a replica](../../references/replicate.md#planning-from-a-replica)).
 - **Write a Claude Design brief first** → the design-first **Design first** answer, with
   `REPLICA.md` as the requirement and its reference screenshots named for the user to attach.
-- **Stop here** → print `/ck-code:design docs/replica/<slug>/REPLICA.md`.
+- **Stop here** → print `/ck-code:design _ck-code/docs/replica/<slug>/REPLICA.md`.
 
 ---
 
@@ -566,25 +566,25 @@ Everything after `ds` in `$ARGUMENTS` is the **link** — a `claude.ai/design` U
 `figma.com` URL, a bare project uuid, or a project name. Empty means "pick from a list" or
 "refresh". Two words are sub-modes instead:
 
-- **`ds preview`** — no `docs/architecture/design-system/` → say so and stop. Otherwise start
+- **`ds preview`** — no `_ck-code/docs/architecture/design-system/` → say so and stop. Otherwise start
   [§ Preview](../../references/design-system.md#preview) with `run_in_background`, relay its URL
   and counts in two lines, say how to stop it, and that a reload shows a later build's shots.
   Nothing else runs.
 - **`ds figma`** — create the design in Figma from the newest brief
-  (`docs/specs/*/design-brief.md` whose `.metadata.json` reads `awaiting-link`, else
-  `docs/design-brief.md`); none → hand off to `/ck-code:spec` to write one, and stop. Then
+  (`_ck-code/docs/specs/*/design-brief.md` whose `.metadata.json` reads `awaiting-link`, else
+  `_ck-code/docs/design-brief.md`); none → hand off to `/ck-code:spec` to write one, and stop. Then
   [figma.md § Create in Figma](../../references/figma.md#create-in-figma); a file URL coming back
   continues as a Figma link below.
 
 **A `figma.com` link** → [figma.md](../../references/figma.md): probe the tier (§ Tiers) and run
-§ Import for it — `mkdir -p docs/architecture/design-system/cards` first, a linked project of
+§ Import for it — `mkdir -p _ck-code/docs/architecture/design-system/cards` first, a linked project of
 another source pairs or replaces as in step 2 — then steps 3–5 below. No `DesignSync` is needed,
 so step 1 is skipped; a cache that is already Figma refreshes by re-running its import with
 `figmaSource`. The report adds the tier and names every frame whose rebuild matched under 98 %.
 
 **A claude.ai artifact link** (checked before any uuid in it) →
 [§ Link from an artifact](../../references/design-system.md#link-from-an-artifact) —
-`mkdir -p docs/architecture/design-system/cards` first, pairing or replacing as in step 2 — then
+`mkdir -p _ck-code/docs/architecture/design-system/cards` first, pairing or replacing as in step 2 — then
 steps 3–5. It needs `Artifact`, not `DesignSync`, so step 1 is skipped; a cache whose manifest
 has `artifactUrl` refreshes from that artifact by § Freshness protocol, never `DesignSync`.
 
@@ -592,12 +592,12 @@ has `artifactUrl` refreshes from that artifact by § Freshness protocol, never `
    needs `Artifact`). If the `DesignSync` tool is unavailable in this session, print the one
    line from [§ When DesignSync is unavailable](../../references/design-system.md#when-designsync-is-unavailable)
    and STOP cleanly. Never error.
-2. **Branch on `docs/architecture/design-system/`:**
+2. **Branch on `_ck-code/docs/architecture/design-system/`:**
    - **Absent, link given** → run
      [§ From a handed-back URL](../../references/design-system.md#from-a-handed-back-url),
      then steps 4–7 of § Linking a project. No picker.
    - **Absent, no link** → run [§ Linking a project](../../references/design-system.md#linking-a-project)
-     steps 1–7. `mkdir -p docs/architecture/design-system/cards` before the first write.
+     steps 1–7. `mkdir -p _ck-code/docs/architecture/design-system/cards` before the first write.
    - **Present** → run [§ Freshness protocol](../../references/design-system.md#freshness-protocol)
      from Tier 0. Announce which tier the run started at in one line. A link resolving to a
      **different** `projectId` than the cached one pairs or replaces per
@@ -605,7 +605,7 @@ has `artifactUrl` refreshes from that artifact by § Freshness protocol, never `
      — asked via `AskUserQuestion` before anything is written, since a replace invalidates
      every cached card.
 3. **Close every pending link** (first successful link only). Glob
-   `docs/specs/*/.metadata.json`; for each whose `designSystem.status` is `awaiting-link`,
+   `_ck-code/docs/specs/*/.metadata.json`; for each whose `designSystem.status` is `awaiting-link`,
    set `status: "linked"`, `projectId`, `projectUrl` (the URL the user supplied, or the
    project's own when picked), and `linkedAt` = today — re-emitting the whole file in the
    canonical key order from

@@ -37,9 +37,9 @@ paths:
 ## Project context
 
 Read on demand; this guide never copies them:
-[`tech-stack.md`](../../../docs/architecture/tech-stack.md) (versions),
-[`folder-structure.md`](../../../docs/architecture/folder-structure.md) (where [technology]
-code lives: [dirs, one line]), [`overview.md`](../../../docs/architecture/overview.md).
+[`tech-stack.md`](../../../_ck-code/docs/architecture/tech-stack.md) (versions),
+[`folder-structure.md`](../../../_ck-code/docs/architecture/folder-structure.md) (where [technology]
+code lives: [dirs, one line]), [`overview.md`](../../../_ck-code/docs/architecture/overview.md).
 
 ## Coding Conventions
 

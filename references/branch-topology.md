@@ -1,7 +1,7 @@
 # Branch Topology — Where Work Lands (Shared Source of Truth)
 
 Three integration levels, chosen **once per plan** and stored in the plan record,
-`tasks/<plan>/OVERVIEW.md`, as `integration:` ([`data-model.md`](data-model.md#plan-record-tasksplanoverviewmd)).
+`_ck-code/tasks/<plan>/OVERVIEW.md`, as `integration:` ([`data-model.md`](data-model.md#plan-record-tasksplanoverviewmd)).
 Everything else on this page is derived from it. `build`, `ship` and `track` link here;
 none of them restates the rule.
 
@@ -15,14 +15,14 @@ none of them restates the rule.
 
 ## Who writes the level
 
-The level is written only through `ck-plan set tasks/<plan> integration=<level>`, which
+The level is written only through `ck-plan set _ck-code/tasks/<plan> integration=<level>`, which
 validates the enum and, for `plan`, records `branch: plan/<slug>` when the field is empty.
 Exactly three callers use it:
 
 | Caller | When |
 |---|---|
 | `plan` | once, when it creates the plan (one question: story / epic / plan) |
-| `/ck-code:config integration <tasks/plan> <level>` | whenever the user decides to change it |
+| `/ck-code:config integration <_ck-code/tasks/plan> <level>` | whenever the user decides to change it |
 | `build` PARALLEL MODE P3 | only to switch a `story`-level plan to `epic`, on the user's answer (see [Parallel mode](#parallel-mode-never-targets-the-trunk)) |
 
 No other skill writes it, and no gate offers to. `build` never asks the level; it shows
@@ -60,12 +60,12 @@ git branch --list "epic/<NN>-*"
 ## Resolution
 
 ```
-<trunk>   = tasks/SETTINGS.md `trunk_branch:` when set — the project's own answer
+<trunk>   = _ck-code/tasks/SETTINGS.md `trunk_branch:` when set — the project's own answer
             else origin/HEAD (git symbolic-ref refs/remotes/origin/HEAD)
             else gh repo view --json defaultBranchRef -q .defaultBranchRef.name
             fallback "main"
-<level>   = ck-plan get tasks/<plan> integration      (empty → story)
-<planbr>  = ck-plan get tasks/<plan> branch           (level plan only)
+<level>   = ck-plan get _ck-code/tasks/<plan> integration      (empty → story)
+<planbr>  = ck-plan get _ck-code/tasks/<plan> branch           (level plan only)
 
 resolve_parent(epic NN, plan)   the branch a story branch is cut from and merged back into
   story | empty  ->  <trunk>
@@ -84,7 +84,7 @@ At level `plan` an epic has no PR of its own: it merges into `<planbr>` locally
 asked for**; it is derived from the level.
 
 **`trunk_branch` settles the `main`/`develop` question once.** A team whose integration
-branch is not the repo default sets it in `tasks/SETTINGS.md`
+branch is not the repo default sets it in `_ck-code/tasks/SETTINGS.md`
 ([`data-model.md`](data-model.md#project-settings-taskssettingsmd)) and `ship` stops asking
 per PR. It is also the branch a PR must merge into for a story to reach
 `delivery: merged` ([`github-projects.md`](github-projects.md#reconciliation--how-delivery-merged-happens)):
@@ -131,7 +131,7 @@ not, and invisible when it is not.
   this story's) — never offer it as a base without naming whose it is.
 - **The user does not want this work to reach `<trunk>` directly** — that is the plan's
   level, not a base override. Name the command that changes it,
-  `/ck-code:config integration tasks/<plan> epic` (or `plan`), and stop; re-resolve after it
+  `/ck-code:config integration _ck-code/tasks/<plan> epic` (or `plan`), and stop; re-resolve after it
   ran. Never write the level from this gate, and never hand-pick a base to simulate one:
   `ship` derives the PR from the *stored* level and would target `<trunk>` anyway.
 
@@ -144,7 +144,7 @@ options:
 
 ```
 Q: "Plan <slug> is at story level — parallel builds merge into an epic branch. Switch it?"
-   > Switch this plan to epic level     ck-plan set tasks/<plan> integration=epic
+   > Switch this plan to epic level     ck-plan set _ck-code/tasks/<plan> integration=epic
      Cancel
 ```
 
@@ -232,12 +232,12 @@ runs `/ck-code:config integration` first; it applies from the next promotion onw
 
 **Every promotion PR records its number.** Opening the epic PR writes that number to the
 epic's `EPIC.md` as `pr:` with `delivery: pr`; opening the plan PR writes it to the plan
-record with `ck-plan set tasks/<plan> pr=<n> delivery=pr`. Those are the pointers a story
+record with `ck-plan set _ck-code/tasks/<plan> pr=<n> delivery=pr`. Those are the pointers a story
 with no PR of its own inherits (story → epic → plan), and without them a story that ships
 only through a promotion PR could never leave *Ready to Ship*
 ([`data-model.md`](data-model.md#two-axes-status-is-work-delivery-is-integration)).
-The PR body's footer comes from `ck-project closes tasks/<plan>/epics/NN_<slug>` or
-`ck-project closes tasks/<plan>` ([`github-projects.md`](github-projects.md#closes--the-pr-footer-is-derived-not-authored)).
+The PR body's footer comes from `ck-project closes _ck-code/tasks/<plan>/epics/NN_<slug>` or
+`ck-project closes _ck-code/tasks/<plan>` ([`github-projects.md`](github-projects.md#closes--the-pr-footer-is-derived-not-authored)).
 
 **Plan gate** — level `plan` only. It fires when every epic of the plan is DONE and merged
 into `<planbr>`.
@@ -246,12 +246,12 @@ into `<planbr>`.
 Q: "All <N> epics of <plan> are merged into <planbr>. Open the PR?"
    > Open PR <planbr> -> <trunk>          or, with a draft open: Mark PR #<n> ready for review
      Push only
-     Not yet                              -> /ck-code:ship --promote tasks/<plan>
+     Not yet                              -> /ck-code:ship --promote _ck-code/tasks/<plan>
 ```
 
 Marking ready is `gh pr ready <n>`. It is the only way a plan PR leaves draft, and it
 never runs while any non-`skip` epic is unmerged into `<planbr>`. A plan PR opened in any
-other way before that point (a hand-opened one, or one `--promote tasks/<plan>` finds
+other way before that point (a hand-opened one, or one `--promote _ck-code/tasks/<plan>` finds
 already open) goes back to draft with `gh pr ready <n> --undo`.
 
 While the draft is open, `ck-project sync` passes the plan PR only to stories that read
