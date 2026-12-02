@@ -172,7 +172,7 @@ if [ "$CONVERT" -eq 1 ] && [ -d _ck-code/tasks ]; then
 strip_key() {
   local f="$1" k="$2" tmp
   grep -q "^$k:" "$f" || return 0
-  tmp="$(mktemp "$f.ck.XXXXXX")"; cp -p "$f" "$tmp"
+  tmp="$(mktemp "$f.ck.XXXXXX")" || die "cannot create a temp file beside $f"; cp -p "$f" "$tmp"
   awk -v key="$k" '
     NR==1 { inb = ($0=="---"); print; next }
     inb && $0=="---" { inb=0; print; next }
@@ -223,7 +223,7 @@ while IFS= read -r plan; do
 
   if [ "$DRY" -eq 0 ]; then
     git mv "$old" "$plan/OVERVIEW.md" || die "git mv $old failed"
-    tmp="$(mktemp)"
+    tmp="$(mktemp)" || die "cannot create a temp file in ${TMPDIR:-/tmp}"
     {
       printf -- '---\nslug: %s\ntitle: %s\nintegration: %s\nbranch: %s\nissue:\npr: %s\ndelivery: %s\n---\n\n' \
         "$slug" "$title" "$level" "$branch" "$plan_pr" "$plan_dv" | sed 's/: $/:/'

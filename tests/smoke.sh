@@ -486,6 +486,18 @@ DOCTOR_PLAN_CLEAN_OUT=$(ck-doctor _ck-code/tasks/2026-01-01_demo 2>&1); DOCTOR_P
 assert_exit "ck-doctor _ck-code/tasks/2026-01-01_demo: exits 0 on the clean fixture" 0 "$DOCTOR_PLAN_CLEAN_RC"
 
 echo
+echo "=== a temp dir that cannot be created fails loudly ==="
+MKT="$(mktemp -d 2>/dev/null || mktemp -d -t ckcode-mkt)"
+printf '#!/bin/sh\necho "mktemp: Permission denied" >&2\nexit 1\n' > "$MKT/mktemp"; chmod +x "$MKT/mktemp"
+for c in ck-index ck-view ck-doctor; do
+  MKT_OUT=$(PATH="$MKT:$PATH" "$c" 2>&1); MKT_RC=$?
+  assert_true "$c: a failed mktemp exits non-zero" "$([ "$MKT_RC" -ne 0 ]; echo $?)"
+  assert_contains "$c: a failed mktemp says so" "$MKT_OUT" "cannot create a temp"
+done
+assert_eq "ck-index: a failed mktemp writes no view" "" "$(git status --porcelain -- _ck-code/tasks)"
+rm -rf "$MKT"
+
+echo
 echo "=== ck-doctor worktree include ==="
 assert_contains "ck-doctor worktree: OK with no gitignored .env" "$DOCTOR_CLEAN_OUT" "no gitignored .env to copy"
 printf '.env\n' > .gitignore; printf 'SECRET=1\n' > .env; printf 'SECRET=\n' > .env.example

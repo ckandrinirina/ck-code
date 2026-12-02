@@ -97,7 +97,7 @@ if [ -z "$REPO" ]; then
   REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || echo '?')"
 fi
 
-WORK="$(mktemp -d)"
+WORK="$(mktemp -d)" || { echo "ck-issues: ERROR — cannot create a temp folder in ${TMPDIR:-/tmp}" >&2; exit 1; }
 trap 'rm -rf "$WORK"' EXIT
 trap 'exit 130' INT TERM
 mkdir -p "$WORK/epicmap" "$WORK/storymap"

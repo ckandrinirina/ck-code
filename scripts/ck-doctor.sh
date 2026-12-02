@@ -44,7 +44,7 @@ command -v python3 >/dev/null 2>&1 || HAVE_PY=0
 # Used only when version-gate.md is unreadable (a copied-out script); plugin-doctor's
 # layout-const check keeps this in lockstep with the gate.
 FALLBACK_LAYOUT="v8"
-TMP="$(mktemp -d)"
+TMP="$(mktemp -d)" || { echo "ck-doctor: ERROR — cannot create a temp folder in ${TMPDIR:-/tmp}; nothing was checked" >&2; exit 1; }
 trap 'rm -rf "$TMP"' EXIT
 
 row() {
