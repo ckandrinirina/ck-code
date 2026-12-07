@@ -5,6 +5,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.2.0] — 2026-12-07
+
+No test runs twice on the same code: a test that will run later is not launched now.
+
+### Added
+- **ck-qa `run --covers` / `green`**: a passing run records the test files it covered against the code state — the tree without `_ck-code*/` and Markdown, so a story status flip never voids it. `green` lists the files that still have to run.
+- **ck-affected `--skip-green`** (story scope only): a story's background run leaves out the test files its own check (6.3) just passed on this exact code. Area scope (waves, the epic-completing story, level `story`) never skips — it stays the backstop.
+- **ck-heavy**: `linked` and `affected` leave out every heavy spec a builder passed on this exact code, and `scope` reports them as `green=N` — so the PR never re-runs a 5–15 min spec that already passed on the code being pushed.
+
+### Changed
+- **build** (story-cycle): GREEN runs only the current cycle's test, and the loop ends with one run of the story's test files (was the whole set every cycle); 6.2 applies every refactoring, then runs the tests once (was once per refactoring); the own check takes `--reuse` and `--covers`.
+
+### Fixed
+- **ck-qa state**: the throwaway index is copied with its mtime (`cp -p`), so git's racy-entry check still sees a file edited in the same second as the last commit at the same size. Before, such an edit could be missed and a stale pass reused.
+
 ## [8.1.0] — 2026-12-07
 
 Fewer, stronger tests — the essential-tests policy ck-oneshot proved, brought to the build loop without dropping a gate.
