@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.1.0] — 2026-12-07
+
+Fewer, stronger tests — the essential-tests policy ck-oneshot proved, brought to the build loop without dropping a gate.
+
+### Changed
+- **build / story-implementer / qa-validator** (`test-craft.md` § Which criteria get a test): test-first now applies to every criterion with logic — business rules, validation, permissions, state, algorithms, and every bug fix. A criterion with none (static UI, copy, styles, config, wiring, pass-through CRUD) gets no unit test: the own check, the reviewer's `file:line` citation and the manual test prove it, and it is never `NOT-COVERED`. Unsure means logic. The test-prune scan deletes a test of a review-checked criterion.
+- **plan**: the Integration & E2E epic covers 3–5 critical journeys for the whole plan, never one per story or edge case; edge cases belong to the unit tests of the logic that has them.
+
+### Added
+- **migrate --tests [--dry-run]**: trims an existing project's suite, on any layout — times it, declares heavy suites out of the build, parallelises a serial runner, removes fixed sleeps, and deletes or merges duplicate, trivial and implementation-coupled tests, in one revertable commit. Never touches production code, never removes the only test of a logic behaviour or a regression test, and commits only on a green suite with no coverage drop. Routed from free-text prompts too.
+
 ## [8.0.1] — 2026-12-02
 
 ### Fixed
