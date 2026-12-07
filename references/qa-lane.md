@@ -25,13 +25,16 @@ wait as a background Bash call. Nothing here waits.
 A call the harness refuses in that message is sent again on its own.
 
 ```bash
-cd <component> && ck-qa start <id> --base <Base SHA> [--parallel] test="@ck-affected {base} [--area] --command '<full row>' '<row narrowed>'" lint='<full lint row>' types='<typecheck row>' build='<build row>'
+cd <component> && ck-qa start <id> --base <Base SHA> [--parallel] test="@ck-affected {base} [--area | --skip-green] --command '<full row>' '<row narrowed>'" lint='<full lint row>' types='<typecheck row>' build='<build row>'
 ```
 
 ```bash
 cd <component> && ck-qa wait <id> --end      # Bash run_in_background: true — its end notifies you
 ```
 
+- **No test runs twice on the same code.** Story scope takes `--skip-green`: a test file the
+  own check (6.3) passed on this exact code (`ck-qa run --covers`) is not run again. Area scope
+  never skips — it is the backstop. Any code change since makes a file run again.
 - The rows and the scope are [qa-scope.md](../skills/build/references/qa-scope.md)'s. `{base}` is
   resolved in the lane: the last commit that passed this command, never older than `--base`, and
   reaching back over a run that has not passed. `@` means the output of the command is the

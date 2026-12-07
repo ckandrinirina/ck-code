@@ -231,8 +231,8 @@ run. If not, stop and run Phase 2 now, because implementation must apply the loa
 experts/guides.
 
 **5.2 Implement.** Write only what the current test needs: create or modify the files from
-the story's `files:` as it requires, run the story's test files, and stop as soon as they
-pass. Don't over-engineer and don't build ahead of the next test. **Rules:** follow the Phase 3 SOLID plan + loaded guide/expert standards; reuse
+the story's `files:` as it requires, run **this cycle's test** (its file, or the runner's
+name filter), and stop as soon as it passes. Don't over-engineer and don't build ahead of the next test. **Rules:** follow the Phase 3 SOLID plan + loaded guide/expert standards; reuse
 existing code (check `_ck-code/docs/architecture/`, scan files); simplest code that passes; write to
 the clean-code and comment standard in [`code-craft.md`](../../../references/code-craft.md) —
 names that explain themselves, comments only where they say *why*, in the fewest precise
@@ -242,9 +242,11 @@ story's `files:` set gets one line in a `## Unplanned Changes` body section in t
 pass: `- <path> — <what> — <why>`. Record at the moment of change; empty section = omit the
 heading.
 
-**5.3 Run tests — confirm GREEN, then loop.** **Expected: ALL of the story's tests PASS.**
+**5.3 Run tests — confirm GREEN, then loop.** **Expected: this cycle's test PASSES.**
 On failure read the output and fix the implementation (NOT the tests, unless a test itself
-has a bug); re-run until green, then **return to 4.3** for the next behaviour. When every acceptance
+has a bug); re-run until green, then **return to 4.3** for the next behaviour. Earlier cycles'
+tests are not re-run each cycle: the loop ends with **one** run of the story's test files, which
+proves they all still pass. When every acceptance
 logic criterion has a passing test and every review-checked one is implemented, report the loop
 as **one line** (output-blocks) and mark the test-drive task(s) `completed`.
 
@@ -271,8 +273,9 @@ routes, no template. **Then the comment & readability scan** — the four checks
 tests this story added or changed, same routes, with its deletion guards. Each hit from any
 of the three scans is an ISSUE for 6.2 like any SOLID violation.
 
-**6.2 Apply refactorings.** For each issue: apply the refactoring, run the story's test files (must stay green),
-revert and reconsider if they break. Common refactorings: collapse a reimplementation into
+**6.2 Apply refactorings.** Apply every issue's refactoring, then run the story's test files
+**once** (must stay green) — never once per refactoring. Red → revert the last refactorings one
+at a time until green, and reconsider the one that broke it. Common refactorings: collapse a reimplementation into
 the existing code, delete dead code, delete or merge a pruned test, inline a single-caller wrapper, delete a restating
 comment, add the missing *why* line, extract function, rename,
 introduce interface/trait for dependency inversion, split large functions, move code to the
@@ -285,8 +288,12 @@ One call, after the last refactor, on what this story wrote — the cheap failur
 suite:
 
 ```bash
-ck-qa run EE-SS --parallel own='<test row> <this story's test files>' lint='<lint row> <changed files>' types='<typecheck row>'
+ck-qa run EE-SS --parallel --reuse --covers '<this story's test files>' own='<test row> <this story's test files>' lint='<lint row> <changed files>' types='<typecheck row>'
 ```
+
+`--reuse`: `own` written exactly as 6.2's run reports `REUSED` when no edit followed it — it never
+runs twice on the same code. `--covers`: on PASS the story's test files are recorded green on
+this code, and the background run's story scope skips them (`--skip-green`).
 
 `own` is the story's own test files (Catch2: the test binaries with their `-# '[#Tags]'`). Drop
 `lint` when the linter takes no paths, and `types` when the stack has no separate typecheck (a

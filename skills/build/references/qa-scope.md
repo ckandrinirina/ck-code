@@ -114,7 +114,7 @@ costs nothing:
 
 | Scope | `test=` |
 | --- | --- |
-| story, every runner | `"@ck-affected {base} --command '<full row>' '<row narrowed>'"` |
+| story, every runner | `"@ck-affected {base} --skip-green --command '<full row>' '<row narrowed>'"` |
 | area, every runner | `"@ck-affected {base} --area --command '<full row>' '<row narrowed>'"` |
 
 The **narrowed row** is the full test row with the files spliced in: `{files}` is the test

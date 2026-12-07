@@ -44,7 +44,7 @@ where the run has no such commit, it is its own commit: `chore(tests): declare t
 - **Run only the file you wrote or edited**, for RED and for GREEN, one file at a time:
 
   ```bash
-  ck-qa run 69-03-heavy db="$(ck-heavy command db only prisma/tests/late-recovery-request.e2e.spec.ts)"
+  ck-qa run 69-03-heavy --covers 'prisma/tests/late-recovery-request.e2e.spec.ts' db="$(ck-heavy command db only prisma/tests/late-recovery-request.e2e.spec.ts)"
   ```
 
   Run it from the repo root. Re-run it only after a change meant to turn it green. A spec no
@@ -80,6 +80,11 @@ asked (3.3, or §6.5's promotion question), "Run the heavy tests before the PR?"
    equals linked or whole
 3. `Whole suite (92 files)`
 4. `Skip`
+
+**Never twice on the same code.** `linked` and `affected` already leave out every spec a builder
+passed on this exact code (its `--covers` run above); `green=N` on the scope line counts them —
+name it in the question (`Linked only (3 files, 2 already green)`). Code changed since, by this
+story or another, makes a spec run again. `whole` never skips.
 
 A linked count of 0 drops option 1. Then, on the branch the PR opens from, after the commit and
 **before the push**, run every suite with a non-zero count in one call, without `--parallel`:
