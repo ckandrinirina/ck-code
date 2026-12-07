@@ -122,7 +122,7 @@ issues stay valid.
 - **Epic and story planning** — S/M-sized stories with dependency graphs in `_ck-code/tasks/`
 - **GitHub Issues integration** — `plan --publish` pushes the plan, its epics or its stories to GitHub Issues in one `ck-issues` call (rate-limit pacing, `issue:` write-back, epic→story relinking, and native **sub-issue** links that give each epic a progress bar); the created issue number is stored in each story's `issue:` frontmatter, so `ship` links by number (never by fragile title matching). Re-running finishes an interrupted publish — nothing is ever created twice. Starting a story assigns its linked issue to whoever runs `build` (an `--epic NN` run claims the epic issue too), so GitHub shows who owns the work in flight — additive, so an existing assignee is never removed
 - **GitHub Projects board sync** — the board is a *generated view* of story frontmatter, like the indexes: `ck-project sync` computes the column each card belongs in from `status` **and** `delivery`, and pushes only the differences, so it can't drift and is safe to re-run. Each sync re-asks GitHub what happened to every recorded PR, so a merge you clicked in the browser lands on the board with nothing running locally — and a story you merged straight to the trunk with no PR at all is detected from git and moved to Done, instead of sitting in Ready to Ship forever. ck-code adapts to whatever columns your board already has (an unmapped role is skipped, never an error) or provisions a seven-column board — Blocked · Todo · In Progress · Ready to Ship · In Review · Bugs · Done — for a new project. `/ck-code:config board` sets it up; `build` and `ship` keep it current, and `/ck-code:doctor --fix` repairs any drift
-- **Test-Driven Development (TDD) enforcement** — red/green one behaviour at a time, then refactor; no production code without a failing test first, and never the whole suite written up front
+- **Test-Driven Development (TDD) enforcement, where it pays** — red/green one behaviour at a time, then refactor; no logic (rules, validation, permissions, state, algorithms, every bug fix) without a failing test first, and never the whole suite written up front. Criteria with no logic — static UI, copy, config, wiring, pass-through CRUD — get no unit test: the typecheck, the reviewer and the manual test check them. End-to-end specs cover only the 3–5 critical journeys of a plan. Fewer, stronger tests, so the build spends its time building
 - **Minimal test suite** — `build` writes only the tests a real regression would need (`references/test-craft.md`): behaviour through the public surface, and edge cases only where the code branches on them. The refactor phase prunes the story's duplicate, scaffolding, implementation-coupled, trivial and oversized tests, but never the only test of an acceptance criterion or a bug's regression test, and QA verifies the prune ran
 - **SOLID + redundancy checks** — every implementation is reviewed against the five principles, then its diff is scanned for code the repo already has: reimplementations, copy-paste, dead code, single-caller wrappers, and options no acceptance criterion asked for
 - **Clean-code and comment standard** — `build` writes to one shared bar (`references/code-craft.md`): self-explaining names, small functions, idiomatic error handling, and comments only where they say *why*. The refactor phase scans the diff for restating comments, missing rationale, missing doc comments and readability, and QA verifies the scan ran; generated tech guides refine the standard per project, never lower it
@@ -258,6 +258,19 @@ script, not prose the model re-derives:
 - `_ck-code/tasks/VERSION.md` becomes `layout: v8` and `requires: ck-code >= 7.36.0`.
 
 It refuses a dirty tree, keeps each file's own formatting, and a second run does nothing.
+
+**A slow test suite** — on any project, migrated or not — trims in one revertable commit:
+
+```bash
+/ck-code:migrate --tests
+```
+
+It times the suite, declares the database and browser suites as heavy (they run once per PR,
+not on every story), parallelises a serial runner, removes fixed sleeps, and deletes or merges
+duplicate, trivial and implementation-coupled tests. It never touches production code, never
+removes the only test of a logic behaviour or a regression test, and commits only when the
+suite is green and coverage has not dropped. `--dry-run` shows the before → after estimate first.
+
 Every change-producing skill blocks an older project until it is migrated, and the session
 start says so.
 
