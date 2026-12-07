@@ -1,9 +1,9 @@
 ---
 name: migrate
-description: Use when a change-producing skill's version gate has blocked an older ck-code project (layout v7, files still at tasks/ and docs/architecture/), when the user asks to upgrade a project to layout v8, when the same epic number is used by more than one plan folder, or when a ck-code-lite project or a stopped /ck-oneshot:shot run should move to the full ck-code workflow.
-argument-hint: "[--dry-run]"
+description: Use when a change-producing skill's version gate has blocked an older ck-code project (layout v7, files still at tasks/ and docs/architecture/), when the user asks to upgrade a project to layout v8, when the same epic number is used by more than one plan folder, when a ck-code-lite project or a stopped /ck-oneshot:shot run should move to the full ck-code workflow, or when an existing project's test suite is too slow or too large and should be trimmed without losing coverage (--tests).
+argument-hint: "[--tests] [--dry-run]"
 effort: medium
-allowed-tools: Bash(ck-migrate*) Bash(ck-bootstrap*) Bash(ck-index*) Bash(ck-doctor*) Bash(git status*) Bash(git add*) Bash(git commit*) Bash(git mv*) Bash(git branch*) Bash(git rev-parse*) Bash(git ls-files*) Bash(gh pr list*) Bash(gh issue list*) Bash(find*) Bash(grep*) Bash(ls*) Bash(awk*) Bash(sed*) Bash(sort*) Bash(wc*) Bash(date*) Bash(mkdir*) Bash(mv*) Bash(rm*) Bash(rmdir*) Skill
+allowed-tools: Bash(ck-migrate*) Bash(ck-qa*) Bash(ck-heavy*) Bash(git log*) Bash(ck-bootstrap*) Bash(ck-index*) Bash(ck-doctor*) Bash(git status*) Bash(git add*) Bash(git commit*) Bash(git mv*) Bash(git branch*) Bash(git rev-parse*) Bash(git ls-files*) Bash(gh pr list*) Bash(gh issue list*) Bash(find*) Bash(grep*) Bash(ls*) Bash(awk*) Bash(sed*) Bash(sort*) Bash(wc*) Bash(date*) Bash(mkdir*) Bash(mv*) Bash(rm*) Bash(rmdir*) Skill
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -21,12 +21,13 @@ Converts an older ck-code project, a ck-code-lite project or a stopped one-shot 
 `_ck-code/tasks/VERSION.md` stamp. The [version gate](../../references/version-gate.md) of every
 change-producing skill routes older projects here. This skill never gates itself.
 
-Three paths, chosen by Phase 1:
+Four paths — `--tests` picks TESTS, Phase 1 picks the others:
 
 | Path | Source | How |
 |---|---|---|
 | **V7** | a v7 project at the root (`tasks/`, `docs/architecture/`) | `ck-migrate v8`, the tested deterministic converter: moves everything into `_ck-code/` |
 | **RENUMBER** | one epic number used by more than one plan folder, on any layout | [references/renumber-epics.md](references/renumber-epics.md), then its own commit |
+| **TESTS** | `--tests`: any project with a test suite, whatever its layout | [references/test-trim.md](references/test-trim.md) — fewer, faster tests that catch the same bugs; production code untouched |
 | **LITE** | a ck-code-lite plan (`_ck-code-lite/tasks/PLAN.md`, or `tasks/PLAN.md` from before lite 1.28.0), or a one-shot run that stopped before its hand-over (`.ck-oneshot/PLAN.md`) | [references/lite-migration.md](references/lite-migration.md), straight to v8 |
 
 Every path ends in **one revertable commit**. Rollback is `git reset --hard <sha>` with
@@ -50,6 +51,13 @@ and drop a phase the routing skips. Never batch the updates to the end.
    ask the user to commit or stash first.
 3. **Record the rollback SHA** with `git rev-parse HEAD` and report it. Nothing is
    committed here. Phase 5 compares `HEAD` against it.
+
+## PHASE T: TRIM THE TEST SUITE (`--tests` only)
+
+Skips Phases 1–4: the layout is not read and nothing is converted. Open
+[references/test-trim.md](references/test-trim.md) and follow T1–T5 whole, carrying
+`--dry-run`. Its T3 question is this path's confirmation, its commit the one revertable commit,
+and its T5 the report; then Phase 5's commit assertion alone.
 
 ## PHASE 1: DETECT AND PREVIEW (read-only)
 
@@ -192,4 +200,5 @@ with `Dry run — no file was written. Re-run /ck-code:migrate without --dry-run
 - **Never renumber the oldest plan, rename a branch that has an open PR, or rewrite an id in prose without asking** (Phase R).
 - **Never merge a lite plan into an existing plan folder**, never write epics before the L2 grouping is confirmed, and never leave `_ck-code-lite/tasks/PLAN.md` live after a lite migration.
 - **Never take over a one-shot run that is still `issues` mode** — `.ck-oneshot/mode` reading `issues` belongs to a lite or plain project's issue run, not a plan to convert.
+- **`--tests` never edits production code, never removes the only test of a logic behaviour or a regression test, and never commits on a red suite or a coverage drop** — every removal names the test that still covers its path ([test-trim.md](references/test-trim.md#t2--findings-highest-payoff-first)).
 - **Never edit `.claude/settings.json` without the Swap confirmation**, and never touch a key other than the two `enabledPlugins` entries. `ck-bootstrap install` is exempt, so the report names the final value of both keys.

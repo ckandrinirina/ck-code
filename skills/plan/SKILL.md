@@ -418,8 +418,12 @@ Rules:
   click path, the CLI command — the raw API only for a headless project or a message-bus
   seam no surface reaches), asserting cross-component behavior and the seams from 2.7 —
   not more unit tests, and never a manual API-client walkthrough.
-- **Each E2E story is still S or M, one dispatch** (3.2). When coverage exceeds one
-  dispatch, split by journey (happy-path, error/edge, each integration point) — never one oversized E2E story.
+- **3–5 critical journeys for the whole plan**, never one per story or per edge case: each is the
+  path of a `must` requirement a user would notice broken first (sign in, the core
+  create-and-see flow, checkout). Edge and error cases belong to the unit tests of the logic
+  that has them ([test-craft.md](../../references/test-craft.md#which-criteria-get-a-test)).
+- **Each E2E story is still S or M, one dispatch** (3.2). When the journeys exceed one
+  dispatch, split by journey — never one oversized E2E story.
 - Its specs are heavy ([heavy-tests.md](../../references/heavy-tests.md)): one spec file per journey, so
   the story can run its own file alone and the rest wait for the PR.
 - Give each an ordered `## Implementation Tasks` list: set up fixtures → drive the flow → assert observable outcomes.

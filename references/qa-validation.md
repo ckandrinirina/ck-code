@@ -26,7 +26,10 @@ For bug-fix flows, also `Read(".claude/skills/expert-analyst/SKILL.md")`.
 
 For EACH acceptance criterion in the original story:
 
-- Confirm a test covers it (Phase 4 / Phase 6 should have produced it).
+- Classify it per [`test-craft.md` § Which criteria get a test](test-craft.md#which-criteria-get-a-test).
+  **Logic** → confirm a test asserts it; none is **NOT-COVERED**. **Checked by review** →
+  confirm the code meets it at `file:line`; a missing test is never a finding there, and an
+  added test for it is a test-prune finding (Trivial). Unsure → logic.
 - Confirm the implementation fulfils it.
 - Mark **PASS** or **FAIL** with explanation.
 

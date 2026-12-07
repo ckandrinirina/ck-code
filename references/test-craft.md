@@ -11,12 +11,39 @@ behaviour.** Adding a test has a cost: it runs on every cycle and every QA pass,
 breaks on every refactor that touches what it pins. A test that would catch no bug another
 test misses costs that much and protects nothing.
 
+## Which criteria get a test
+
+Decide per acceptance criterion, before its first test, and say it in the 4.3 line
+(`AC2: checked by review — static copy`). A test exists where a wrong edit could break
+behaviour **without** a compile, type or lint error; everywhere else the own check, the
+reviewer and the manual test already catch the break, and a test only adds runtime.
+
+| **Logic: test-first** | **Checked by review: no unit test** |
+|---|---|
+| business rules, pricing, totals, quotas, dates | static pages, layout, copy, labels, styles |
+| validation and parsing of input, formats, limits | config, wiring, routes, DI, the app entry, re-exports |
+| permissions, auth decisions, state transitions | CRUD that only passes a contract's fields through |
+| a non-trivial algorithm (sort, schedule, match, merge) | types, seed data, constants, a framework doing what it documents |
+| error handling the criterion names, a data migration | a component that only renders the props it is given |
+| every bug fix: its reproduction test, always | |
+
+- **Unsure → logic.** A criterion that mixes both gets a test for its logic part only.
+- **Checked by review** still needs proof: the reviewer cites the `file:line` that meets it, the
+  own check (typecheck, lint, build) is green, and the manual test exercises it. It is never
+  `NOT-COVERED`.
+- **Cases per file:** the main path, plus the edge or error a criterion names or the code
+  branches on — typically 3–8. A test that already asserts a value the story changes is still
+  updated first (QUICK's rule), whatever the column.
+- **End-to-end specs** exist only for a critical journey — the path of a `must` requirement a
+  user would notice broken first — and a plan has 3–5 of them, never one per story. They are
+  heavy ([`heavy-tests.md`](heavy-tests.md)): written and run alone, the rest wait for the PR.
+
 ## What to write
 
 - **Behaviour, through the public surface.** Test what a caller or user observes: return
   values, emitted events, persisted state, rendered output. Test through the module's
   exported API, never a private helper, internal field or call order.
-- **One test per behaviour, not per function.** Every acceptance criterion gets at least one
+- **One test per behaviour, not per function.** Every logic criterion gets at least one
   test. A second test is justified only by a distinct branch or outcome.
 - **Edge and error cases only where the code has them.** Add a test for empty input, a limit
   or a failure only when the story's code has a branch that handles it, or a criterion names
@@ -67,14 +94,14 @@ comment & readability scan. Five checks, in order. Each hit is an ISSUE for 6.2:
 3. **Implementation-coupled** — the test reads internals, asserts on mock-call order, or
    would fail after a behaviour-preserving refactor. Rewrite it against the public
    surface, or delete it when a behaviour test already covers it.
-4. **Trivial or speculative** — anything on the *Never write* list, or an edge case the code
-   has no branch for. Delete it.
+4. **Trivial or speculative** — anything on the *Never write* list, a test of a criterion
+   checked by review, or an edge case the code has no branch for. Delete it.
 5. **Oversized** — one test asserts several unrelated behaviours, or its setup is mostly
    noise. Split it by behaviour or trim the setup to what the assertion needs.
 
 **Deletion guards — never prune:**
 
-- the **only** test that covers an acceptance criterion
+- the **only** test that covers a logic criterion (unsure means logic)
 - the reproduction or regression test of a bug (`fix` 4.2, Bug-Fix Mode, 8.5.3)
 - a test the story did not add; pre-existing tests are out of scope
 - a test the loaded conventions guide requires (a contract test, a smoke test)
@@ -90,4 +117,4 @@ leads to edge-case tests with no branch behind them, tests pinned to internals t
 change, and tests left over from helping build the code that nobody deletes. Each one makes
 every later cycle, QA pass and refactor slower. Writing one behaviour at a time and
 running a scan to delete leftovers keeps the suite at the size its behaviour needs: every
-criterion covered, nothing covered twice.
+logic criterion covered, nothing covered twice.

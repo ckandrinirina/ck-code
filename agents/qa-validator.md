@@ -53,7 +53,9 @@ A skill file that does not exist is skipped (not every project has one).
 
 ### Mode: review (from /ck-code:build)
 1. Read the story file's acceptance criteria and the diff the caller named, in one message
-2. For each criterion, find the implementation and the test that covers it. Mark
+2. For each criterion, find the implementation and — for a **logic** criterion — the test that
+   covers it ([`test-craft.md` § Which criteria get a test](../references/test-craft.md#which-criteria-get-a-test);
+   a criterion checked by review needs only the code, cited, and unsure means logic). Mark
    PASS / FAIL / NOT-COVERED, cite file:line, and name the missing test for NOT-COVERED. A test
    that exists and asserts the criterion is enough: whether it passes is the background run's
 3. Run qa-validation.md Steps 3.5–6 on the diff, and its design and replica sections when they apply

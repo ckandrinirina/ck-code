@@ -100,6 +100,9 @@ Cycle 2  AC "Messages are serialized in MessagePack format"
 Cycle 3  the decoder now branches on malformed bytes (it returns a protocol error)
   RED    test_invalid_msgpack_returns_protocol_error() → FAIL
   GREEN  error branch → PASS
+
+AC "The status bar shows 'Connected' in green"  → checked by review: static copy and style,
+  no test; implemented in GREEN, the reviewer cites its file:line
 ```
 
 What 6.1 prunes from a loop like this one:

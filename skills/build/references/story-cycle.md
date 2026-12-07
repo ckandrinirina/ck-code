@@ -115,7 +115,7 @@ narrow. Announce the route in one line (`Route: LEAN (size S)`) so the user can 
 saying so; an explicit user request for a full pass wins over the table.
 
 **The route NEVER skips:** the version gate (0), skill detection + report (2; QUICK reports its
-one line), the plan+branch gate (3.5), failing-tests-before-implementation (4; QUICK as above),
+one line), the plan+branch gate (3.5), failing-tests-before-implementation for every logic criterion (4; QUICK as above),
 the `## Unplanned Changes` log (5.2/6.2), the own check (6.3), the background run and its gate, or the
 manual-test gate (8.5). A LEAN story
 that grows past its `size:` during Phase 5 switches to FULL for 6.1 — say so when it happens.
@@ -206,8 +206,11 @@ Prefer a fast test for a behaviour one can prove. A file of a `Heavy:` suite is 
 story and run alone ([`heavy-tests.md`](../../../references/heavy-tests.md#in-the-build)).
 
 **4.3 Write the next test.** Pick the next acceptance criterion (worked mapping in
-[tdd-walkthrough.md](tdd-walkthrough.md)) and write **one** test for its
-behaviour. Add a test for an edge case, an error or an integration point only when the code
+[tdd-walkthrough.md](tdd-walkthrough.md)) and classify it
+([`test-craft.md` § Which criteria get a test](../../../references/test-craft.md#which-criteria-get-a-test)).
+**Checked by review** → no test: implement it in 5.2 with the other code, name it in the
+loop's 5.3 line (`AC2 checked by review — static copy`), and take the next criterion. The
+reviewer applies the same table. **Logic** → write **one** test for its behaviour. Add a test for an edge case, an error or an integration point only when the code
 of this cycle will actually branch on it, or when a criterion names it
 ([`test-craft.md` § What to write](../../../references/test-craft.md#what-to-write)). A small
 test that drives a tricky internal step is allowed as scaffolding and gets reviewed at 6.1.
@@ -242,8 +245,8 @@ heading.
 **5.3 Run tests — confirm GREEN, then loop.** **Expected: ALL of the story's tests PASS.**
 On failure read the output and fix the implementation (NOT the tests, unless a test itself
 has a bug); re-run until green, then **return to 4.3** for the next behaviour. When every acceptance
-criterion has a passing test, report the loop as **one line** (output-blocks) and mark the
-test-drive task(s) `completed`.
+logic criterion has a passing test and every review-checked one is implemented, report the loop
+as **one line** (output-blocks) and mark the test-drive task(s) `completed`.
 
 ---
 
@@ -422,7 +425,7 @@ read as `partial`, and the orchestrator verifies from git either way.
 
 ## RULES
 
-- **Never write an implementation file before its behaviour's test was observed failing** (4.4). Trivial boilerplate is exempt, and so is a QUICK value change that no test asserts.
+- **Never write an implementation file for a logic criterion before its test was observed failing** (4.4). A criterion checked by review gets no test; unsure means logic, and a bug fix is always logic.
 - **Never stay QUICK past a step-up condition**, and never pick QUICK without the prompt's `Route: QUICK` line.
 - **Never write an e2e test that opens a window in front of the user**, and never start story code before every `Background:` hit is converted and committed ([`background-tests.md`](../../../references/background-tests.md)).
 - **Never edit a test to force GREEN.** Pruning at 6.1/6.2 is not that: it runs on a green suite, only on tests this story added, and never removes the sole test of an acceptance criterion or a bug's reproduction/regression test ([`test-craft.md`](../../../references/test-craft.md#test-prune-scan-implementation)).

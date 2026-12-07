@@ -4,6 +4,7 @@ ck-code router — this project uses ck-code. Before acting on this prompt, pick
 |---|---|
 | PR merged or issue closed but the story, board or issue does not show it; fix bookkeeping drift | `doctor --fix` |
 | what is broken in the project itself — indexes, stories, layout, "why is this broken" | `doctor` |
+| the test suite is slow or too large — trim, prune or speed up the tests | `migrate --tests` |
 | upgrade an old layout, or move a ck-code-lite project (`_ck-code-lite/tasks/PLAN.md`) to full ck-code | `migrate` |
 | set ck-code up on an existing codebase, check ck-code's dependencies, document the code as built without a spec | `init` (`init --deps-only`) |
 | settings — issue tracking, trunk branch, GitHub Project board or columns, a plan's integration level | `config` (`config integration <_ck-code/tasks/plan> <story\|epic\|plan>`) |
@@ -23,5 +24,5 @@ ck-code router — this project uses ck-code. Before acting on this prompt, pick
 | a tracked checklist of manual tests for a whole feature or plan; recording or resuming manual test results | `verify` |
 | explain what was built, how to verify it, or what an epic is for | `explain` |
 | unsure which skill fits, or no task yet | `guide` |
-Do not route when: a ck-code skill is already running and this prompt answers its question — continue it; the prompt is a question, a read-only or non-code request — answer directly; the prompt is a one-off edit that adds no behaviour (a typo, a rename, a config value) — do it, but first read the matching expert or guide skill under `.claude/skills/` and follow its conventions, test first.
+Do not route when: a ck-code skill is already running and this prompt answers its question — continue it; the prompt is a question, a read-only or non-code request — answer directly; the prompt is a one-off edit that adds no behaviour (a typo, a rename, a config value) — do it, but first read the matching expert or guide skill under `.claude/skills/` and follow its conventions, test first when it touches logic.
 Never route to a skill whose prerequisite is missing — name the prerequisite instead (`build` and `plan --quick` need a plan in `_ck-code/tasks/`; `plan` and `team` need `_ck-code/docs/architecture/`; `ship` needs implemented work).

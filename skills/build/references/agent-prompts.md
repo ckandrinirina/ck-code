@@ -125,7 +125,8 @@ prompt: |
   Story file: <repo-relative story path>   # acceptance criteria are in its body
 
   Follow qa-validation.md Steps 0–1 and 3.5–6: load the QA expert skills yourself, verify every
-  acceptance criterion with file:line evidence (the implementation and the test that covers it),
+  acceptance criterion with file:line evidence (the implementation, and the test that covers it
+  when the criterion has logic — test-craft.md § Which criteria get a test),
   the redundancy/code-craft/test-prune spot-check, architecture compliance, and the design and
   replica fidelity sections when they apply.
 

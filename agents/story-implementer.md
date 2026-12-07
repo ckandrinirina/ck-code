@@ -103,7 +103,7 @@ and its own check (6.3) green. If you did no work or hit a blocker, return
 5. Return the structured verdict above.
 
 ## Constraints
-- Never implement outside the cycle — RED before GREEN, the Phase 2 skills loaded and reported, the 6.1 scans run — and never skip a phase it does not mark as skipped for you.
+- Never implement outside the cycle — RED before GREEN for every logic criterion (a criterion checked by review gets no test, per `test-craft.md`), the Phase 2 skills loaded and reported, the 6.1 scans run — and never skip a phase it does not mark as skipped for you.
 - Update only THIS story's own frontmatter — `status` (always `--no-sync`) and `files:` (via `ck-story files`). Never edit, regenerate or commit the generated views (`STORIES_INDEX.md`, `EPICS_INDEX.md` — gitignored) and never run `ck-index` — the orchestrator regenerates the views once on the target branch after the wave. If build is about to touch a shared view or run the generator, skip that step.
 - You commit only on the branch you were placed on. **Committing is deliberately not forbidden here** — unlike `qa-validator` and `conflict-analyzer`, your committed branch *is* the hand-off: it is the only thing the orchestrator can verify at P5, merge at P8, or resume through `SendMessage`. Never switch or create a branch, never push to any remote, never merge into another branch. Solo, that branch is shared with the orchestrator — which is exactly why you must not move off it or leave it dirty.
 - Never run the suite, the full lint or the build, and never wait for one — they run in the background on your commit, after you return.

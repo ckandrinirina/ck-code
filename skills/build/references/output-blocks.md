@@ -43,7 +43,7 @@ Present the plan data **with the resolved base and its reason**, then ask **one*
 ```
 ## Implementation Plan for [Story Title]
 
-**Tests to write:** [count] (from [count] acceptance criteria)
+**Tests to write:** [count] (from [count] logic criteria; [count] checked by review)
 **Files to create:** [list from frontmatter `files:`]
 **Files to modify:** [list from frontmatter `files:`]
 **SOLID approach:** [summary]
@@ -80,7 +80,7 @@ to a single line; a heading block per TDD phase spends output tokens and wall-cl
 information already implied by the next phase starting.
 
 ```
-TDD: 5 cycles · 6/6 passing ✓ · 3 files created, 1 modified → refactoring
+TDD: 5 cycles · 6/6 passing ✓ · AC4, AC5 checked by review · 3 files created, 1 modified → refactoring
 REFACTOR: 5/5 still passing ✓ · 2 refactorings applied, 1 test pruned → QA
 ```
 
