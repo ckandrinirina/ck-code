@@ -43,7 +43,7 @@
       "source": {
         "source": "github",
         "repo": "ckandrinirina/ck-unity",
-        "ref": "v1.0.0"
+        "ref": "v1.0.1"
       },
       "description": "Unity companion: sets a Unity project up for Claude Code (Editor bridge, CLAUDE.md rules, git, Smart Merge, LFS), runs EditMode/PlayMode tests and compile checks headless for ck-code, ck-code-lite and ck-oneshot, and guards scenes, prefabs, assets and .meta files from hand edits. Coexists with every ck plugin."
     }
