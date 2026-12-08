@@ -17,6 +17,7 @@ single-story QA uses it too:
 | `pyproject.toml` | `pytest`, plus the declared lint/format/type checks — typically `ruff check .`, `black --check .`, `mypy .` |
 | `go.mod` | `go test ./... && go vet ./...` |
 | `CMakeLists.txt` | `cmake --build build --config Release`, then verify the artifact (C++/JUCE build-log and `clang-format` rules: [tdd-walkthrough.md](tdd-walkthrough.md#juce-test-runner-rules)); with registered tests, `ctest --test-dir build --output-on-failure -j "${CK_QA_JOBS:-4}"` ([§ Parallel ctest](#parallel-ctest)); story scope on Catch2 v3 runs each test binary once, filtered by file ([§ Catch2](#catch2--one-process-per-binary)) |
+| `ProjectSettings/ProjectVersion.txt` (Unity) | `ck-unity compile && ck-unity test editmode`; story scope `ck-unity test --files {files}`; PlayMode is heavy (`.ck-heavy-tests`). Needs the ck-unity plugin — `/ck-unity:setup` records these in `dev-guide.md` `## Testing`. Exit 3 = the Editor has the main checkout open: ask the person to close it, or run the tests through the Editor bridge |
 
 A project's `guide-conventions` skill overrides this table when it names canonical commands.
 No manifest match → ask once and reuse.
