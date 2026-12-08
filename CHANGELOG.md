@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.2.1] — 2026-12-08
+
+### Added
+- **build**: a Unity row in the per-stack QA commands (`qa-scope.md`): `ck-unity compile && ck-unity test editmode`, story scope `ck-unity test --files {files}`, PlayMode declared heavy. Needs the new ck-unity plugin, which records the lines in `dev-guide.md` with `/ck-unity:setup`.
+- **marketplace**: lists ck-unity 1.0.0, the Unity companion plugin, and serves ck-code-lite 2.2.1, ck-tools 3.0.2 and ck-oneshot 2.0.2.
+
 ## [8.2.0] — 2026-12-07
 
 No test runs twice on the same code: a test that will run later is not launched now.
