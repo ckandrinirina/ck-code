@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.3.0] — 2026-12-09 (LTS)
+
+Long-term-support release: the marketplace-wide clean-up of what every session and every run pays for. No behaviour change beyond what is listed.
+
+### Changed
+- **all skills and agents**: every description is now 250 characters or fewer (8,383 → 4,993 characters in total). Descriptions load into every session, and past Claude Code's listing budget they are dropped altogether, which stops a skill from starting on a plain-language request. The triggers stay; the argument lists moved out, since `argument-hint` already carries them.
+- **plan**: `--quick` and `--publish` runs load 22 KB less. Phases 2 to 5 of a full plan moved to `references/full-plan.md`, read only by a full-plan run (SKILL.md 38.7 → 16.9 KB).
+- **team**: `--conventions`, `--new` and `--adjust` runs load 18 KB less. The generation phases 1 to 3 moved to `references/generate.md` (SKILL.md 39.0 → 20.6 KB).
+- **doctor**: a healthy report loads 7 KB less. The table of what each finding means moved to `references/findings.md`, read only when a row is not OK.
+- **build**, **fix**: their reference lists say to read each file at the step that needs it, never up front.
+- **router**: the intent list attached to every free-text prompt is shorter (3,303 → 2,911 bytes), same routes, same order.
+- **report**: the issue title goes through a quoted heredoc, as in ck-tools, so a title with quotes or `$` cannot break the command.
+- **marketplace**: serves ck-code-lite 2.3.0, ck-tools 3.3.0, ck-oneshot 2.1.0 and ck-unity 1.1.0, the LTS releases; ck-code-lite is described as five skills and the ck-tools band as the weekly limit.
+
 ## [8.2.1] — 2026-12-08
 
 ### Added

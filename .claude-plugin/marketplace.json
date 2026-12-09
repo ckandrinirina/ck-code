@@ -4,7 +4,7 @@
     "name": "ckandrinirina",
     "email": "ckandrinirina@gmail.com"
   },
-  "description": "ckandrinirina's Claude Code marketplace: ck-code (spec-driven design → plan → build → ship workflow with per-project experts and tech guides), ck-code-lite (the same workflow trimmed to four skills and two files), ck-tools (repo-level utility skills — dependency upgrades, releases, issue/PR helpers — and a band with your 5-hour and weekly plan limits and pace), ck-oneshot (build a whole new project in one run from its documents, then hand it over to ck-code-lite) and ck-unity (Unity companion: Editor bridge setup, headless Unity tests and compile checks for the workflow plugins, and guards on scenes, prefabs and .meta files).",
+  "description": "ckandrinirina's Claude Code marketplace: ck-code (spec-driven design → plan → build → ship workflow with per-project experts and tech guides), ck-code-lite (the same workflow trimmed to four skills and two files), ck-tools (repo-level utility skills — dependency upgrades, releases, issue/PR helpers — and a band with your weekly plan limit and pace), ck-oneshot (build a whole new project in one run from its documents, then hand it over to ck-code-lite) and ck-unity (Unity companion: Editor bridge setup, headless Unity tests and compile checks for the workflow plugins, and guards on scenes, prefabs and .meta files).",
   "plugins": [
     {
       "name": "ck-code",
@@ -16,25 +16,25 @@
       "source": {
         "source": "github",
         "repo": "ckandrinirina/ck-code-lite",
-        "ref": "v2.2.1"
+        "ref": "v2.3.0"
       },
-      "description": "Minimal four-skill workflow: start (architecture + flat plan), build (failing test first, isolated QA, manual sign-off), ship (commit + PR), design (optional Claude Design hand-off). The ck-code guarantees without the ceremony. An alternative to ck-code, not a companion."
+      "description": "Minimal five-skill workflow: start (architecture + flat plan), design (optional Claude Design or Figma hand-off), build (failing test first, isolated QA, manual sign-off), ship (commit + PR), release. The ck-code guarantees without the ceremony. An alternative to ck-code, not a companion."
     },
     {
       "name": "ck-tools",
       "source": {
         "source": "github",
         "repo": "ckandrinirina/ck-tools",
-        "ref": "v3.2.0"
+        "ref": "v3.3.0"
       },
-      "description": "Utility toolkit plugin: dependency upgrades, audits, snapshots, and other repo-level chores, plus a band above the prompt with your 5-hour and weekly plan limits and pace. Coexists with ck-code."
+      "description": "Utility toolkit plugin: dependency upgrades, audits, snapshots, and other repo-level chores, plus a band above the prompt with your weekly plan limit and pace. Coexists with ck-code."
     },
     {
       "name": "ck-oneshot",
       "source": {
         "source": "github",
         "repo": "ckandrinirina/ck-oneshot",
-        "ref": "v2.0.2"
+        "ref": "v2.1.0"
       },
       "description": "One-shot project builder: reads a spec, PRD, architecture or idea, asks once, builds the whole project in waves of subagents with a model per unit, verifies install, typecheck, build, lint and boot, then hands over in ck-code-lite's layout for adjustments. Also fixes a batch of issues in an existing project the same way."
     },
@@ -43,7 +43,7 @@
       "source": {
         "source": "github",
         "repo": "ckandrinirina/ck-unity",
-        "ref": "v1.0.1"
+        "ref": "v1.1.0"
       },
       "description": "Unity companion: sets a Unity project up for Claude Code (Editor bridge, CLAUDE.md rules, git, Smart Merge, LFS), runs EditMode/PlayMode tests and compile checks headless for ck-code, ck-code-lite and ck-oneshot, and guards scenes, prefabs, assets and .meta files from hand edits. Coexists with every ck plugin."
     }
