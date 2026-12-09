@@ -1,6 +1,6 @@
 ---
 name: explain
-description: Use when the user wants an explanation of what was just implemented, the technologies involved, or how to manually verify it works; what a named feature does and a full guide to test it; or — with `--epic NN` — what a whole epic and each of its stories are for. Triggers on "explain", "what was implemented", "how do I check", "how do I test feature X", "how does this work", "what is epic NN about".
+description: Use when the user wants what was just implemented explained, how to manually verify it, what a named feature does and how to test it, or what an epic and its stories are for. Triggers on "explain", "how do I test", "how does this work".
 argument-hint: "[file-or-concept] | <feature description> | --epic NN"
 effort: low
 model: haiku

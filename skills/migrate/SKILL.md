@@ -1,6 +1,6 @@
 ---
 name: migrate
-description: Use when a change-producing skill's version gate has blocked an older ck-code project (layout v7, files still at tasks/ and docs/architecture/), when the user asks to upgrade a project to layout v8, when the same epic number is used by more than one plan folder, when a ck-code-lite project or a stopped /ck-oneshot:shot run should move to the full ck-code workflow, or when an existing project's test suite is too slow or too large and should be trimmed without losing coverage (--tests).
+description: Use when the version gate has blocked an older ck-code project (layout v7) or plan folders share an epic number, when a ck-code-lite project or a stopped /ck-oneshot:shot run should move to ck-code, or when a slow test suite needs trimming (--tests).
 argument-hint: "[--tests] [--dry-run]"
 effort: medium
 allowed-tools: Bash(ck-migrate*) Bash(ck-qa*) Bash(ck-heavy*) Bash(git log*) Bash(ck-bootstrap*) Bash(ck-index*) Bash(ck-doctor*) Bash(git status*) Bash(git add*) Bash(git commit*) Bash(git mv*) Bash(git branch*) Bash(git rev-parse*) Bash(git ls-files*) Bash(gh pr list*) Bash(gh issue list*) Bash(find*) Bash(grep*) Bash(ls*) Bash(awk*) Bash(sed*) Bash(sort*) Bash(wc*) Bash(date*) Bash(mkdir*) Bash(mv*) Bash(rm*) Bash(rmdir*) Skill

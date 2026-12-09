@@ -1,6 +1,6 @@
 ---
 name: init
-description: Use when bringing ck-code into a project for the first time — especially an existing codebase that already has source and maybe its own docs but no spec, no _ck-code/docs/architecture/ and no _ck-code/tasks/ — or when checking that a project has everything ck-code needs installed and wired. Argument is optional `--deps-only`.
+description: Use when bringing ck-code into a project for the first time — especially an existing codebase with no spec, architecture docs or `_ck-code/tasks/` — or when checking that everything ck-code needs is installed and wired.
 argument-hint: "[--deps-only]"
 effort: medium
 allowed-tools: Bash(ck-bootstrap*) Bash(ck-index*) Bash(command -v*) Bash(gh auth status*) Bash(git status*) Bash(git rev-parse*) Bash(git ls-files*) Bash(git mv*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Bash(sort*) Bash(head*) Bash(mkdir*) Bash(date*) Skill

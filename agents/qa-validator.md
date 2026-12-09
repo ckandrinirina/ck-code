@@ -1,6 +1,6 @@
 ---
 name: qa-validator
-description: Use when `/ck-code:build` (single-story or PARALLEL MODE) needs a story's diff reviewed against its acceptance criteria with file:line citations while the suite runs in the background, or when `/ck-code:fix` needs a bug reproduced with a failing test.
+description: Use when `/ck-code:build` needs a story's diff reviewed against its acceptance criteria with file:line citations while the suite runs in the background, or when `/ck-code:fix` needs a bug reproduced with a failing test.
 tools: Read, Bash, Grep, Glob, Write, Edit, REPL
 model: haiku
 effort: low

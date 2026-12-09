@@ -1,6 +1,6 @@
 ---
 name: story-implementer
-description: Use when `/ck-code:build` dispatches a story for end-to-end TDD implementation — inside its own native git worktree when peers run beside it, or solo on a prepared branch in the main checkout when it is the only story of its wave or of a single-story build.
+description: Use when `/ck-code:build` dispatches a story for end-to-end TDD implementation — in its own git worktree when peers run beside it, or solo on a prepared branch in the main checkout.
 model: sonnet
 effort: high
 color: green

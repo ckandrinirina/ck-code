@@ -103,7 +103,7 @@ rules — the conventions research cannot supply. This file is PROTECTED: it nev
 GENERATED marker, so `--refresh` and `--regenerate` never touch it.
 
 **Two entry points, never both in one run.** *Standalone* (`--conventions`) runs steps 1–4 in
-full, then STOPs. *Inline* (from [2.5](../SKILL.md#25-capture-house-conventions-inline)) applies the two
+full, then STOPs. *Inline* (from [2.5](generate.md#25-capture-house-conventions-inline)) applies the two
 deltas marked below and continues to Phase 3.
 
 1. **Infer from the code first** (so questions are concrete): sample 3–6 representative

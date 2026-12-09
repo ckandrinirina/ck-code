@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Use when finished work needs committing and its PR and linked GitHub Issue opened or updated after a story or fix — or for any standalone commit. `--promote` promotes a completed epic (its PR, or its merge into the plan branch) or opens the PR for a whole plan. Argument is an optional story path, or `--promote` with `--epic NN` or a `_ck-code/tasks/<plan>` path. Issue work needs `gh` authenticated.
+description: Use when finished work needs committing and its PR and linked GitHub Issue opened or updated after a story or fix, for any standalone commit, or to promote a completed epic or open a whole plan's PR (`--promote`).
 argument-hint: "[path-to-story.md] | --promote [--epic NN | _ck-code/tasks/<plan>]"
 effort: medium
 allowed-tools: Bash(ck-heavy*) Bash(ck-qa*) Bash(ck-checklist count*) Bash(ck-story*) Bash(ck-plan*) Bash(ck-index*) Bash(ck-project*) Bash(ck-bootstrap*) Bash(ck-team drift*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git symbolic-ref*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git merge*) Bash(git stash*) Bash(git push*) Bash(gh auth status*) Bash(gh repo view*) Bash(gh pr*) Bash(gh issue*) Bash(gh api*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Skill

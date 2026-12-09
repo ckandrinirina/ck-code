@@ -1,6 +1,6 @@
 ---
 name: guide
-description: Use when unsure which ck-code step or skill to run. No argument recommends the next workflow step from project state; a free-text task description routes to the best-fit skill (naming any missing prerequisite); `--command [name]` looks up command syntax. Read-only — recommends the command, never launches it.
+description: Use when unsure which ck-code step or skill to run — recommends the next workflow step from project state, routes a task description to the best-fit skill, or looks up command syntax (`--command`). Read-only, never launches the command.
 argument-hint: "[task description | --command [name]]"
 effort: low
 model: haiku

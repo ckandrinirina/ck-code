@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Use when the user reports a bug in already-built behavior tied to one or more existing stories, or asks to diagnose, reproduce, or triage a defect and record it for fixing. Not for new functionality (use plan) or for shipping a finished change (use ship). Runs only on an explicit bug report or a hand-off from another ck-code skill, never speculatively. Argument is an optional story-file path, optionally with a `--report` describing the issue.
+description: Use when the user reports a bug in already-built behavior tied to existing stories, or asks to diagnose, reproduce or triage a defect and record it for fixing. Not for new functionality (use plan). Runs only on an explicit bug report or a hand-off.
 argument-hint: "[path-to-story.md] [--report \"<what the tester saw>\"]"
 effort: high
 allowed-tools: Bash(ck-story*) Bash(ck-index*) Bash(ck-project*) Bash(ck-bootstrap*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git blame*) Bash(git branch*) Bash(git add*) Bash(git commit*) Bash(git ls-files*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Bash(sed*) Skill
@@ -16,7 +16,7 @@ hooks:
 
 Diagnoses a story-linked bug, records the diagnosis + a FAILING reproduction test + a Fix Plan into the story, flips the story's frontmatter to `status: bug` (recording `prior_status`), and routes the fix. `fix` does NOT implement the fix — `build` does (Bug-Fix Mode). An easy single-story fix auto-invokes `build`; a complex one stops for a manual `build` run. Always confirms scope (Phase 2.5) before writing.
 
-References: [examples.md](references/examples.md) (worked triage walkthroughs) · [qa-dialogue.md](references/qa-dialogue.md) (user-facing prompt scripts) · [bug-section-template.md](references/bug-section-template.md) (story-file bug sections — the fix→build contract) · [`data-model.md`](../../references/data-model.md) (frontmatter source of truth) · [`stories-index.md`](../../references/stories-index.md), [`epics-index.md`](../../references/epics-index.md) (generated views — gitignored, never committed).
+References, each read only at the step that needs it, never up front: [examples.md](references/examples.md) (worked triage walkthroughs) · [qa-dialogue.md](references/qa-dialogue.md) (user-facing prompt scripts) · [bug-section-template.md](references/bug-section-template.md) (story-file bug sections — the fix→build contract) · [`data-model.md`](../../references/data-model.md) (frontmatter source of truth) · [`stories-index.md`](../../references/stories-index.md), [`epics-index.md`](../../references/epics-index.md) (generated views — gitignored, never committed).
 
 ## ROUTING CHECK (do first)
 

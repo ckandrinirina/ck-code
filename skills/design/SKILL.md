@@ -1,6 +1,6 @@
 ---
 name: design
-description: Use when turning a project spec or feature description into feature-scoped architecture docs, when an existing website, app or CLI should be copied (`replicate <source>`), or when maintaining those docs — `optimize` (dedup into _shared.md), `sync` (scaffold missing feature docs), or `ds [link]` (link or refresh a Claude Design project or Figma file, create one in Figma, preview it). Argument is a spec path, or `replicate`/`optimize`/`sync`/`ds`. Runs before `plan`.
+description: Use when turning a spec or feature description into feature-scoped architecture docs, copying a site, app or CLI (`replicate`), maintaining the docs (`optimize`, `sync`), or linking a Claude Design or Figma design (`ds`). Runs before `plan`.
 argument-hint: "[path-to-spec | replicate <url|app|cli cmd|path> | optimize | sync | ds [claude.ai/design, claude.ai/artifact or figma.com URL | figma | preview]]"
 effort: high
 allowed-tools: Bash(ck-bootstrap*) Bash(ck-index*) Bash(awk*) Bash(git ls-files*) Bash(git status*) Bash(git mv*) Bash(mkdir*) Bash(cp*) Bash(date*) Bash(shasum*) Bash(find*) Bash(grep*) Bash(ls*) Bash(sort*) Bash(xargs*) Bash(pbcopy*) Bash(wl-copy*) Bash(xclip*) Bash(ck-replicate*) DesignSync Artifact Skill
