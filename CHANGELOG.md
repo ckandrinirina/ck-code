@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+### Fixed
+- **ci**: the Linux smoke job passes again — the `ck_write_atomic` mode test read the file mode with BSD `stat -f`, which GNU `stat` takes as "filesystem"; it now tries GNU `stat -c` first. `ck_write_atomic` itself was right on both.
+
 ## [8.3.0] — 2026-12-09 (LTS)
 
 Long-term-support release: the marketplace-wide clean-up of what every session and every run pays for. No behaviour change beyond what is listed.

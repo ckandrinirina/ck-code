@@ -2143,8 +2143,8 @@ FB="$(mktemp -d)"
   echo "files=$(ck_fm_dump $S | tr '\n' '|')"
   ck-story files $S 'a,b.ts' >/dev/null 2>&1; echo "comma=$?"
   printf 'x\n' > m.txt; chmod 644 m.txt
-  printf 'y\n' | ck_write_atomic m.txt; echo "mode-existing=$(stat -f '%Lp' m.txt 2>/dev/null || stat -c '%a' m.txt)"
-  printf 'y\n' | ck_write_atomic n.txt; echo "mode-new=$(stat -f '%Lp' n.txt 2>/dev/null || stat -c '%a' n.txt)"
+  printf 'y\n' | ck_write_atomic m.txt; echo "mode-existing=$(stat -c '%a' m.txt 2>/dev/null || stat -f '%Lp' m.txt)"
+  printf 'y\n' | ck_write_atomic n.txt; echo "mode-new=$(stat -c '%a' n.txt 2>/dev/null || stat -f '%Lp' n.txt)"
 ) > "$FB/out" 2>&1
 FBO="$(cat "$FB/out")"; rm -rf "$FB"
 assert_contains "ck-story files: a YAML block list is merged into one inline list" "$FBO" "files: [new/c.ts, old/a.ts, old/b.ts]|"
