@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.3.2] — 2026-12-10
+
+### Fixed
+- **every gated skill, plus explain, guide, track, doctor and release**: a skill could stop before it started, with "Quoted text in this command can't be checked before it runs". Claude Code refuses the inline shell that read the layout stamp at load time. The 15 skills now call one script, `ck-stamp`, which prints the same stamp, plan markers and trunk (#4).
+- **tests**: the smoke suite refuses a command substitution in any skill's load-time command.
+
+### Changed
+- **marketplace**: serves ck-code-lite 2.3.2.
+
 ## [8.3.1] — 2026-12-10
 
 ### Added
