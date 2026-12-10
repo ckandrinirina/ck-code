@@ -476,7 +476,7 @@ link_subissues() {
     [ -n "$sf" ] || continue
       sid=$(fm "$sf" issue)
       [ -n "$sid" ] || continue
-      printf '%s\n' "$attached" | grep -qx "$sid" && continue
+      grep -qx "$sid" <<<"$attached" && continue
       dbid=""
       [ -f "$WORK/dbid.$sid" ] && dbid=$(cat "$WORK/dbid.$sid")
       [ -n "$dbid" ] || { warn "no id for issue #$sid — not linked to epic #$eissue"; continue; }

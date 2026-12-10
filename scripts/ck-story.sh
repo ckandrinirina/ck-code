@@ -88,7 +88,7 @@ regenerate() {
     rc=$?
     if [ "$rc" -eq 127 ]; then
       echo "ck-story: WARN — ck-project not found; delivery and board not synced." >&2
-    elif [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qE 'gh not found|not reachable|gh is not authenticated|no .*settings|run /ck-code:config'; then
+    elif [ "$rc" -ne 0 ] && grep -qE 'gh not found|not reachable|gh is not authenticated|no .*settings|run /ck-code:config' <<<"$out"; then
       # gh missing, unauthenticated or the board unreachable fails fast: one clean line, no noise.
       echo "ck-story: board sync skipped — $(printf '%s\n' "$out" | grep -E 'ck-project:' | tail -1 | sed 's/^ck-project: //')" >&2
     elif [ "$rc" -ne 0 ]; then

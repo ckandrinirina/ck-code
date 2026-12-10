@@ -431,7 +431,7 @@ check_branches() {
     n=$((n+1))
     local num; num=$(printf '%s' "$b" | sed -n 's|^epic/\([0-9][0-9]*\)-.*|\1|p')
     [ -n "$num" ] || continue
-    find _ck-code/tasks -path "*/epics/${num}_*/EPIC.md" 2>/dev/null | grep -q . \
+    [ -n "$(find _ck-code/tasks -path "*/epics/${num}_*/EPIC.md" 2>/dev/null)" ] \
       || orphans="$orphans$b"$'\n'
   done < <(git branch --list 'epic/*' --format='%(refname:short)' 2>/dev/null)
   if [ -n "$orphans" ]; then
@@ -606,7 +606,7 @@ check_settings() {
   for r in blocked todo in_progress ready_to_ship in_review bug 'done'; do
     name=$(fmv "$f" "board_$r")
     [ -n "$name" ] || continue
-    printf '%s\n' "$opts" | grep -qxF "$name" || gone="$gone$r → '$name' "
+    grep -qxF "$name" <<<"$opts" || gone="$gone$r → '$name' "
   done
 
   if [ -n "$gone" ]; then

@@ -265,7 +265,7 @@ load_field() {
   local out esc
   # Drop any cache from an earlier call — init calls this twice, before and
   # after provisioning columns, and stale options would mask the new ones.
-  rm -rf "$WORK/opt" "$WORK/fieldid"; mkdir -p "$WORK/opt"
+  rm -rf "${WORK:?}/opt" "${WORK:?}/fieldid"; mkdir -p "$WORK/opt"
   esc=$(jqesc "$FIELD_NAME")
   out=$(gh project field-list "$NUMBER" --owner "$OWNER" --format json --limit 50 --jq \
     ".fields[] | select(.type == \"ProjectV2SingleSelectField\") | select(.name == \"$esc\") | .id as \$f | .options[] | [\$f, .id, .name] | @tsv" 2>/dev/null)
@@ -600,7 +600,7 @@ landed_with_code() {
   local c
   c=$(git log -1 --format=%H "$TRUNK_REF" -- "$1" 2>/dev/null)
   [ -n "$c" ] || return 1
-  git show --name-only --format= "$c" 2>/dev/null | grep -q -v -e '^$' -e '^_ck-code/tasks/'
+  [ -n "$(git show --name-only --format= "$c" 2>/dev/null | grep -v -e '^$' -e '^_ck-code/tasks/')" ]
 }
 
 # landed_files_present FILE → 0 when `files:` is non-empty and every path is on the trunk.
@@ -950,7 +950,7 @@ EOF
   for r in $ROLES; do
     name=$(preset_name "$r")
     color=$(preset_color "$r")
-    printf '%s\n' "$existing" | cut -f1 | tr '[:upper:]' '[:lower:]' | grep -qxF "$(lc "$name")" && continue
+    grep -qxF "$(lc "$name")" <<<"$(printf '%s\n' "$existing" | cut -f1 | tr '[:upper:]' '[:lower:]')" && continue
     opts="$opts{name: \"$(jqesc "$name")\", color: $color, description: \"\"}, "
     missing=$((missing+1))
     echo "  column   + $name"

@@ -171,7 +171,7 @@ cmd_new() {
   [ -n "$title" ] && [ -n "$stories" ] && [ -n "$source" ] || die "new needs --title, --stories and --source"
   stories="$(printf '%s' "$stories" | tr ',' ' ' | tr -s ' ' | sed 's/^ //;s/ $//')"
   for s in $stories; do
-    printf '%s' "$s" | grep -qE '^[0-9]{2}-[0-9]{2}$' || die "story id must be NN-SS (got: $s)"
+    grep -qE '^[0-9]{2}-[0-9]{2}$' <<<"$s" || die "story id must be NN-SS (got: $s)"
     [ -n "$(story_file "$s")" ] || die "no story $s in $PLAN"
     case " $epics " in *" ${s%%-*} "*) ;; *) epics="${epics:+$epics }${s%%-*}" ;; esac
   done
@@ -250,7 +250,7 @@ cmd_start() {
   local scope=all retest_all=false recheck=0 n
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --epic) [ $# -ge 2 ] || die "--epic needs a value"; printf '%s' "${2:-}" | grep -qE '^[0-9]{2}$' || die "--epic needs a two-digit number"; scope="epic $2"; shift 2 ;;
+      --epic) [ $# -ge 2 ] || die "--epic needs a value"; grep -qE '^[0-9]{2}$' <<<"${2:-}" || die "--epic needs a two-digit number"; scope="epic $2"; shift 2 ;;
       --all) retest_all=true; shift ;;
       --recheck) recheck=1; retest_all=true; shift ;;
       *) die "start: unknown option $1" ;;
@@ -358,13 +358,13 @@ cmd_record() {
   echo "ck-checklist: $id $old_st → $st"
   changed="$IDX $f"
   crit="$(fm "$f" criterion)"
-  if [ "$st" = pass ] && [ -n "$crit" ] && printf '%s' "$(fm "$f" source)" | grep -qE '^[0-9]{2}-[0-9]{2} human check'; then
+  if [ "$st" = pass ] && [ -n "$crit" ] && grep -qE '^[0-9]{2}-[0-9]{2} human check' <<<"$(fm "$f" source)"; then
     sfile="$(story_file "$(fm "$f" source | cut -c1-5)")"
     if [ -z "$sfile" ]; then
       echo "ck-checklist: WARN — story $(fm "$f" source | cut -c1-5) not found; nothing ticked" >&2
-    elif grep -F -- "$crit" "$sfile" | grep -q -- '- \[x\]'; then
+    elif grep -q -- '- \[x\]' <<<"$(grep -F -- "$crit" "$sfile")"; then
       echo "ck-checklist: human check already ticked in $sfile"
-    elif grep -F -- "$crit" "$sfile" | grep -q -- '- \[ \]'; then
+    elif grep -q -- '- \[ \]' <<<"$(grep -F -- "$crit" "$sfile")"; then
       c="$crit" awk '!done && index($0, ENVIRON["c"]) && sub(/- \[ \]/, "- [x]") { done=1 } { print }' "$sfile" | ck_write_atomic "$sfile"
       echo "ck-checklist: ticked the human check in $sfile"
       changed="$changed $sfile"
@@ -388,7 +388,7 @@ cmd_set() {
       detail) case "$v" in outline|full) ;; *) die "detail must be outline|full (got: $v)" ;; esac ;;
       tester) case "$v" in auto|human|"") ;; *) die "tester must be auto|human (got: $v)" ;; esac ;;
       after)  [ -z "$v" ] || v="$(norm_id "$v")" ;;
-      fix)    [ -z "$v" ] || printf '%s' "$v" | grep -qE '^[0-9]{2}-[0-9]{2}$' || die "fix must be NN-SS (got: $v)" ;;
+      fix)    [ -z "$v" ] || grep -qE '^[0-9]{2}-[0-9]{2}$' <<<"$v" || die "fix must be NN-SS (got: $v)" ;;
       source|title|criterion) [ -z "$v" ] || v="$(q "$v")" ;;
       *) die "\`$k\` is not settable (detail, tester, after, source, title, criterion, fix); status and result go through \`record\`" ;;
     esac

@@ -109,7 +109,7 @@ V6MSG="this is a v6-or-older ck-code layout. Install ck-code 7.36.x, run /ck-cod
 is_ck_tasks() {
   [ -f tasks/VERSION.md ] && return 0
   [ -n "$(find tasks -mindepth 2 -maxdepth 2 -name epics -type d 2>/dev/null | head -n 1)" ] && return 0
-  find tasks -type f -path '*/epics/*/stories/*.md' -exec grep -l '^id: ' {} + 2>/dev/null | grep -q .
+  [ -n "$(find tasks -type f -path '*/epics/*/stories/*.md' -exec grep -l '^id: ' {} + 2>/dev/null)" ]
 }
 case "$layout" in
   v8|v7) ;;
@@ -121,7 +121,7 @@ case "$layout" in
            die "layout $layout: $V6MSG" ;;
   *) die "unreadable layout stamp '$layout' in $stamp_file" ;;
 esac
-find tasks _ck-code/tasks -type f \( -name PROJECT_OVERVIEW.md -o -name FEATURE_OVERVIEW.md \) 2>/dev/null | grep -q . \
+[ -n "$(find tasks _ck-code/tasks -type f \( -name PROJECT_OVERVIEW.md -o -name FEATURE_OVERVIEW.md \) 2>/dev/null)" ] \
   && die "a v6 plan record (PROJECT_OVERVIEW.md / FEATURE_OVERVIEW.md) is here — $V6MSG"
 
 # What moves into _ck-code/: every source still outside it.

@@ -233,9 +233,7 @@ holder() { git log -1 --format=%B "$NS/epics/$1" 2>/dev/null | sed -n 's/^plan: 
 started() {
   local pat='^(status:[[:space:]]*(in-progress|done|bug|skip)|pr:[[:space:]]*[0-9])'
   if [ "$1" = "working tree" ]; then
-    find "_ck-code/tasks/$2/stories" -name '*.md' -type f 2>/dev/null | while IFS= read -r f; do
-      grep -qE "$pat" "$f" && echo y
-    done | grep -q y
+    [ -n "$(find "_ck-code/tasks/$2/stories" -name '*.md' -type f -exec grep -lE "$pat" {} + 2>/dev/null)" ]
   else
     git grep -qE "$pat" "refs/$1" -- "_ck-code/tasks/$2/stories/" 2>/dev/null
   fi
