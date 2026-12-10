@@ -16,13 +16,20 @@
 set -uo pipefail
 
 PLUGIN_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)"
-FIXTURE=""
 PASS=0
 FAIL=0
 
-cleanup() {
-  [ -n "$FIXTURE" ] && [ -d "$FIXTURE" ] && rm -rf "$FIXTURE"
+# Every scratch folder of the suite sits under one, removed however the suite ends: macOS's
+# bare mktemp ignores TMPDIR, and an interrupted run used to leave its folders behind for good.
+SMOKE_TMP="${TMPDIR:-/tmp}"; SMOKE_TMP="$(command mktemp -d "${SMOKE_TMP%/}/ck-code-smoke.XXXXXX")"
+mktemp() {
+  case "$*" in
+    "") command mktemp "$SMOKE_TMP/f.XXXXXX" ;;
+    -d) command mktemp -d "$SMOKE_TMP/d.XXXXXX" ;;
+    *) command mktemp "$@" ;;
+  esac
 }
+cleanup() { rm -rf "${SMOKE_TMP:?}"; }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
@@ -335,7 +342,7 @@ assert_true "ck_version_lt: 7.0.9 < 7.0.10" "$(ck_version_lt 7.0.9 7.0.10; echo 
 assert_true "ck_version_lt: 7.1.0 is not < 7.0.10" "$([ "$(ck_version_lt 7.1.0 7.0.10; echo $?)" -ne 0 ]; echo $?)"
 echo
 
-FIXTURE="$(mktemp -d 2>/dev/null || mktemp -d -t ckcode-smoke)"
+FIXTURE="$(mktemp -d)"
 ( cd "$FIXTURE" && build_fixture )
 
 export PATH="$PLUGIN_ROOT/bin:$PATH"
@@ -487,7 +494,7 @@ assert_exit "ck-doctor _ck-code/tasks/2026-01-01_demo: exits 0 on the clean fixt
 
 echo
 echo "=== a temp dir that cannot be created fails loudly ==="
-MKT="$(mktemp -d 2>/dev/null || mktemp -d -t ckcode-mkt)"
+MKT="$(mktemp -d)"
 printf '#!/bin/sh\necho "mktemp: Permission denied" >&2\nexit 1\n' > "$MKT/mktemp"; chmod +x "$MKT/mktemp"
 for c in ck-index ck-view ck-doctor; do
   MKT_OUT=$(PATH="$MKT:$PATH" "$c" 2>&1); MKT_RC=$?
@@ -1976,6 +1983,67 @@ rm -f "$RG/n"; RW_OUT="$(FAKE_PENDING=99 POLLS=3 RW)"; RW_RC=$?
 assert_exit "release watch: still running at the cap exits 3" 3 "$RW_RC"
 assert_contains "release watch: still running at the cap prints RUNNING" "$RW_OUT" "RUNNING"
 rm -rf "$RG"
+
+# ---- ck-qa: what the tests leave behind (tidy, the ck.test label, temp folders) --------------
+echo "=== ck-qa: what the tests leave behind ==="
+TD="$(mktemp -d)"; TD="$(cd "$TD" && pwd -P)"; mkdir -p "$TD/repo/api" "$TD/tmp" "$TD/bin" "$TD/home"
+git -C "$TD/repo" init -q && git -C "$TD/repo" config user.email t@t && git -C "$TD/repo" config user.name t
+echo x >"$TD/repo/f" && git -C "$TD/repo" add f && git -C "$TD/repo" commit -qm init
+# a docker that keeps its containers in $TD/ps, one `docker ps` row each, and logs every call
+cat >"$TD/bin/docker" <<'DOCKER'
+#!/usr/bin/env bash
+US="$(printf '\037')"; printf '%s\n' "$*" >>"$TD/calls"
+drop() { for i in "$@"; do grep -v "^$i$US" "$TD/ps" >"$TD/ps.n"; mv "$TD/ps.n" "$TD/ps"; echo "$i"; done; }
+case "$1" in
+  version) echo 27 ;;
+  ps) cat "$TD/ps" ;;
+  run) shift; l=""; n=""; st=running
+       while [ $# -gt 0 ]; do case "$1" in --label) l="${2#ck.test=}"; shift ;; --name) n="$2"; shift ;; --exited) st=exited ;; esac; shift; done
+       printf '%s\n' "id-$n$US$st$US$US$US$US$n$US$l" >>"$TD/ps" ;;
+  compose) printf '%s\n' "id-db${US}running$US$TD/repo/api${US}api$US${US}db$US" >>"$TD/ps" ;;
+  tc) printf '%s\n' "id-tc${US}running$US$US${US}true${US}ryuk$US" >>"$TD/ps" ;;
+  rm) shift; for a in "$@"; do case "$a" in -*) ;; *) drop "$a" ;; esac; done ;;
+  stop) shift; for i in "$@"; do echo "$i"; done ;;
+esac
+exit 0
+DOCKER
+chmod +x "$TD/bin/docker"; export TD
+printf '%s\n' "id-dev$(printf '\037')running$(printf '\037\037\037\037')mydev$(printf '\037')" >"$TD/ps"
+: >"$TD/calls"
+TQ() { ( cd "$TD/repo" && env -u CK_QA_DOCKER HOME="$TD/home" CK_QA_LANE_DIR="$TD/lanes" TMPDIR="$TD/tmp" PATH="$TD/bin:$PATH" ck-qa "$@" 2>&1 ); }
+TQ_OUT="$(TQ run X-1 t='docker run -d --name live redis; docker run --name dead --exited redis; docker compose up -d; docker tc')"
+assert_contains "tidy: docker run inside a check is labelled with the checkout" "$(cat "$TD/calls")" "run --label ck.test=$TD/repo -d --name live redis"
+assert_contains "tidy: a stopped container the check started is removed at its end" "$(cat "$TD/calls")" "rm -f -v id-dead"
+assert_contains "tidy: one still running is reported with the way out" "$TQ_OUT" "ck-qa tidy' at the end of the build frees them"
+assert_not_contains "tidy: the run itself never removes a running one" "$(cat "$TD/calls")" "id-live"
+assert_eq "tidy: the docker shim is gone after the run" "0" "$(ls -d "$TD"/tmp/ck-qa-shim.* 2>/dev/null | wc -l | tr -d ' ')"
+TQ start X-2 t=true >/dev/null; TQ wait X-2 --end >/dev/null
+assert_eq "tidy: start leaves no temp folder behind" "0" "$(ls -d "$TD"/tmp/ck-qa-start.* 2>/dev/null | wc -l | tr -d ' ')"
+TQ start X-3 'bad label=true' >/dev/null; TQ start X-3 >/dev/null
+assert_eq "tidy: nor does a start that is refused" "0" "$(ls -d "$TD"/tmp/ck-qa-start.* 2>/dev/null | wc -l | tr -d ' ')"
+assert_eq "tidy: the lane stands until the build is over" "1" "$(find "$TD/lanes" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
+# a run still going: nothing may be touched
+CK_QA_WAIT=0 CK_LITE_QA_WAIT=0 TQ run X-4 t='sleep 4' >/dev/null; : >"$TD/calls"
+assert_contains "tidy: does nothing while a run is going" "$(TQ tidy)" "nothing touched, a run is still going"
+assert_not_contains "tidy: and no container is removed or stopped then" "$(grep -E '^(rm|stop)' "$TD/calls")" "id-"
+TQ wait X-4 --end >/dev/null; : >"$TD/calls"
+TQ_OUT="$(TQ tidy)"
+assert_contains "tidy: removes the running test containers" "$(grep '^rm' "$TD/calls")" "id-live id-tc"
+assert_eq "tidy: stops the compose service the tests started, never removes it" "stop id-db" "$(grep '^stop' "$TD/calls")"
+assert_not_contains "tidy: a container no test started is untouched" "$(grep -E '^(rm|stop)' "$TD/calls")" "id-dev"
+assert_not_contains "tidy: no volume is named for removal" "$(cat "$TD/calls")" "volume rm"
+assert_contains "tidy: frees the lane" "$TQ_OUT" "lane freed"
+assert_eq "tidy: the lane folder is gone" "0" "$(find "$TD/lanes" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')"
+: >"$TD/calls"; TQ tidy >/dev/null
+assert_not_contains "tidy: a second one finds nothing to do" "$(grep -E '^(rm|stop)' "$TD/calls")" "id-"
+# a worktree's containers go with it, whoever started them
+git -C "$TD/repo" worktree add -q "$TD/repo/.claude/worktrees/w" -b w
+printf '%s\n' "id-w$(printf '\037')running$(printf '\037\037\037\037')w-redis$(printf '\037')$TD/repo/.claude/worktrees/w" >>"$TD/ps"; : >"$TD/calls"
+TQ tidy >/dev/null
+assert_not_contains "tidy: another checkout's test container is left to it" "$(grep -E '^(rm|stop)' "$TD/calls")" "id-w"
+TQ docker-free "$TD/repo/.claude/worktrees/w" >/dev/null
+assert_contains "docker-free: takes a worktree's labelled container too" "$(cat "$TD/calls")" "rm -f -v id-w"
+rm -rf "$TD"; unset TD
 
 
 # ---- ck-replicate: offline paths only (diff, cli, usage) — capture needs Chrome and a network

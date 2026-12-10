@@ -119,7 +119,8 @@ left: `RED` → that fix comes before new work; `UNCHECKED` → `--again` in the
 One per repository under `~/.ck-qa/lanes` (`CK_QA_LANE_DIR`), a detached worktree locked as
 `ck-qa lane`: never a story's worktree, never swept, reported or removed as one. Its
 `node_modules` are copies, copy-on-write where the disk can; build output is real. It stays
-warm for the next run. `ck-qa lane-free` removes it, as does 7 days without use.
+warm for the next run of the build. `ck-qa tidy`, the last step of a build, frees it with the tests'
+containers; so do `ck-qa lane-free` (the lane alone) and 7 days without use.
 
 ## Rules
 

@@ -372,6 +372,13 @@ commit, PR, and GitHub Issue updates); **SKIP** — don't commit yet; remind the
 non-interactive caller). A delegated builder never ships — it commits on its branch and
 returns its verdict — and neither does a `--auto` run.
 
+## 8.8 TIDY — nothing of the tests stays
+
+Last step of every run, shipped or not, once the manual test passed and the background run ended:
+`ck-qa tidy`. It removes the containers this checkout's tests started, stops the compose services
+they left up (data kept) and frees the background checkout, gigabytes on a Node project. Put its
+lines in the report. "A run is still going" → run it when that run's notification arrives.
+
 ---
 
 ## PARALLEL MODE
@@ -422,6 +429,7 @@ Each gate's full text sits in the section it names.
 - **Never write a delta/journal doc** — commits are the history.
 - **Never reference AI, Claude, or generated-by notes** in a commit, branch name, or any git artefact — [full rule](../../references/no-ai-references.md).
 - **Never derive "done" from an agent's self-report** — derive it from git, the review and the background run.
+- **Never end a run without `ck-qa tidy`** (8.8; P9 in parallel), and never remove a container, volume or image with `docker` by hand — what is not provably the tests' belongs to the user.
 - **Never wait on a suite, a build or a lint while there is other work** — start it, move on, act on its notification ([qa-lane.md](../../references/qa-lane.md)). Never end a run calling it finished while one is pending.
 - **Never let an issue claim block the build, and never remove an existing assignee** — 1.5 (and P4 for a wave) is best-effort `--add-assignee`; a `gh` failure is one reported line.
 - **Never treat the checked-out branch as the base**, and never keep work off `<trunk>` by picking a different base — resolve it (3.5); an objection is a level change: name `/ck-code:config integration _ck-code/tasks/<Plan> <level>` and stop, or `ship` targets `<trunk>` from the stored level regardless ([`branch-topology.md`](../../references/branch-topology.md#start-point--the-base-a-new-story-branch-is-cut-from)).

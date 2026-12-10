@@ -117,7 +117,9 @@ ck-qa run 02-05 --parallel own='npx vitest run src/cart.test.ts' lint='npx eslin
 - **A run leaves nothing that grows.** Its logs and records age out after 7 days
   (`CK_QA_KEEP_DAYS`). The Docker containers its commands created in this checkout, plus a
   removed worktree's, are removed once stopped, with the volumes only they used; one
-  `Docker — removed …` line says so. One still running is listed in a `NOTE` and left alone.
+  `Docker — removed …` line says so. A plain `docker run` inside a command is labelled
+  `ck.test=<checkout>`, the proof that the tests own it. One still running is listed in a `NOTE`
+  and left for the next run; `ck-qa tidy` at the end of the build removes it.
   `CK_QA_DOCKER=0` turns this off. `ck-qa docker-free <worktree>` (inside `ck-reclaim`)
   removes all of a parked or removed worktree's containers.
 - **A run can outlast one Bash call.** Claude Code moves a background sub-agent's Bash call

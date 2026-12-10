@@ -683,7 +683,8 @@ the first hand-off option becomes `/ck-code:verify --epic NN`, and promotion wai
 Under `--auto` there is no ask at all: print the checklist and the two commands, then stop.
 
 **The hand-off waits for the gate.** With a run still pending, report the batch as built and name
-what is running; the hand-off comes when it is green, after `ck-qa lane-free`.
+what is running; the hand-off comes when it is green, after `ck-qa tidy` (the tests' containers and
+the background checkout; its lines go in the report).
 
 Then hand off — **DIRECT, one ask** per
 [`skill-invocation.md`](../../../references/skill-invocation.md). The merged stories sit on

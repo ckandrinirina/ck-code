@@ -65,6 +65,9 @@ reviewer and the manual test already catch the break, and a test only adds runti
   test creates gets a per-run unique name (`mkdtemp`, the framework's tmp fixture, a random
   port). Parallel builds run the same suite at once in sibling worktrees, and a fixed name
   makes them collide at random.
+- **A test removes what it creates**, in its teardown, also when it fails: temp files, databases,
+  servers, containers. A service container you start by hand for the tests carries the label that
+  lets `ck-qa tidy` remove it: `docker run --label ck.test="$(git rev-parse --show-toplevel)" …`.
 
 ## Never write
 
