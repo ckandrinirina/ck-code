@@ -1,7 +1,7 @@
 ---
 name: verify
 description: Use when the user wants to manually test a whole feature, plan or epic before promoting it — a checklist of human checks, resuming a test session, recording results, or reporting an issue found while testing. Not for bugs found elsewhere (use fix).
-argument-hint: "[_ck-code/tasks/<plan> | --epic NN | <feature name>] [--all | --recheck]"
+argument-hint: "[_ck-code/tasks/<plan> | --epic NN | <feature name>] [--all | --recheck] [--auto]"
 effort: medium
 allowed-tools: Bash(ck-stamp*) Bash(ck-checklist*) Bash(ck-story get*) Bash(ck-plan get*) Bash(ck-view*) Bash(ck-bootstrap*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git branch*) Bash(git rev-parse*) Bash(git add*) Bash(git commit*) Bash(git ls-files*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Skill
 hooks:
@@ -22,7 +22,8 @@ An issue is recorded, then handed to `/ck-code:fix`, which diagnoses it against 
 and writes the bug. The session is stored too, so a re-run — in this chat or a new one —
 resumes at the next item. With `--all`, it retests every item, passed ones included. With
 `--recheck`, it first resets every item to `todo`, passes inherited from ticked story checks
-included, so the tester reruns the whole checklist from step 1.
+included, so the tester reruns the whole checklist from step 1. With `--auto`, Claude runs the
+backend items itself and leaves the user only the frontend ones.
 
 The checklist is optional: only this skill creates it, never another skill or a plan step.
 
@@ -34,7 +35,8 @@ checks that had to wait (a deploy, a sandbox, a later epic), plus the cross-stor
 single story owns.
 
 References: [checklist-format.md](references/checklist-format.md) (the checklist
-contract) · [`data-model.md`](../../references/data-model.md) ·
+contract) · [auto-mode.md](references/auto-mode.md) (read **only** with `--auto`) ·
+[`data-model.md`](../../references/data-model.md) ·
 [`skill-invocation.md`](../../references/skill-invocation.md) ·
 [`workflow-map.md`](../../references/workflow-map.md).
 
@@ -70,6 +72,10 @@ state before it passes.
 
 `--all` or `--recheck` combines with any row above. Each changes only which items the session
 walks (3.1), never how the checklist is built. Both together mean `--recheck`.
+
+`--auto` combines with every row and flag. It changes only who answers an item, so it resumes an
+open session. After 3.1, follow [auto-mode.md](references/auto-mode.md). Without it, every item
+goes to the user, whatever its `tester`.
 
 `--epic` without a two-digit number is an error. Say so and stop. Never guess a plan.
 
@@ -213,13 +219,16 @@ the command to resume is `/ck-code:verify _ck-code/tasks/<plan>`, `--all` retest
   Only a tester's answer in a session, or a `--recheck` the tester asked for, replaces a
   result, and the previous one stays as `was`.
 - **Never** pick or reorder items by hand. The order is `ck-checklist next`'s.
-- **Never** record a result the tester did not give, and never mark an item `pass` to close a
-  session.
+- **Never** record a result the tester did not give. The one exception is `record --auto`, under
+  `--auto`, with the output of a command Claude really ran. Never claim a frontend item, and
+  never mark an item `pass` to close a session.
 - **Never** edit a story beyond ticking the one human-check line a PASS covers. Status, bug
   sections and Fix Plans are `fix`'s and `build`'s. Only `fix` sets `status: bug`.
 - **Never** diagnose or fix an issue here. Record it in the tester's words and hand it to `fix`.
 - **Never** hand off before the checklist and ticked stories are committed.
 - **Never** invent a screen, route, command or flow. Every step is grounded in a file read.
+- **Never** run an `--auto` step against production or any host the user did not name, and
+  never leave running what the run started.
 - **Never** print a vague step or outcome ("check it works", "displays correctly"). Every item
   meets the detail standard before it is printed.
 - **Never** dispatch a subagent, and never read source beyond the current batch's stories'

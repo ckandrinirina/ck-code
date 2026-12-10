@@ -16,8 +16,9 @@
 #   ck-checklist.sh summary <plan>
 #   ck-checklist.sh count   <plan>
 #   ck-checklist.sh start   <plan> [--epic NN] [--all | --recheck]
-#   ck-checklist.sh next    <plan> [-n N]
+#   ck-checklist.sh next    <plan> [-n N] [--tester auto|human|unset]
 #   ck-checklist.sh record  <plan> C-NN pass|fail|blocked|skip ["tester's words"]
+#   ck-checklist.sh record  <plan> C-NN pass|fail "evidence" --auto
 #   ck-checklist.sh set     <plan> C-NN key=value…
 #   ck-checklist.sh path    <plan> C-NN
 #   ck-checklist.sh close   <plan>
@@ -32,9 +33,13 @@
 #          item in scope to todo (recorded passes too, previous result kept as `was`), for a
 #          clean retest from step 1; a fail still waiting on its fix is left as it is.
 # next     The next N items of the open session (default 2), epic by epic, resumable from any chat.
+#          --tester keeps the items `verify --auto` sorted as auto or human, or not sorted yet.
 # record   Write a tester's answer: status, dated Result, the previous Result as `was`,
 #          and on a pass the tick of the story's human-check line. Prints the files to stage.
-# set      Mutable keys: detail (outline|full), after (C-NN), source, title, criterion, fix (NN-SS).
+#          --auto: Claude ran the item (tester=auto only); the evidence is required and the
+#          result reads `pass <date> (auto) — <evidence>`.
+# set      Mutable keys: detail (outline|full), tester (auto|human), after (C-NN), source, title,
+#          criterion, fix (NN-SS).
 # close    End the session. `next` says when nothing is left.
 #
 # CK_TODAY overrides today's date (tests).
@@ -179,7 +184,7 @@ cmd_new() {
   f="$DIR/$g/${id}_$(slugify "$title").md"
   {
     printf -- '---\nid: %s\ntitle: %s\nstatus: %s\nstories: %s\nepics: %s\nsource: %s\n' "$id" "$(q "$title")" "$st" "$stories" "$epics" "$(q "$source")"
-    printf 'criterion: %s\ndetail: outline\nafter: %s\nresult: %s\nwas:\nfix:\ntested_in:\nupdated: %s\n---\n\n' \
+    printf 'criterion: %s\ndetail: outline\ntester:\nafter: %s\nresult: %s\nwas:\nfix:\ntested_in:\nupdated: %s\n---\n\n' \
       "$([ -n "$criterion" ] && q "$criterion")" "$after" "$res" "$TODAY"
     printf -- '- **Checks:** %s\n- **Steps:** outline\n- **Expected:** %s\n' "${checks:-<the behavior under test>}" "${expected:-<one line>}"
   } | sed 's/^\([a-z_]*\): $/\1:/' | ck_write_atomic "$f"
@@ -209,12 +214,13 @@ cmd_count() {
 
 cmd_summary() {
   need_index
-  local all p f b t k retest="" wait="" num id st stories ep ti file title sess
+  local all p f b t k retest="" wait="" auto="" num id st stories ep ti file title sess
   all=0 p=0 f=0 b=0 t=0 k=0
   while IFS="$US" read -r num id st stories ep ti file _; do
     all=$((all + 1))
     case "$st" in
-      pass) p=$((p + 1)) ;; todo) t=$((t + 1)) ;; blocked) b=$((b + 1)) ;; skip) k=$((k + 1)) ;;
+      pass) p=$((p + 1)); case "$(fm "$file" result)" in *" (auto) — "*) auto="$auto $id" ;; esac ;;
+      todo) t=$((t + 1)) ;; blocked) b=$((b + 1)) ;; skip) k=$((k + 1)) ;;
       fail) f=$((f + 1))
             if [ "$(fail_kind "$stories")" = retest ]; then retest="$retest $id"; else wait="$wait $id"; fi ;;
     esac
@@ -231,6 +237,7 @@ EOF
   done
   echo "Retest:${retest:- none}"
   echo "Waiting on fix:${wait:- none}"
+  [ -z "$auto" ] || echo "Passed by --auto:$auto"
   sess="$(ck_fm "$IDX" session)"
   if [ -n "$(ck_fm "$IDX" session_scope)" ]; then
     echo "Session $sess open · scope $(ck_fm "$IDX" session_scope)$([ "$(ck_fm "$IDX" session_all)" = true ] && printf ' --all') · last $(ck_fm "$IDX" session_last | sed "s/^$/—/") · $(ck_fm "$IDX" session_at) · $(queue | grep -c . | tr -d ' ') left"
@@ -306,24 +313,43 @@ EOF
 }
 
 cmd_next() {
-  local n=2 out
-  [ "${1:-}" = -n ] && { n="${2:-2}"; case "$n" in ''|*[!0-9]*) die "-n needs a number" ;; esac; }
+  local n=2 out tester="" line t
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -n) n="${2:-}"; case "$n" in ''|*[!0-9]*) die "-n needs a number" ;; esac; shift 2 ;;
+      --tester) tester="${2:-}"; case "$tester" in auto|human|unset) ;; *) die "--tester must be auto|human|unset" ;; esac; shift 2 ;;
+      *) die "next: unknown option $1" ;;
+    esac
+  done
   need_index
   [ -n "$(ck_fm "$IDX" session_scope)" ] || cmd_start >/dev/null
   echo "# session $(ck_fm "$IDX" session) · scope $(ck_fm "$IDX" session_scope)$([ "$(ck_fm "$IDX" session_all)" = true ] && printf ' --all') · last $(ck_fm "$IDX" session_last | sed 's/^$/—/')"
-  out="$(queue | sort -t"$(printf '\t')" -k1,1n -k2,2n -k3,3n | cut -f4- | head -n "$n")"
+  out="$(queue | sort -t"$(printf '\t')" -k1,1n -k2,2n -k3,3n | cut -f4- | while IFS= read -r line; do
+    if [ -n "$tester" ]; then
+      t="$(fm "${line##*	}" tester)"
+      [ "${t:-unset}" = "$tester" ] || continue
+    fi
+    printf '%s\n' "$line"
+  done | awk -v n="$n" 'NR <= n')"
   if [ -z "$out" ]; then echo "# nothing left in this session"; else printf '%s\n' "$out"; fi
 }
 
 cmd_record() {
-  local id="${1:-}" st="${2:-}" words="${3:-}" f old_st old_res old_fix result was sfile crit changed
+  local id="${1:-}" st="${2:-}" words="" by="" a f old_st old_res old_fix result was sfile crit changed
   [ -n "$id" ] && [ -n "$st" ] || die "record needs C-NN and a status"
   id="$(norm_id "$id")"
   case "$st" in pass|fail|blocked|skip) ;; *) die "status must be pass|fail|blocked|skip (got: $st)" ;; esac
+  shift 2
+  for a in "$@"; do case "$a" in --auto) by=" (auto)" ;; *) [ -n "$words" ] || words="$a" ;; esac; done
   case "$st" in fail|blocked) [ -n "$words" ] || die "$st needs the tester's own words" ;; esac
   need_index; f="$(need_item "$id")"
+  if [ -n "$by" ]; then
+    case "$st" in pass|fail) ;; *) die "--auto records pass or fail only; hand the item over with \`set $id tester=human\`" ;; esac
+    [ "$(fm "$f" tester)" = auto ] || die "$id is not tester=auto; only the user answers it"
+    [ -n "$words" ] || die "--auto needs the evidence: the command and what it printed"
+  fi
   old_st="$(fm "$f" status)"; old_res="$(fm "$f" result)"; old_fix="$(fm "$f" fix)"
-  result="$st $TODAY${words:+ — $words}"
+  result="$st $TODAY$by${words:+ — $words}"
   was="$(fm "$f" was)"
   if [ "$old_st" != todo ] && [ -n "$old_res" ]; then was="$old_res${old_fix:+ → fix $old_fix}"; fi
   ck_fm_set "$f" status "$st" && ck_fm_set "$f" result "$(q "$result")" && ck_fm_set "$f" was "$([ -n "$was" ] && q "$was")" \
@@ -360,10 +386,11 @@ cmd_set() {
     k="${kv%%=*}"; v="${kv#*=}"
     case "$k" in
       detail) case "$v" in outline|full) ;; *) die "detail must be outline|full (got: $v)" ;; esac ;;
+      tester) case "$v" in auto|human|"") ;; *) die "tester must be auto|human (got: $v)" ;; esac ;;
       after)  [ -z "$v" ] || v="$(norm_id "$v")" ;;
       fix)    [ -z "$v" ] || printf '%s' "$v" | grep -qE '^[0-9]{2}-[0-9]{2}$' || die "fix must be NN-SS (got: $v)" ;;
       source|title|criterion) [ -z "$v" ] || v="$(q "$v")" ;;
-      *) die "\`$k\` is not settable (detail, after, source, title, criterion, fix); status and result go through \`record\`" ;;
+      *) die "\`$k\` is not settable (detail, tester, after, source, title, criterion, fix); status and result go through \`record\`" ;;
     esac
     ck_fm_set "$f" "$k" "$v" || exit 1
   done

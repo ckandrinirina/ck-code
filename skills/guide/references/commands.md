@@ -56,6 +56,7 @@ every read, so no command commits them.
 /ck-code:fix                                        # pick from implemented stories
 /ck-code:ship                                       # commit + PR + issue updates
 /ck-code:verify _ck-code/tasks/2026-01-10_billing           # hand-test the whole feature
+/ck-code:verify _ck-code/tasks/2026-01-10_billing --auto    # Claude tests the backend, you the frontend
 /ck-code:ship --promote --epic 02                   # open the epic PR
 /ck-code:config integration _ck-code/tasks/2026-01-10_billing epic   # change a plan's level
 /ck-code:doctor --fix                               # reconcile bookkeeping with GitHub

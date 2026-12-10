@@ -28,9 +28,10 @@ ticks story human checks and tracks the session. `verify` edits only the Markdow
 | `ck-checklist list <plan> [--open]` | one line per item, under an `## Epic NN — <title>` heading per epic, `## Journeys` last |
 | `ck-checklist count <plan>` | open items (`0` without a checklist) |
 | `ck-checklist start <plan> [--epic NN] [--all \| --recheck]` | open a new session. `--recheck` first resets every item in scope to `todo` (see below) |
-| `ck-checklist next <plan> [-n 2]` | the next items of the open session, with their paths |
+| `ck-checklist next <plan> [-n 2] [--tester auto\|human\|unset]` | the next items of the open session, with their paths |
 | `ck-checklist record <plan> C-NN pass\|fail\|blocked\|skip ["words"]` | write an answer; prints the files to stage |
-| `ck-checklist set <plan> C-NN key=value…` | `detail`, `after`, `source`, `title`, `criterion`, `fix` |
+| `ck-checklist record <plan> C-NN pass\|fail "evidence" --auto` | the same for an item Claude ran (`tester: auto` only, evidence required) |
+| `ck-checklist set <plan> C-NN key=value…` | `detail`, `tester`, `after`, `source`, `title`, `criterion`, `fix` |
 | `ck-checklist close <plan>` | end the session |
 
 ## Index — `CHECKLIST.md`
@@ -81,6 +82,7 @@ epics: 41
 source: "41-02 human check"
 criterion: "Human check — the games page shows the real N/10 counter after sign-in"
 detail: full
+tester:
 after:
 result:
 was:
@@ -106,8 +108,9 @@ updated: 2026-09-30
 | `source` | `NN-SS human check`, `NN-SS criterion` (derived, when the story has no human check), or `journey · features/<slug> § Flows › <name>`. Gets ` (source removed)` appended when it is gone |
 | `criterion` | the exact text of the human-check line (without `- [ ]`). `record … pass` ticks the story line containing it. Empty for other sources |
 | `detail` | `outline` until the steps meet the detail standard, then `full` |
+| `tester` | empty until a `--auto` run sorts it, then `auto` (Claude runs it) or `human`. Only `--auto` reads it |
 | `after` | `C-NN` this item must run after, or empty |
-| `result` | empty while `todo`. Otherwise the status, date, and for `fail`/`blocked`/`skip` the tester's own words |
+| `result` | empty while `todo`. Otherwise the status, date, and for `fail`/`blocked`/`skip` the tester's own words. `pass <date> (auto) — <evidence>` = Claude ran it |
 | `was` | the previous result on a retest (only the latest), with `→ fix NN-SS` when it had one |
 | `fix` | the story a `fail` was handed to. Cleared by the next answer, kept in `was` |
 | `tested_in` | the session that last answered it. `next` never offers an item twice in one session |

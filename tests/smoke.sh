@@ -1574,6 +1574,21 @@ CL="$(mktemp -d)"
   echo "rnext=$(ck-checklist next "$P" -n 5 | sed 1d | cut -f1,2 | tr '\t\n' ': ')"
   echo "rwas=$(grep -h '^was:' "$P"/checklist/*/C-04_*.md)"
   ck-checklist set "$P" 2 status=pass >/dev/null 2>&1; echo "setstatus=$?"
+  # verify --auto: who tests an item, and answers Claude measured itself.
+  echo "nolabel=$(ck-checklist summary "$P" | grep -c '^Passed by --auto')"
+  echo "unset=$(ck-checklist next "$P" -n 9 --tester unset | sed 1d | cut -f1 | tr '\n' ' ')"
+  ck-checklist set "$P" C-01 tester=auto >/dev/null; ck-checklist set "$P" C-03 tester=human >/dev/null
+  ck-checklist set "$P" C-04 tester=robot >/dev/null 2>&1; echo "badtester=$?"
+  sed -i.bak '/^tester:/d' "$P"/checklist/*/C-04_*.md
+  echo "tauto=$(ck-checklist next "$P" -n 9 --tester auto | sed 1d | cut -f1 | tr '\n' ' ')"
+  echo "thuman=$(ck-checklist next "$P" -n 9 --tester human | sed 1d | cut -f1 | tr '\n' ' ')"
+  echo "tunset=$(ck-checklist next "$P" --tester unset | sed 1d | cut -f1 | tr '\n' ' ')"
+  ck-checklist record "$P" C-01 pass --auto >/dev/null 2>&1; echo "noproof=$?"
+  ck-checklist record "$P" C-03 pass 'clicked' --auto >/dev/null 2>&1; echo "nothuman=$?"
+  ck-checklist record "$P" C-01 skip 'x' --auto >/dev/null 2>&1; echo "autoskip=$?"
+  ck-checklist record "$P" C-01 pass 'exit 0, 10 rows' --auto >/dev/null
+  echo "auto$(grep -h '^result:' "$P"/checklist/*/C-01_*.md)"
+  echo "autosum=$(ck-checklist summary "$P" | grep '^Passed by --auto')"
 ) > "$CL/out" 2>&1
 CLO="$(cat "$CL/out")"; rm -rf "$CL"
 assert_contains "ck-checklist count: 0 when the plan has no checklist (it is optional)" "$CLO" "count0=0"
@@ -1594,6 +1609,17 @@ assert_contains "ck-checklist start --recheck: recorded and passed items back to
 assert_contains "ck-checklist start --recheck: every reset item walks again from step 1" "$CLO" "rnext=C-01:todo C-04:todo C-03:todo "
 assert_contains "ck-checklist start --recheck: the inherited pass is kept as was" "$CLO" 'rwas=was: "pass (recorded in story)"'
 assert_contains "ck-checklist set: refuses status (answers go through record)" "$CLO" "setstatus=1"
+assert_contains "ck-checklist summary: no --auto line when nothing was checked that way" "$CLO" "nolabel=0"
+assert_contains "ck-checklist next --tester unset: items nobody sorted yet" "$CLO" "unset=C-01 C-04 C-03 "
+assert_contains "ck-checklist set tester: only auto or human" "$CLO" "badtester=1"
+assert_contains "ck-checklist next --tester auto: only what Claude tests" "$CLO" "tauto=C-01 "
+assert_contains "ck-checklist next --tester human: only what the user tests" "$CLO" "thuman=C-03 "
+assert_contains "ck-checklist next --tester unset: an older item without the key counts" "$CLO" "tunset=C-04 "
+assert_contains "ck-checklist record --auto: a pass without evidence is refused" "$CLO" "noproof=1"
+assert_contains "ck-checklist record --auto: refused on an item the user tests" "$CLO" "nothuman=1"
+assert_contains "ck-checklist record --auto: pass or fail only" "$CLO" "autoskip=1"
+assert_contains "ck-checklist record --auto: the result says Claude checked it" "$CLO" 'autoresult: "pass 2026-09-30 (auto) — exit 0, 10 rows"'
+assert_contains "ck-checklist summary: names what --auto passed" "$CLO" "autosum=Passed by --auto: C-01"
 
 echo
 echo "=== ck-epic: numbers unique across branches and clones ==="

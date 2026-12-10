@@ -25,7 +25,8 @@ duplicating the workflow graph.
    /ck-code:fix          Diagnose a bug, record it to its story (→ bug), route the fix
 
    /ck-code:verify       Whole-feature manual test checklist (_ck-code/tasks/<plan>/CHECKLIST.md);
-                        resumable session; a pass ticks the human check, an issue goes to fix
+                        resumable session; a pass ticks the human check, an issue goes to fix;
+                        --auto has Claude run the backend checks
 
 8. /ck-code:ship         Commit, open PR, update GitHub Issues; --promote opens the epic
                         PR (level epic), or at level plan merges the epic --no-ff into
