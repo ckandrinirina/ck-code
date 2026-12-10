@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.3.4] — 2026-12-10
+
+### Fixed
+- **scripts**: text piped into `grep -q` could, rarely, read a match as "not found" (a `pipefail` race). Ten scripts did it, among them `ck-checklist`, `ck-doctor`, `ck-qa`, `ck-project` and `ck-release`. The checks no longer depend on that pipe, and the suite's shellcheck pass is clean again.
+
+### Changed
+- **marketplace**: serves ck-code-lite 2.3.3.
+
 ## [8.3.3] — 2026-12-10
 
 ### Added
