@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.3.1] — 2026-12-10
+
+### Added
+- **build**: every run now ends with `ck-qa tidy`. It removes the containers this checkout's tests started, running or not, stops the compose services they left up (their data is kept) and frees the background test checkout, often a gigabyte or more per project, which only parallel runs used to free. It does nothing while a run is still going.
+
+### Fixed
+- **ck-qa**: a container a test command starts with a plain `docker run` was invisible to the clean-up. It is now labelled `ck.test=<checkout>`, removed at the end of the run once stopped, and by `tidy` or with its worktree when still running.
+- **ck-qa**: every `ck-qa start` left an empty `ck-qa-start.*` folder in the temp folder. It is removed, and the ones already there go after a day.
+- **tests**: the smoke suite keeps its scratch folders under one that is removed however the suite ends.
+
+### Changed
+- **test-craft**: a test removes what it creates in its teardown, and a service container started by hand for the tests carries the `ck.test` label.
+- **marketplace**: serves ck-code-lite 2.3.1 and ck-tools 3.4.1.
+
 ### Fixed
 - **ci**: the Linux smoke job passes again — the `ck_write_atomic` mode test read the file mode with BSD `stat -f`, which GNU `stat` takes as "filesystem"; it now tries GNU `stat -c` first. `ck_write_atomic` itself was right on both.
 
