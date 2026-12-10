@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.3.3] — 2026-12-10
+
+### Added
+- **verify**: `--auto`. Claude starts the app and runs the backend checks itself (scripts, API calls, jobs, data), then leaves the user only the frontend ones (clicks, sign-in, visuals). Each result it records carries the command's output and is marked `(auto)`. It works on local or named staging targets only, and stops what it started. Without the flag, `verify` works as before.
+- **ck-checklist**: a `tester` key per item, `next --tester auto|human|unset`, and `record … --auto`, which refuses an item the user tests and a result with no evidence. `summary` names the items passed this way.
+
 ## [8.3.2] — 2026-12-10
 
 ### Fixed
