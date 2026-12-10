@@ -3,7 +3,7 @@ name: build
 description: Use when implementing stories from `_ck-code/tasks/` end-to-end with TDD — one story, several independent stories in parallel worktrees, or a whole epic in waves, optionally unattended — or a bug-status story handed off by `/ck-code:fix`.
 argument-hint: "[story-path [--quick|--full]] | [story-ids...] | --epic NN [--auto]"
 effort: medium
-allowed-tools: Bash(ck-story*) Bash(ck-qa*) Bash(ck-affected*) Bash(ck-headless*) Bash(ck-heavy*) Bash(ck-view*) Bash(ck-index*) Bash(ck-project*) Bash(ck-plan*) Bash(ck-epic*) Bash(ck-bootstrap*) Bash(ck-reclaim*) Bash(ck-worktree*) Bash(ck-replicate*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git merge-base*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git switch*) Bash(git merge*) Bash(git revert*) Bash(git worktree*) Bash(gh issue*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Bash(sed*) Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-story*) Bash(ck-qa*) Bash(ck-affected*) Bash(ck-headless*) Bash(ck-heavy*) Bash(ck-view*) Bash(ck-index*) Bash(ck-project*) Bash(ck-plan*) Bash(ck-epic*) Bash(ck-bootstrap*) Bash(ck-reclaim*) Bash(ck-worktree*) Bash(ck-replicate*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git merge-base*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git switch*) Bash(git merge*) Bash(git revert*) Bash(git worktree*) Bash(gh issue*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Bash(sed*) Skill
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -109,7 +109,7 @@ run-once `ck-qa` logs, story versus area scope) lives in
 
 The stamp is injected at skill-load time — **do not spend a `Read` on it**:
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
+Layout stamp: !`ck-stamp`
 
 Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
 shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older

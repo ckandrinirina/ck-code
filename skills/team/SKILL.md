@@ -3,7 +3,7 @@ name: team
 description: Use when a project with architecture docs needs tailored expert skills and technology guides generated, refreshed or audited, its coding conventions captured, or a custom expert or guide created or adjusted. Runs only on an explicit request.
 argument-hint: "[--basic|--standard|--max] [--check|--refresh|--regenerate] [--conventions] [--new expert|guide <slug>] [--adjust <slug>] [--workflow]"
 effort: medium
-allowed-tools: Bash(ck-bootstrap*) Bash(ck-team*) Bash(ls*) Bash(mkdir*) Bash(rm*) Bash(git status*) Bash(git ls-files*) Bash(find*) Bash(grep*) Bash(awk*) Bash(wc*) Bash(npx*) Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-bootstrap*) Bash(ck-team*) Bash(ls*) Bash(mkdir*) Bash(rm*) Bash(git status*) Bash(git ls-files*) Bash(find*) Bash(grep*) Bash(awk*) Bash(wc*) Bash(npx*) Skill
 ---
 
 # Team — Project-Tailored Expert & Guide Skill Factory
@@ -53,7 +53,7 @@ updates to the end.
 
 The stamp is injected at skill-load time — **do not spend a `Read` on it**:
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
+Layout stamp: !`ck-stamp`
 
 Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
 shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older

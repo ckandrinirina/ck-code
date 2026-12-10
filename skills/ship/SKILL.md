@@ -3,7 +3,7 @@ name: ship
 description: Use when finished work needs committing and its PR and linked GitHub Issue opened or updated after a story or fix, for any standalone commit, or to promote a completed epic or open a whole plan's PR (`--promote`).
 argument-hint: "[path-to-story.md] | --promote [--epic NN | _ck-code/tasks/<plan>]"
 effort: medium
-allowed-tools: Bash(ck-heavy*) Bash(ck-qa*) Bash(ck-checklist count*) Bash(ck-story*) Bash(ck-plan*) Bash(ck-index*) Bash(ck-project*) Bash(ck-bootstrap*) Bash(ck-team drift*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git symbolic-ref*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git merge*) Bash(git stash*) Bash(git push*) Bash(gh auth status*) Bash(gh repo view*) Bash(gh pr*) Bash(gh issue*) Bash(gh api*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-heavy*) Bash(ck-qa*) Bash(ck-checklist count*) Bash(ck-story*) Bash(ck-plan*) Bash(ck-index*) Bash(ck-project*) Bash(ck-bootstrap*) Bash(ck-team drift*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git symbolic-ref*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git merge*) Bash(git stash*) Bash(git push*) Bash(gh auth status*) Bash(gh repo view*) Bash(gh pr*) Bash(gh issue*) Bash(gh api*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Skill
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -58,7 +58,7 @@ updates to the end.
 
 The stamp is injected at skill-load time — **do not spend a `Read` on it**:
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
+Layout stamp: !`ck-stamp`
 
 Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
 shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older

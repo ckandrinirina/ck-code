@@ -97,12 +97,15 @@ gitignored or untracked.
 
 **Tier 1 lives inline in each skill; this file is opened only when it misses.** Each
 change-producing skill's Phase 0 carries the stamp as a `` !`…` `` dynamic-context
-injection, so Claude Code runs the `cat` _before_ the skill content is sent and the model
+injection, so Claude Code runs `ck-stamp` _before_ the skill content is sent and the model
 receives the stamp already rendered. Skills restate _only_ this one check, never Tier 2.
 
 ```
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
+Layout stamp: !`ck-stamp`
 ```
+
+The injection stays one plain script call. Claude Code refuses a load-time command holding a
+quoted `"$(…)"`, and the skill then never loads.
 
 1. Read the injected stamp. **Never spend a `Read` tool call on `_ck-code/tasks/VERSION.md`.**
 2. `layout: v8` → **PASS**. Proceed with no scan and without loading this file. The
@@ -258,9 +261,9 @@ A change-producing skill lists this gate in its **HARD GATES** block and links h
 inlines the Tier-1 stamp check and never restates Tier 2.
 
 **Required Bash grants.** Every skill in the table above carries these in its
-`allowed-tools`, whatever else it needs: `Bash(ck-bootstrap*) Bash(find*) Bash(grep*)
-Bash(ls*) Bash(awk*) Bash(git ls-files*)`. The first is for the guard install that ships
-with the stamp; the rest are for the Tier-2 probe.
+`allowed-tools`, whatever else it needs: `Bash(ck-stamp*) Bash(ck-bootstrap*) Bash(find*)
+Bash(grep*) Bash(ls*) Bash(awk*) Bash(git ls-files*)`. The first is for the injected stamp,
+the second for the guard install that ships with it; the rest are for the Tier-2 probe.
 
 ## Rules
 

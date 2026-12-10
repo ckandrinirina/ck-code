@@ -3,7 +3,7 @@ name: spec
 description: Use when the user wants a stakeholder-ready feature specification (descriptive, no code or tooling jargon) before any design work, or wants to revise an existing spec by slug or GitHub issue URL. Runs before `/ck-code:design`.
 argument-hint: "[feature-description | notes-file | existing-slug | issue-url]"
 effort: high
-allowed-tools: Bash(ck-bootstrap*) Bash(awk*) Bash(git ls-files*) Bash(gh auth status*) Bash(gh issue view*) Bash(gh issue create*) Bash(gh issue edit*) Bash(gh repo view*) Bash(gh label list*) Bash(gh project list*) Bash(gh project item-add*) Bash(mkdir*) Bash(mktemp*) Bash(diff*) Bash(rm -f*) Bash(find*) Bash(grep*) Bash(ls*) Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-bootstrap*) Bash(awk*) Bash(git ls-files*) Bash(gh auth status*) Bash(gh issue view*) Bash(gh issue create*) Bash(gh issue edit*) Bash(gh repo view*) Bash(gh label list*) Bash(gh project list*) Bash(gh project item-add*) Bash(mkdir*) Bash(mktemp*) Bash(diff*) Bash(rm -f*) Bash(find*) Bash(grep*) Bash(ls*) Skill
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -91,7 +91,7 @@ updates to the end.
 
 The stamp is injected at skill-load time — **do not spend a `Read` on it**:
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
+Layout stamp: !`ck-stamp`
 
 Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
 shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older

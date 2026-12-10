@@ -7,7 +7,7 @@ model: haiku
 context: fork
 agent: Explore
 background: false
-allowed-tools: Bash(ck-view*) Bash(ls*) Bash(find*) Bash(git branch*) Bash(git status*)
+allowed-tools: Bash(ck-stamp*) Bash(ck-view*) Bash(ls*) Bash(find*) Bash(git branch*) Bash(git status*)
 disallowed-tools: Write, Edit, NotebookEdit
 ---
 
@@ -31,7 +31,7 @@ Pick the mode from `$ARGUMENTS`, then run only that section:
 
 ## VERSION GATE (hint only — Tier 1)
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
+Layout stamp: !`ck-stamp`
 
 Read the injected stamp; never spend a `Read` call on `_ck-code/tasks/VERSION.md`. `layout: v8` →
 proceed silently. A newer layout → emit `ℹ newer ck-code layout — update the plugin`;

@@ -3,7 +3,7 @@ name: config
 description: Use when setting up or changing ck-code project settings — GitHub issue tracking, the trunk branch, the GitHub Project board and its columns, how a plan's work merges, the team-skills question — or showing what is configured.
 argument-hint: "[show | board | trunk <branch> | integration <_ck-code/tasks/plan> <story|epic|plan> | experts ask|none | on | off]"
 effort: low
-allowed-tools: Bash(ck-project*) Bash(ck-plan*) Bash(ck-doctor*) Bash(ck-bootstrap*) Bash(gh auth status*) Bash(git rev-parse*) Bash(git ls-files*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Read Edit Write Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-project*) Bash(ck-plan*) Bash(ck-doctor*) Bash(ck-bootstrap*) Bash(gh auth status*) Bash(git rev-parse*) Bash(git ls-files*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Read Edit Write Skill
 ---
 
 # Config — Project Settings, Board & Integration Level
@@ -38,7 +38,7 @@ Parse `$ARGUMENTS`:
 
 ## PHASE 0: VERSION GATE
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
+Layout stamp: !`ck-stamp`
 
 Reads `layout: v8` → PASS. Anything else → run the shared
 [version gate](../../references/version-gate.md) (HARD GATE) before touching project state.

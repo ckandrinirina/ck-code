@@ -3,7 +3,7 @@ name: release
 description: Use when a new version of the project should be released — version bump, tag, and the build that publishes installers or packages — or when a release stopped half way or its build failed (Actions budget, missing secret, build never started).
 argument-hint: "[X.Y.Z | patch | minor | major]"
 effort: medium
-allowed-tools: Bash(ck-release*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git fetch*) Bash(git checkout*) Bash(git add*) Bash(git commit*) Bash(git push*) Bash(git tag*) Bash(git ls-remote*) Bash(git rev-parse*) Bash(gh pr create*) Bash(gh pr list*) Bash(gh pr view*) Bash(gh workflow*) Bash(gh run*) Bash(gh release*) Bash(gh repo view*) Bash(date*) Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-release*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git fetch*) Bash(git checkout*) Bash(git add*) Bash(git commit*) Bash(git push*) Bash(git tag*) Bash(git ls-remote*) Bash(git rev-parse*) Bash(gh pr create*) Bash(gh pr list*) Bash(gh pr view*) Bash(gh workflow*) Bash(gh run*) Bash(gh release*) Bash(gh repo view*) Bash(date*) Skill
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -43,7 +43,7 @@ starts and ends. A release can wait minutes on a build; the list is the only vie
 
 ## PHASE 0: PLUGIN GUARD
 
-Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md _ck-code-lite/tasks/PLAN.md 2>/dev/null | grep . || echo none`
+Plan markers: !`ck-stamp markers`
 
 `_ck-code-lite/tasks/PLAN.md` listed without `_ck-code/tasks/VERSION.md` → a ck-code-lite project:
 [redirect to ck-code-lite](../../references/version-gate.md#lite--redirect-to-ck-code-lite) —

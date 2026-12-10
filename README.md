@@ -745,6 +745,7 @@ ck-code/
 ├── bin/                           # added to the Bash tool's PATH while the plugin is enabled
 │   ├── ck-index                   # → scripts/ck-index.sh   (skills call the bare command)
 │   ├── ck-view                    # → scripts/ck-view.sh
+│   ├── ck-stamp                   # → scripts/ck-stamp.sh
 │   ├── ck-story                   # → scripts/ck-story.sh
 │   ├── ck-doctor                  # → scripts/ck-doctor.sh
 │   ├── ck-issues                  # → scripts/ck-issues.sh
@@ -766,6 +767,7 @@ ck-code/
 ├── scripts/
 │   ├── lib/ck-common.sh           # the one implementation of every shared rule (sourced)
 │   ├── ck-index.sh                # regenerate the views from story frontmatter
+│   ├── ck-stamp.sh                # the layout stamp, plan markers and trunk skills inject at load time
 │   ├── ck-view.sh                 # render the dashboards / state / wave plan (zero model tokens)
 │   ├── ck-story.sh                # set story state + regenerate + sync, in one call
 │   ├── ck-doctor.sh               # read-only project health check (/ck-code:doctor)

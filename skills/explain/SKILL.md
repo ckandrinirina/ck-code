@@ -7,7 +7,7 @@ model: haiku
 context: fork
 agent: Explore
 background: false
-allowed-tools: Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git status*) Bash(git branch*) Bash(git merge-base*) Bash(git symbolic-ref*)
+allowed-tools: Bash(ck-stamp*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git status*) Bash(git branch*) Bash(git merge-base*) Bash(git symbolic-ref*)
 disallowed-tools: Write, Edit, NotebookEdit
 ---
 
@@ -29,7 +29,7 @@ STORY MODE is everything below down to *Reading Context (STORY MODE)*; FEATURE M
 EPIC MODE are their own sections further down. The modes share only the Tone and RULES
 blocks.
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
+Layout stamp: !`ck-stamp`
 
 Version check is **Tier 1 only**, from the stamp injected above — never spend a `Read` on
 `_ck-code/tasks/VERSION.md` and never run Tier 2. `layout: v8` → proceed silently. A layout newer than
@@ -108,7 +108,7 @@ Before generating output, read:
    refs/remotes/origin/HEAD`, minus the `origin/` prefix) → `main`. The first non-empty
    value wins. Pre-resolved at load time:
 
-   Trunk: !`t=$(awk -F': *' '/^trunk_branch:/{print $2; exit}' "$(git rev-parse --show-toplevel 2>/dev/null || pwd)/_ck-code/tasks/SETTINGS.md" 2>/dev/null); [ -n "$t" ] || t=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||'); echo "${t:-main}"`
+   Trunk: !`ck-stamp trunk`
 
 If the user specifies a path or concept, focus on that instead.
 

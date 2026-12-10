@@ -2290,6 +2290,32 @@ ck-view status no-such-plan >/dev/null 2>&1; assert_exit "ck-view: an unknown pl
 assert_eq "mktemp: every call names its template under TMPDIR" "" \
   "$(cd "$PLUGIN_ROOT" && grep -nE '\$\(mktemp( -d)?( 2>[^)]*)?\)|mktemp -d -t ' scripts/*.sh scripts/lib/*.sh bin/* 2>/dev/null)"
 
+echo "=== ck-stamp: what the skills inject at load time ==="
+ST="$(mktemp -d)"; git -C "$ST" init -q; mkdir -p "$ST/sub/deep" "$ST/_ck-code-lite/tasks" "$ST/tasks" "$ST/_ck-code/tasks"
+STAMP() { (cd "$ST/sub/deep" && ck-stamp "$@"); }
+assert_eq "ck-stamp: no plan is ABSENT" "ABSENT — no _ck-code/tasks/VERSION.md" "$(STAMP)"
+assert_eq "ck-stamp markers: none" "none" "$(STAMP markers)"
+: > "$ST/tasks/PLAN.md"
+assert_eq "ck-stamp: a root lite plan is LITE" "LITE — tasks/PLAN.md" "$(STAMP)"
+: > "$ST/_ck-code-lite/tasks/PLAN.md"
+assert_eq "ck-stamp: the lite folder's plan wins" "LITE — _ck-code-lite/tasks/PLAN.md" "$(STAMP)"
+echo "layout: v7" > "$ST/tasks/VERSION.md"
+assert_eq "ck-stamp: a pre-v8 stamp is printed as it is" "layout: v7" "$(STAMP)"
+echo "layout: v8" > "$ST/_ck-code/tasks/VERSION.md"
+assert_eq "ck-stamp: the v8 stamp wins, from a subfolder" "layout: v8" "$(STAMP)"
+assert_eq "ck-stamp markers: both plans listed" "_ck-code/tasks/VERSION.md|_ck-code-lite/tasks/PLAN.md" "$(STAMP markers | paste -sd'|' -)"
+assert_eq "ck-stamp trunk: main by default" "main" "$(STAMP trunk)"
+git -C "$ST" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop
+assert_eq "ck-stamp trunk: the remote default" "develop" "$(STAMP trunk)"
+printf -- '---\ntrunk_branch: release/next\n---\n' > "$ST/_ck-code/tasks/SETTINGS.md"
+assert_eq "ck-stamp trunk: SETTINGS.md first" "release/next" "$(STAMP trunk)"
+STAMP bogus >/dev/null 2>&1; assert_exit "ck-stamp: an unknown argument is a usage error" 2 "$?"
+# Claude Code refuses a load-time command with a quoted "$(…)": the skill never loads (#4)
+assert_eq "skills: no command substitution in a load-time command" "" \
+  "$(cd "$PLUGIN_ROOT" && grep -nE '(^|[[:space:]])!`[^`]*\$\(' skills/*/SKILL.md)"
+assert_eq "skills: every skill that injects ck-stamp may run it" "" \
+  "$(cd "$PLUGIN_ROOT" && for f in $(grep -lE '!`ck-stamp' skills/*/SKILL.md); do grep -q '^allowed-tools:.*Bash(ck-stamp\*)' "$f" || echo "$f"; done)"
+
 if command -v shellcheck >/dev/null 2>&1; then
   SC_OUT=$(cd "$PLUGIN_ROOT" && shellcheck -x -S warning scripts/*.sh scripts/lib/*.sh bin/* tests/fake-gh/gh 2>&1); SC_RC=$?
   if [ "$SC_RC" -eq 0 ]; then

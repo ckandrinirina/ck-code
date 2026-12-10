@@ -4,7 +4,7 @@ description: Use when checking a ck-code project for problems — layout stamp, 
 argument-hint: "[_ck-code/tasks/<plan>] [--quiet] [--fix]"
 effort: low
 model: haiku
-allowed-tools: Bash(ck-doctor*) Bash(ck-epic*) Bash(ck-project*) Bash(ck-story*) Bash(ck-index*) Bash(ck-bootstrap*) Bash(git status*) Bash(git add*) Bash(git commit*) Bash(git branch*) Bash(git rev-parse*) Bash(git ls-files*) Bash(gh auth status*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*)
+allowed-tools: Bash(ck-stamp*) Bash(ck-doctor*) Bash(ck-epic*) Bash(ck-project*) Bash(ck-story*) Bash(ck-index*) Bash(ck-bootstrap*) Bash(git status*) Bash(git add*) Bash(git commit*) Bash(git branch*) Bash(git rev-parse*) Bash(git ls-files*) Bash(gh auth status*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*)
 disallowed-tools: Write, Edit, NotebookEdit
 hooks:
   PreToolUse:
@@ -41,7 +41,7 @@ Parse `$ARGUMENTS`:
 
 ## VERSION GATE
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
+Layout stamp: !`ck-stamp`
 
 - **`LITE …`, with or without `--fix`** → a ck-code-lite project: print the
   [wrong-plugin BLOCK](../../references/version-gate.md#lite--wrong-plugin-block) and stop

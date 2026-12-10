@@ -3,7 +3,7 @@ name: init
 description: Use when bringing ck-code into a project for the first time — especially an existing codebase with no spec, architecture docs or `_ck-code/tasks/` — or when checking that everything ck-code needs is installed and wired.
 argument-hint: "[--deps-only]"
 effort: medium
-allowed-tools: Bash(ck-bootstrap*) Bash(ck-index*) Bash(command -v*) Bash(gh auth status*) Bash(git status*) Bash(git rev-parse*) Bash(git ls-files*) Bash(git mv*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Bash(sort*) Bash(head*) Bash(mkdir*) Bash(date*) Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-bootstrap*) Bash(ck-index*) Bash(command -v*) Bash(gh auth status*) Bash(git status*) Bash(git rev-parse*) Bash(git ls-files*) Bash(git mv*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Bash(sort*) Bash(head*) Bash(mkdir*) Bash(date*) Skill
 ---
 
 # Init — Bring ck-code Into a Project
@@ -48,7 +48,7 @@ and drop a phase the mode skips. Never batch the updates to the end.
 
 The stamp is injected at skill-load time — **do not spend a `Read` on it**:
 
-Layout stamp: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && cat _ck-code/tasks/VERSION.md 2>/dev/null || cat tasks/VERSION.md 2>/dev/null || ls _ck-code-lite/tasks/PLAN.md tasks/PLAN.md 2>/dev/null | head -n 1 | sed 's/^/LITE — /' | grep . || echo "ABSENT — no _ck-code/tasks/VERSION.md"`
+Layout stamp: !`ck-stamp`
 
 - `layout: v8` → **PASS**. A stamp alone does not mean the docs exist: Phase 1 still picks
   the mode, and every Phase 2 write is idempotent.
