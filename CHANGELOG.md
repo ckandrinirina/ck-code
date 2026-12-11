@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.5.1] — 2026-12-11
+
+### Fixed
+- **release**: 8.5.0 was published without its code, only its version, settings and changelog. This release contains everything listed under 8.5.0.
+
+### Changed
+- **marketplace**: serves ck-tools 3.6.1.
+
 ## [8.5.0] — 2026-12-11
 
 ### Added
