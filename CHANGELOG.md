@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.4.0] — 2026-12-11
+
+### Added
+- **verify**: `--auto` now tests the screens too. Claude opens the app in a headless browser, clicks, types, signs in with the test account and checks what appears, next to the backend checks it already ran. It tests everything and records every issue first, then fixes each one through `fix` and `build`, retests it together with every other browser test of the plan, and repeats up to three times. Nothing is asked and nothing is pushed. It leaves you only what needs a person: taste, a real device, a CAPTCHA or 2FA code, a real payment or message, and issues that need a decision (a missing feature, a high-risk change).
+- **ck-browse**: the browser runner. Zero dependencies, uses the installed Chrome, never opens a window, starts each test signed out, and refuses any host that is not local unless named. A failure says what a person would have met (covered button, disabled field, missing text) with a screenshot; a JavaScript error or a failed request is reported even when every step worked. `ck-browse clean` removes the results, which git never sees.
+- **verify**: each screen item keeps its browser test beside it (`C-04_….json`, committed), so the next `--auto` run replays it.
+- **fix, build**: `--auto --onto <branch>`, used by `verify --auto`: the fix is made without questions and lands on the branch under test once its checks are green. A fix that fails its checks is never merged, and its story stays a bug.
+
+### Changed
+- **verify**: items an earlier `--auto` run left to you as "frontend" are sorted again, unless they say why they need you.
+- **build**: Malagasy text goes through the `ck-tools:malagasy` skill before a story is done. Without ck-tools, the report says the text was not checked.
+- **build**: an epic's `--auto` run now ends by naming `/ck-code:verify --epic NN --auto`.
+- **marketplace**: serves ck-code-lite 2.3.4, ck-tools 3.5.2 and ck-oneshot 2.1.2.
+
 ## [8.3.4] — 2026-12-10
 
 ### Fixed
