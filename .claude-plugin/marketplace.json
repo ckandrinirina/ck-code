@@ -16,7 +16,7 @@
       "source": {
         "source": "github",
         "repo": "ckandrinirina/ck-code-lite",
-        "ref": "v2.3.4"
+        "ref": "v2.4.0"
       },
       "description": "Minimal five-skill workflow: start (architecture + flat plan), design (optional Claude Design or Figma hand-off), build (failing test first, isolated QA, manual sign-off), ship (commit + PR), release. The ck-code guarantees without the ceremony. An alternative to ck-code, not a companion."
     },
@@ -25,7 +25,7 @@
       "source": {
         "source": "github",
         "repo": "ckandrinirina/ck-tools",
-        "ref": "v3.5.2"
+        "ref": "v3.6.0"
       },
       "description": "Utility toolkit plugin: dependency upgrades, audits, snapshots, and other repo-level chores, plus a band above the prompt with your weekly plan limit and pace. Coexists with ck-code."
     },
@@ -34,7 +34,7 @@
       "source": {
         "source": "github",
         "repo": "ckandrinirina/ck-oneshot",
-        "ref": "v2.1.2"
+        "ref": "v2.2.0"
       },
       "description": "One-shot project builder: reads a spec, PRD, architecture or idea, asks once, builds the whole project in waves of subagents with a model per unit, verifies install, typecheck, build, lint and boot, then hands over in ck-code-lite's layout for adjustments. Also fixes a batch of issues in an existing project the same way."
     },
