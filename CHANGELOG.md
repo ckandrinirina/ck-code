@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.6.0] — 2026-12-11
+
+### Added
+- **build, verify, ship**: side sessions the desktop app started during a run are handled at the end of it, before the pull request: their finished work is merged into the current branch and tested, then each session is archived. One with a conflict, unsaved files, an open PR or work still running stays open and is listed with the reason.
+- **ck-sub**: `land` merges a sub-session's work (never on the trunk; a conflict leaves your checkout as it was); `check` says SAFE only when every commit it made has landed, on any branch it used, and nothing is uncommitted.
+- **hook**: a reminder is added when a sub-session starts, so the work is brought back even outside a skill. It costs nothing in other sessions.
+
+### Changed
+- **marketplace**: serves ck-code-lite 2.5.0 and ck-oneshot 2.3.0.
+
 ## [8.5.2] — 2026-12-11
 
 ### Changed
