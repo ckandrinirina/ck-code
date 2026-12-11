@@ -5,6 +5,28 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.5.0] — 2026-12-11
+
+### Added
+- **compaction**: the session is compacted at the right moment, not only after a wave run: when a story is finished, when the context is large (`compact_at`, 150K by default), or just before the prompt cache expires. Never under a running agent; a story in progress or a question waiting for you holds it until the context is far past the ceiling.
+- **compaction**: every compaction of a ck-code session, Claude Code's own included, is told to keep the skill and phase, the story, branch and worktree, your decisions, any open question and the last failing test, and to name the files to read again.
+- **agents pane**: press a row to open that agent's transcript.
+- **band**: **Run** runs the recommended command. In the terminal, a new session's empty prompt names it too.
+- **permission prompts**: in the terminal, a plain `git push` or `gh` write says above its prompt what it does (`Opens a pull request on GitHub; it merges nothing.`).
+- **init**: writes a `REVIEW.md` when the project has none, so `/code-review` judges against the stories and the architecture docs.
+
+### Changed
+- **compaction**: a wave run that leaves a small context (under 60K tokens) is no longer compacted: it cost more than it saved.
+- **verify pane**: takes the whole window in the fullscreen layout.
+- **docs**: how to let a skill run unattended in `/loop`, which now asks for approval at each run.
+- **plugin.json**: needs Claude Code 2.1.334 or later. An older Claude Code keeps the last version that fits it.
+- **marketplace**: serves ck-code-lite 2.4.0, ck-tools 3.6.0 and ck-oneshot 2.2.0.
+
+### Fixed
+- **compaction**: the mod's own compaction never ran in Claude Desktop, the editors or the SDK, where Claude Code refuses the call it used, and said nothing. It now runs a `/compact` there.
+- **cost guard**: a workflow script's agents no longer escape the Fable gate and the cheap default model. A Fable model named by its full id is caught too.
+- **profile**: `/ck-profile` lost the skill and the tool count of a turn that ran sub-agents.
+
 ## [8.4.0] — 2026-12-11
 
 ### Added
