@@ -146,6 +146,7 @@ test('compaction waits for background builders, then runs once', async ($, on) =
     sent.push(e.text)
     return { value: { isSent: true, channel: 'client' } }
   })
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1_000_000, tokens: 420_000 }, rateLimits: [] } }))
   on('session.compact', () => {
     compacted += 1
     return { skip: 'the test keeps its messages' }
@@ -290,7 +291,7 @@ test('a finished story compacts the session; one in progress holds it', async ($
   const clock = mock.clock(on)
   mock.store(on)
   codeProject(on)
-  const s = { tokens: 120_000, done: 1, inProgress: 0 }
+  const s = { tokens: 420_000, done: 1, inProgress: 0 }
   const asked: string[] = []
   on('agent.list', () => ({ value: [] }))
   on('process.run', (_$, e) => ({

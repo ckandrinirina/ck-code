@@ -465,30 +465,32 @@ or `disableAllHooks`, or on an older Claude Code, every skill still does the who
 | **Hand-off across `/clear`** | everywhere | The last `/ck-code:*` command run before a `/clear` is given to the next conversation once, within 6 hours |
 | **Update check** | toast + band | When the marketplace serves a newer ck-code than the one loaded, one toast per new version and a band row until you update: `▸ ck-code 7.20.0 is out (you have 7.17.0) · /plugin update ck-code@ck-marketplace, then restart`. Checked at most every 6 hours (the answer is cached), never for a `--plugin-dir` checkout, and never under `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` or `CK_UPDATE_CHECK=off` |
 | **Build-run notification** | terminal, Desktop | A desktop notification when a run of two or more story builders finishes (`Build run finished — 5/8 stories done`), needs you (a failed QA, a held story, a question: `Build run needs you — 2 still in progress`) or stops on an API error. Once per run; Desktop holds it 5 s and drops it if you are back first, a terminal follows your `preferredNotifChannel`. The `notify` setting turns it off |
-| **Compaction at the right moment** | everywhere | Compacts between turns when a story or a wave run has finished, when the context is large, or just before the prompt cache expires, and tells every compaction, the engine's own included, what to keep ([below](#when-the-session-is-compacted)) |
+| **Compaction at the right moment** | everywhere | Compacts between turns from 400K tokens, when a story or a wave run has finished or just before the prompt cache expires, and from 500K in any case; tells every compaction, the engine's own included, what to keep ([below](#when-the-session-is-compacted)) |
 | **Next command in the empty prompt** | terminal | A new session's dim example line is the recommended next command |
 | **What a push or a PR does** | terminal | One line above the permission prompt of a plain `git push` or `gh` write: `◆ ck-code · Opens a pull request on GitHub; it merges nothing.` A chained or piped command gets none |
 
 Nine settings (in `/plugin` → ck-code → configure, or `pluginConfigs` in settings) turn
-parts off or tune them: `guards`, `band`, `pr_watch`, `compact_after_waves`, `notify`, `cost_guard`, `theme`, `update_check`, all on by default, and `compact_at` (`150`, thousands of tokens). The rest costs nothing until
+parts off or tune them: `guards`, `band`, `pr_watch`, `compact_after_waves`, `notify`, `cost_guard`, `theme`, `update_check`, all on by default, and `compact_at` (`500`, thousands of tokens). The rest costs nothing until
 you use it. `--safe-mode` starts a session with no mod at all (and none of your other
 customizations).
 
 ### When the session is compacted
 
 Every request reads the whole context again, so spent detail is paid for on each call until a
-compaction drops it. The mod compacts when that detail is already in the story files and git:
+compaction drops it. But a compaction loses detail too, so under 400K tokens (80 % of `compact_at`)
+the mod never compacts. From there it does when the detail is already in the story files and git:
 
 | Moment | When |
 |---|---|
-| **A story is finished** | a story was done (or planned) since the last compaction, nothing is in progress, and the context holds 60K tokens or more |
-| **A wave run is over** | two or more builders have ended with nothing left in progress, at 60K or more |
-| **The context is large** | past `compact_at` (150K by default, 60 % of a smaller window) |
-| **The prompt cache is about to expire** | idle, at 90K or more: compacting now reads the cache; the next prompt after the expiry would write the whole context again |
+| **A story is finished** | a story was done (or planned) since the last compaction, and nothing is in progress |
+| **A wave run is over** | two or more builders have ended with nothing left in progress |
+| **The context is large** | past `compact_at` (500K by default), even with a story in progress or a question open |
+| **The prompt cache is about to expire** | idle, with nothing in progress: compacting now reads the cache; the next prompt after the expiry would write the whole context again |
 
 It never compacts under a running agent, after an interrupt or an error, or once you have typed the
-next prompt. A story in progress or a question waiting for you holds it, until the context
-reaches one and a half times `compact_at`. Every compaction is told to keep, word for word, the skill and phase,
+next prompt. A question waiting for you holds a finished story's compaction until `compact_at`. On a
+model whose window is smaller than that, only Claude Code's own auto-compact runs; it has its own
+threshold (the `autoCompactWindow` setting) and can also run before the mod does. Every compaction is told to keep, word for word, the skill and phase,
 the story, branch and worktree, your decisions, any open question, the last failing test and the
 next step, and to name the files to read again before going on. `compact_after_waves` turns the
 mod's own compactions off; what to keep is still said to the engine's.
