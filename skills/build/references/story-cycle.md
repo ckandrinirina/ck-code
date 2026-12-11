@@ -236,7 +236,8 @@ name filter), and stop as soon as it passes. Don't over-engineer and don't build
 existing code (check `_ck-code/docs/architecture/`, scan files); simplest code that passes; write to
 the clean-code and comment standard in [`code-craft.md`](../../../references/code-craft.md) —
 names that explain themselves, comments only where they say *why*, in the fewest precise
-words. **Log unplanned changes
+words. **Malagasy strings** go through the `ck-tools:malagasy` skill before 6.3
+([§ Text a user reads](../../../references/code-craft.md#text-a-user-reads)). **Log unplanned changes
 incrementally** — any file touched outside the
 story's `files:` set gets one line in a `## Unplanned Changes` body section in the same Edit
 pass: `- <path> — <what> — <why>`. Record at the moment of change; empty section = omit the

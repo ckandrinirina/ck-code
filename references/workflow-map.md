@@ -93,7 +93,7 @@ asks the same single question but makes no `Skill` call and adds no link to the 
 | `build` (PARALLEL MODE) | `ship --promote --epic NN` (or the plan) | DIRECT | the run merged into an epic or plan branch |
 | `fix` | `plan --quick` | DIRECT | a missing-functionality slot needs a story (Phase 2.6) |
 | `fix` | `build` | DIRECT | AUTO-BUILD eligible (Phase 6.3) |
-| `verify` | `fix <story> --report "…"` | DIRECT | the tester reported an ISSUE on a checklist item |
+| `verify` | `fix <story> --report "…"` | DIRECT | the tester reported an ISSUE on a checklist item. Under `--auto`: every failed item, after all were tested, without asking |
 | `config` | `doctor` | DIRECT | board mapping changed |
 | any gated skill except `doctor --fix` | `migrate` | DIRECT | version gate BLOCKed ([`version-gate.md`](version-gate.md)) |
 | `doctor --fix` | `migrate` | DIRECTIVE | version gate BLOCKed — prints `NEXT: /ck-code:migrate` and stops, never stamps ([`version-gate.md`](version-gate.md#scope)) |

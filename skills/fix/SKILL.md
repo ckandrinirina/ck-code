@@ -1,9 +1,9 @@
 ---
 name: fix
 description: Use when the user reports a bug in already-built behavior tied to existing stories, or asks to diagnose, reproduce or triage a defect and record it for fixing. Not for new functionality (use plan). Runs only on an explicit bug report or a hand-off.
-argument-hint: "[path-to-story.md] [--report \"<what the tester saw>\"]"
+argument-hint: "[path-to-story.md] [--report \"<what the tester saw>\"] [--auto --onto <branch>]"
 effort: high
-allowed-tools: Bash(ck-stamp*) Bash(ck-story*) Bash(ck-index*) Bash(ck-project*) Bash(ck-bootstrap*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git blame*) Bash(git branch*) Bash(git add*) Bash(git commit*) Bash(git ls-files*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Bash(sed*) Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-story*) Bash(ck-browse*) Bash(ck-index*) Bash(ck-project*) Bash(ck-bootstrap*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git blame*) Bash(git branch*) Bash(git add*) Bash(git commit*) Bash(git ls-files*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Bash(sed*) Skill
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -34,6 +34,8 @@ Full matrix: [`workflow-map.md`](../../references/workflow-map.md#misuse-redirec
 `$ARGUMENTS` is an optional path to the story file. If provided, it is the starting candidate — no confirmation (Phase 2.5 may still expand scope). If empty, enter interactive story selection (Phase 1.2) with `AUTO` as a supported answer.
 
 A trailing `--report "<text>"` (passed by `/ck-code:verify` when a manual test fails) is the tester's own description of the bug. Keep it verbatim for Phase 2.1.
+
+`--auto --onto <branch>` (passed by `/ck-code:verify --auto`): no question is asked and the fix lands on `<branch>`. `Read` [auto-mode.md](references/auto-mode.md) first: its table replaces every confirmation gate below. Without `--auto`, never read it.
 
 ## PROGRESS TRACKING
 
@@ -284,11 +286,11 @@ Each gate is enforced inside its phase; this is the checklist.
 - **Phase 2.5** — scope analysis mandatory, even with an explicit story path.
 - **Phase 4.1.5** — the hypothesis fan-out decision is announced before tracing any suspect path ([subagent-fanout.md](../../references/subagent-fanout.md)); investigators are read-only, `model: haiku`.
 - **Phase 2.5.1** — score `todo` rows too; a `todo` match triggers verdict E.
-- **Phase 2.5.2 / 2.5.5 / 4.6 / 5.3** — `AskUserQuestion` confirmation gates; never write without an explicit confirm.
+- **Phase 2.5.2 / 2.5.5 / 4.6 / 5.3** — `AskUserQuestion` confirmation gates; never write without an explicit confirm. Under `--auto`, [auto-mode.md](references/auto-mode.md) decides each one.
 - **Phase 2.6** — missing stories are created by `/ck-code:plan --quick`, never inline.
 - **Phase 4.2** — a failing reproduction test is mandatory before Phase 5; it is the RED target `build` inherits.
 - **Phase 6.1** — the flip is one `ck-story set <story…> status=bug prior_status=<prev>` call, which writes the frontmatter and regenerates; never hand-edit, stage or commit a generated view.
-- **Phase 6.2 / 6.3** — the Auto-Build Eligibility Gate is deterministic; a single unchecked box forces MANUAL hand-off.
+- **Phase 6.2 / 6.3** — the Auto-Build Eligibility Gate is deterministic; a single unchecked box forces MANUAL hand-off (`--auto`: `NEEDS YOU`, per its table).
 
 ### Scope discipline (cross-cutting)
 

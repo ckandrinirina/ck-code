@@ -61,6 +61,15 @@ Short never means vague: keep the unit, the limit, the issue link.
 Placed on the line above the code it explains, never trailing a long line. A comment is
 part of the code: change the code, update or delete the comment. A stale comment is a bug.
 
+## Text a user reads
+
+Labels, messages and locale files are part of the code. **Malagasy text is never shipped from
+memory**: once the story's Malagasy strings are written, run the `ck-tools:malagasy` skill on
+their files (`check <files>`, through the `Skill` tool), before the own check, and report its
+doubtful words with the verdict. Text a story or the user fixed word for word stays as it is, with the
+doubt named. ck-tools not installed → say `Malagasy text not checked: install ck-tools` in the
+report, with the files.
+
 ## Comment & readability scan (implementation)
 
 Run against the story's diff in `build` Phase 6.1, right after the redundancy scan — the

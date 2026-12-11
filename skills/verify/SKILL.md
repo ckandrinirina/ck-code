@@ -1,9 +1,9 @@
 ---
 name: verify
-description: Use when the user wants to manually test a whole feature, plan or epic before promoting it — a checklist of human checks, resuming a test session, recording results, or reporting an issue found while testing. Not for bugs found elsewhere (use fix).
+description: Use when a whole feature, plan or epic should be tested before promoting it — by hand from a checklist, or automatically in a browser with every issue found then fixed (--auto) — or to resume a test session or report an issue found while testing. Not for bugs found elsewhere (use fix).
 argument-hint: "[_ck-code/tasks/<plan> | --epic NN | <feature name>] [--all | --recheck] [--auto]"
 effort: medium
-allowed-tools: Bash(ck-stamp*) Bash(ck-checklist*) Bash(ck-story get*) Bash(ck-plan get*) Bash(ck-view*) Bash(ck-bootstrap*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git branch*) Bash(git rev-parse*) Bash(git add*) Bash(git commit*) Bash(git ls-files*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-checklist*) Bash(ck-browse*) Bash(ck-story get*) Bash(ck-plan get*) Bash(ck-view*) Bash(ck-bootstrap*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git branch*) Bash(git rev-parse*) Bash(git switch*) Bash(git add*) Bash(git commit*) Bash(git ls-files*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Skill
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -12,7 +12,7 @@ hooks:
           command: "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/no-ai-guard.sh"
 ---
 
-# Verify — Whole-Feature Manual Test Checklist
+# Verify — Whole-Feature Test Checklist
 
 Builds one checklist of every manual test a feature needs, walks the tester through it, and
 records each result: an index `_ck-code/tasks/<plan>/CHECKLIST.md` plus one file per item, grouped by epic
@@ -23,7 +23,8 @@ and writes the bug. The session is stored too, so a re-run — in this chat or a
 resumes at the next item. With `--all`, it retests every item, passed ones included. With
 `--recheck`, it first resets every item to `todo`, passes inherited from ticked story checks
 included, so the tester reruns the whole checklist from step 1. With `--auto`, Claude runs the
-backend items itself and leaves the user only the frontend ones.
+items itself — commands, and the screens in a headless browser — records every issue, fixes and
+retests them without asking, and leaves the user only what needs a person.
 
 The checklist is optional: only this skill creates it, never another skill or a plan step.
 
@@ -35,7 +36,8 @@ checks that had to wait (a deploy, a sandbox, a later epic), plus the cross-stor
 single story owns.
 
 References: [checklist-format.md](references/checklist-format.md) (the checklist
-contract) · [auto-mode.md](references/auto-mode.md) (read **only** with `--auto`) ·
+contract) · [auto-mode.md](references/auto-mode.md) and
+[browser-tests.md](references/browser-tests.md) (read **only** with `--auto`) ·
 [`data-model.md`](../../references/data-model.md) ·
 [`skill-invocation.md`](../../references/skill-invocation.md) ·
 [`workflow-map.md`](../../references/workflow-map.md).
@@ -220,11 +222,12 @@ the command to resume is `/ck-code:verify _ck-code/tasks/<plan>`, `--all` retest
   result, and the previous one stays as `was`.
 - **Never** pick or reorder items by hand. The order is `ck-checklist next`'s.
 - **Never** record a result the tester did not give. The one exception is `record --auto`, under
-  `--auto`, with the output of a command Claude really ran. Never claim a frontend item, and
-  never mark an item `pass` to close a session.
+  `--auto`, with the output of a command or a browser test Claude really ran. Never mark an item
+  `pass` to close a session, and never loosen a browser test to make it pass.
 - **Never** edit a story beyond ticking the one human-check line a PASS covers. Status, bug
   sections and Fix Plans are `fix`'s and `build`'s. Only `fix` sets `status: bug`.
 - **Never** diagnose or fix an issue here. Record it in the tester's words and hand it to `fix`.
+  Under `--auto`, never hand one off before every item was tested, and never push a fix.
 - **Never** hand off before the checklist and ticked stories are committed.
 - **Never** invent a screen, route, command or flow. Every step is grounded in a file read.
 - **Never** run an `--auto` step against production or any host the user did not name, and

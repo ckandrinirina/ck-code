@@ -1589,6 +1589,8 @@ CL="$(mktemp -d)"
   ck-checklist record "$P" C-01 pass 'exit 0, 10 rows' --auto >/dev/null
   echo "auto$(grep -h '^result:' "$P"/checklist/*/C-01_*.md)"
   echo "autosum=$(ck-checklist summary "$P" | grep '^Passed by --auto')"
+  mkdir -p "$P/checklist/setup" && echo '{}' > "$P/checklist/setup/in.json"; for f in "$P"/checklist/*/C-01_*.md; do echo '{}' > "${f%.md}.json"; done
+  echo "sidecar=$(ck-checklist list "$P" | grep -c '^C-') $(ck-checklist path "$P" C-01 | grep -c '\.md$')"
 ) > "$CL/out" 2>&1
 CLO="$(cat "$CL/out")"; rm -rf "$CL"
 assert_contains "ck-checklist count: 0 when the plan has no checklist (it is optional)" "$CLO" "count0=0"
@@ -1619,6 +1621,7 @@ assert_contains "ck-checklist record --auto: a pass without evidence is refused"
 assert_contains "ck-checklist record --auto: refused on an item the user tests" "$CLO" "nothuman=1"
 assert_contains "ck-checklist record --auto: pass or fail only" "$CLO" "autoskip=1"
 assert_contains "ck-checklist record --auto: the result says Claude checked it" "$CLO" 'autoresult: "pass 2026-09-30 (auto) — exit 0, 10 rows"'
+assert_contains "ck-checklist: a browser test beside an item is not an item" "$CLO" "sidecar=4 1"
 assert_contains "ck-checklist summary: names what --auto passed" "$CLO" "autosum=Passed by --auto: C-01"
 
 echo
@@ -2071,6 +2074,70 @@ TQ docker-free "$TD/repo/.claude/worktrees/w" >/dev/null
 assert_contains "docker-free: takes a worktree's labelled container too" "$(cat "$TD/calls")" "rm -f -v id-w"
 rm -rf "$TD"; unset TD
 
+
+# ---- ck-browse: test files are checked without a browser; a run only where Chrome and Node >= 22 are
+echo
+echo "=== ck-browse: browser tests of verify --auto ==="
+BR="$(mktemp -d)"
+if command -v node >/dev/null 2>&1; then
+  (
+    cd "$BR" && git init -q . && mkdir -p setup 41_stake
+    echo '{"name":"in","steps":[{"goto":"/login"}]}' > setup/in.json
+    echo '{"name":"Counter","before":"../setup/in.json","steps":[{"expectText":"Hello"},{"fill":"label=Title","value":"milk {{run}}"},{"click":"text=Add"},{"reload":true},{"expectText":"milk {{run}}"}]}' > 41_stake/C-04_counter.json
+    echo '{"name":"Covered","steps":[{"goto":"/cover"},{"click":"text=Buy","timeout":500},{"expectText":"x"}]}' > 41_stake/C-05_cover.json
+    echo '{"name":"Crash","steps":[{"goto":"/crash"},{"expectText":"page"}]}' > 41_stake/C-06_crash.json
+    echo '{"name":"Clean","steps":[{"goto":"/"},{"expectNotText":"Hello"}]}' > 41_stake/C-07_clean.json
+    echo '{"steps":[{"goto":"/"}]}' > noproof.json
+    echo '{"steps":[{"clik":"text=A"},{"expect":"a"}]}' > typo.json
+    echo '{"before":"loop.json","steps":[{"expect":"a"}]}' > loop.json
+  )
+  BO=$(cd "$BR" && ck-browse check 41_stake/C-04_counter.json 2>&1)
+  assert_contains "ck-browse check: the id comes from the item, its setup steps count" "$BO" "OK  C-04  Counter (6 steps)"
+  assert_contains "ck-browse check: a test that expects nothing is refused" "$(cd "$BR" && ck-browse check noproof.json 2>&1)" "prove nothing"
+  assert_contains "ck-browse check: a misspelled action is refused, not skipped" "$(cd "$BR" && ck-browse check typo.json 2>&1)" "needs exactly one action"
+  assert_contains "ck-browse check: a setup loop is named" "$(cd "$BR" && ck-browse check loop.json 2>&1)" "loops back"
+  BO=$(cd "$BR" && ck-browse run 41_stake/C-04_counter.json --base https://shop.example.com 2>&1); BRC=$?
+  assert_contains "ck-browse run: a host that is not local is refused" "$BO" "is not a local address"
+  assert_eq "ck-browse run: and that is a usage error" "2" "$BRC"
+  if ck-browse doctor >/dev/null 2>&1; then
+    cat > "$BR/app.mjs" <<'EOF'
+import http from 'node:http';
+const todos = [];
+const s = http.createServer((q, r) => {
+  const u = new URL(q.url, 'http://x'), h = (b) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<!doctype html><body>' + b); };
+  if (u.pathname === '/login') { r.writeHead(302, { 'set-cookie': 's=1', location: '/' }); return r.end(); }
+  if (u.pathname === '/add') { todos.push(u.searchParams.get('t')); r.writeHead(302, { location: '/' }); return r.end(); }
+  if (u.pathname === '/cover') return h('<button>Buy</button><div id="veil" style="position:fixed;inset:0"></div>');
+  if (u.pathname === '/crash') return h('page<script>throw new Error("kaboom")</script>');
+  h((/s=1/.test(q.headers.cookie || '') ? 'Hello' : 'Signed out') + '<form action="/add"><label>Title <input name="t"></label><button>Add</button></form>' + todos.join());
+});
+s.listen(0, '127.0.0.1', () => console.log(s.address().port));
+EOF
+    node "$BR/app.mjs" > "$BR/port" 2>/dev/null & BPID=$!
+    for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$BR/port" ] && break; sleep 0.3; done
+    BO=$(cd "$BR" && ck-browse run 41_stake/C-0*.json --base "http://127.0.0.1:$(cat "$BR/port")" 2>&1); BRC=$?
+    kill "$BPID" 2>/dev/null; wait "$BPID" 2>/dev/null
+    if [ "$BRC" = 3 ]; then
+      echo "skip    ck-browse run: the browser cannot start here"
+    else
+      assert_contains "ck-browse run: signs in, types, saves and finds it after a reload" "$BO" "PASS  C-04"
+      assert_contains "ck-browse run: a covered button fails as it would for a person" "$BO" 'covered by div#veil'
+      assert_contains "ck-browse run: a page that throws is a WARN, not a pass" "$BO" "WARN  C-06  Crash"
+      assert_contains "ck-browse run: each test starts signed out" "$BO" "PASS  C-07"
+      assert_eq "ck-browse run: a failed test fails the run" "1" "$BRC"
+      assert_eq "ck-browse run: a screenshot per test" "4" "$(find "$(sed -n 's/^report: \(.*\)\/report.json$/\1/p' <<<"$BO")" -name 'C-*.png' | grep -c .)"
+      assert_eq "ck-browse run: git sees none of it" "0" "$(git -C "$BR" status --porcelain | grep -c png)"
+      assert_contains "ck-browse clean: removes the results" "$(cd "$BR" && ck-browse clean)" "removed"
+      assert_eq "ck-browse clean: nothing left" "absent" "$([ -e "$(sed -n 's/^report: \(.*\)\/report.json$/\1/p' <<<"$BO")" ] && echo there || echo absent)"
+    fi
+    assert_contains "ck-browse run: an app that is down is the environment, not a failed test" "$(cd "$BR" && ck-browse run 41_stake/C-07_clean.json --base http://127.0.0.1:9 2>&1; echo "rc=$?")" "rc=3"
+  else
+    echo "skip    ck-browse run: no browser here"
+  fi
+else
+  echo "skip    ck-browse: node is not installed"
+fi
+rm -rf "$BR"
 
 # ---- ck-replicate: offline paths only (diff, cli, usage) — capture needs Chrome and a network
 if command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ]; then

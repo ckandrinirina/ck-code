@@ -21,6 +21,12 @@ invokes the routed skill without asking: the user's prompt is the consent. That 
 the prompt → first skill step. Every hand-off *between* skills after it still asks, per this
 contract.
 
+**And `/ck-code:verify --auto`** (an owner decision). The user asked for a run that tests, fixes
+and retests on its own, so the flag is the consent for its `verify → fix → build` links: each
+is announced, not asked, and carries `--auto --onto <branch>`. A callee that fails there is
+recorded on its item and the run goes on to the next issue. Nothing past `build` is covered:
+`ship` is never invoked.
+
 ## Two tiers
 
 | Tier | Skills | Who calls `Skill` |
@@ -106,8 +112,9 @@ link in the chain broke.
 
 ## Rules
 
-- **Never** hand off without asking — there is no silent-invocation tier. The prompt router's
-  first invocation is the only exception, and it is not a hand-off.
+- **Never** hand off without asking — there is no silent-invocation tier. The only exceptions
+  are the prompt router's first invocation, which is not a hand-off, and the `fix` and `build`
+  links of `verify --auto`.
 - **Never** make the user retype a command the skill already resolved.
 - **Never** call `Skill` from a read-only skill (`disallowed-tools: Write, Edit, NotebookEdit`) — emit `NEXT:`.
 - **Never** invoke a skill already on the current chain, or at depth > 5.

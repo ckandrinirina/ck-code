@@ -9,6 +9,8 @@ generated view, which is what makes a session resumable on another day, machine 
 _ck-code/tasks/<plan>/CHECKLIST.md               index — plan, session state, Before you test, Not yet testable
 _ck-code/tasks/<plan>/checklist/NN_<epic-slug>/C-NN_<slug>.md   an item of one epic — its state and its test steps
 _ck-code/tasks/<plan>/checklist/journeys/C-NN_<slug>.md        a journey, or an item spanning several epics
+_ck-code/tasks/<plan>/checklist/<group>/C-NN_<slug>.json       its browser test, written by --auto (browser-tests.md)
+_ck-code/tasks/<plan>/checklist/setup/<name>.json              steps several browser tests start with, such as a sign-in
 ```
 
 Items are **grouped by epic** the way stories are: an item whose `epics` is a single epic lives
@@ -108,7 +110,7 @@ updated: 2026-09-30
 | `source` | `NN-SS human check`, `NN-SS criterion` (derived, when the story has no human check), or `journey · features/<slug> § Flows › <name>`. Gets ` (source removed)` appended when it is gone |
 | `criterion` | the exact text of the human-check line (without `- [ ]`). `record … pass` ticks the story line containing it. Empty for other sources |
 | `detail` | `outline` until the steps meet the detail standard, then `full` |
-| `tester` | empty until a `--auto` run sorts it, then `auto` (Claude runs it) or `human`. Only `--auto` reads it |
+| `tester` | empty until a `--auto` run sorts it, then `auto` (Claude runs it, as a command or in a browser) or `human` (a `- **Needs you:** <why>` line in the body). Only `--auto` reads it |
 | `after` | `C-NN` this item must run after, or empty |
 | `result` | empty while `todo`. Otherwise the status, date, and for `fail`/`blocked`/`skip` the tester's own words. `pass <date> (auto) — <evidence>` = Claude ran it |
 | `was` | the previous result on a retest (only the latest), with `→ fix NN-SS` when it had one |

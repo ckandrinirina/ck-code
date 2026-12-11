@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# ck-browse — see scripts/ck-browse.mjs.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+exec node "$here/../scripts/ck-browse.mjs" "$@"

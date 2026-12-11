@@ -129,6 +129,32 @@ already-committed branch — it has nothing left to stage — once `ck-qa gate` 
 the next step. The ship answer is always SKIP, and nothing is pushed. Last, `ck-qa wait EE-SS`
 until the run ends; a red one takes the S5 route above.
 
+### Onto a branch — `--onto`
+
+Only with `--auto`. `/ck-code:verify --auto` fixes several bugs in a row, each one on top of the last,
+and retests them together, so a fix may not stay on a branch of its own. The `--auto` rules above hold, with
+three changes:
+
+- **S2** — the base is `<branch>`, with no `resolve_base` and no level change. `<branch>` is the
+  trunk, or is not checked out → stop and say so.
+- **S6, the run is green** — on the story's branch, after `ck-qa wait EE-SS` and `ck-qa tidy`:
+
+  ```bash
+  git switch feat/billing && git merge --ff-only fix/02-03-pay-invoice && git branch -d fix/02-03-pay-invoice
+  ```
+
+  Print `FIXED: <Bug ID> <commit>` as the last line. No checklist and no `/ck-code:ship` line: the caller
+  retests.
+- **The cap ends it** — nothing is merged. Go back with only the bug record, so the story reads
+  `bug` there and not `done`, and keep the fix branch:
+
+  ```bash
+  git switch feat/billing && git checkout fix/02-03-pay-invoice -- _ck-code/tasks/2026-01-10_billing/epics/02_pay/stories/03_pay-invoice.md
+  git commit -m "chore(tasks): 02-03 still open — QA failed"
+  ```
+
+  Print `NEEDS YOU: <why> — work kept on fix/02-03-pay-invoice` as the last line.
+
 ---
 
 ## QUICK ROUTE

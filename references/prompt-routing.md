@@ -20,7 +20,8 @@ Intent → skill, first match wins:
 - architecture, tech choices, data or flow design; bloated docs (`design optimize`) → `design`
 - expert or guide skills, house coding conventions → `team`
 - progress, status, which story is next → `track`
-- a tracked checklist of manual tests for a feature or plan, or its results → `verify`
+- a tracked checklist of manual tests for a feature or plan, or its results → `verify`; testing a
+  finished feature automatically or in the browser, and fixing what fails → `verify` with `--auto`
 - explain what was built, how to verify it, what an epic is for → `explain`
 - unsure which skill fits, or no task yet → `guide`
 Do not route when: a ck-code skill is running and this prompt answers its question — continue it; a question, a read-only or non-code request — answer directly; a one-off edit that adds no behaviour (typo, rename, config value) — do it, following the matching expert or guide skill under `.claude/skills/`, test first when it touches logic.

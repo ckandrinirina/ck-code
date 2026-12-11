@@ -85,7 +85,8 @@ project with no manifest row for its QA commands is refused before P1 writes any
 
 The final report adds a **Manual test checklist**: the 8.5.1 steps for every story completed
 this run, the `assumed` readings, and the excluded or held stories with their reasons. It ends
-with `/ck-code:verify --epic NN` (the guided manual test) and `/ck-code:ship --promote --epic NN`
+with `/ck-code:verify --epic NN --auto` (tests it in a browser, fixes what fails, and leaves the user
+only what needs a person; without `--auto`, the guided manual test) and `/ck-code:ship --promote --epic NN`
 for once it passes. A problem found there is a bug for `/ck-code:fix`, never a reopened run.
 
 ## P1 — Freeze the target and resolve scope

@@ -1,9 +1,9 @@
 ---
 name: build
 description: Use when implementing stories from `_ck-code/tasks/` end-to-end with TDD — one story, several independent stories in parallel worktrees, or a whole epic in waves, optionally unattended — or a bug-status story handed off by `/ck-code:fix`.
-argument-hint: "[story-path [--quick|--full]] | [story-ids...] | --epic NN [--auto]"
+argument-hint: "[story-path [--quick|--full] [--auto --onto <branch>]] | [story-ids...] | --epic NN [--auto]"
 effort: medium
-allowed-tools: Bash(ck-stamp*) Bash(ck-story*) Bash(ck-qa*) Bash(ck-affected*) Bash(ck-headless*) Bash(ck-heavy*) Bash(ck-view*) Bash(ck-index*) Bash(ck-project*) Bash(ck-plan*) Bash(ck-epic*) Bash(ck-bootstrap*) Bash(ck-reclaim*) Bash(ck-worktree*) Bash(ck-replicate*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git merge-base*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git switch*) Bash(git merge*) Bash(git revert*) Bash(git worktree*) Bash(gh issue*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Bash(sed*) Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-story*) Bash(ck-qa*) Bash(ck-affected*) Bash(ck-headless*) Bash(ck-heavy*) Bash(ck-view*) Bash(ck-index*) Bash(ck-project*) Bash(ck-plan*) Bash(ck-epic*) Bash(ck-bootstrap*) Bash(ck-reclaim*) Bash(ck-worktree*) Bash(ck-replicate*) Bash(ck-browse*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git merge-base*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git switch*) Bash(git merge*) Bash(git revert*) Bash(git worktree*) Bash(gh issue*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Bash(sed*) Skill
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -72,6 +72,9 @@ optionally with `--auto`:
   ready story, announced. With a story path it is a SINGLE-STORY DISPATCH whose S2 and S6 take
   their auto defaults. The manual test is **deferred, never dropped**: the run ends with the
   checklist and `/ck-code:verify`. Nothing is shipped or promoted under `--auto`.
+- **`--onto <branch>`** (a story path with `--auto`; `/ck-code:verify --auto` passes it) — the
+  fix is cut from `<branch>` and merged back into it, locally, once green. Never the trunk
+  ([single-story.md § Onto a branch](references/single-story.md#onto-a-branch----onto)).
 - **`--quick` / `--full`** (story path only) — `--quick` asks for the QUICK ROUTE,
   still subject to its eligibility check; `--full` never takes it. Without either, S2 decides.
 
