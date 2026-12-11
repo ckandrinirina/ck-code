@@ -3,7 +3,7 @@ name: verify
 description: Use when a whole feature, plan or epic should be tested before promoting it — by hand from a checklist, or automatically in a browser with every issue found then fixed (--auto) — or to resume a test session or report an issue found while testing. Not for bugs found elsewhere (use fix).
 argument-hint: "[_ck-code/tasks/<plan> | --epic NN | <feature name>] [--all | --recheck] [--auto]"
 effort: medium
-allowed-tools: Bash(ck-stamp*) Bash(ck-checklist*) Bash(ck-browse*) Bash(ck-story get*) Bash(ck-plan get*) Bash(ck-view*) Bash(ck-bootstrap*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git branch*) Bash(git rev-parse*) Bash(git switch*) Bash(git add*) Bash(git commit*) Bash(git ls-files*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-checklist*) Bash(ck-sub*) Bash(ck-browse*) Bash(ck-story get*) Bash(ck-plan get*) Bash(ck-view*) Bash(ck-bootstrap*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git branch*) Bash(git rev-parse*) Bash(git switch*) Bash(git add*) Bash(git commit*) Bash(git ls-files*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Skill
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -203,6 +203,10 @@ continue at 3.2 with `ck-checklist next`. When `fix` fails, report the failure a
 
 When `next` prints `nothing left in this session`, run `ck-checklist close _ck-code/tasks/<plan>` and
 commit the index. When the tester stops early, leave the session open: the next run resumes it.
+**Sub-sessions.** When this session started any in the desktop app (or a summary says so), run
+`ck-sub guide` and follow it, before naming the promotion: it lands their fixes on this branch and
+archives each one once nothing of it can be lost. A landed fix that touches a passed item is retested.
+
 Print `ck-checklist summary` and the open items by `C-NN`. When nothing is open, say
 the feature is verified and name its promotion as a plain next step:
 `/ck-code:ship --promote _ck-code/tasks/<plan>` at level `plan`, `--promote --epic NN` at level `epic`,

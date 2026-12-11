@@ -1,5 +1,5 @@
 {
-  "description": "ck-code hooks: settings hooks for session start and formatting, and the mod (hooks module) for routing, guards, band, panes and zero-model commands, and the bug reporter that spots a crash in this plugin's own scripts",
+  "description": "ck-code hooks: settings hooks for session start and formatting, and the mod (hooks module) for routing, guards, band, panes and zero-model commands, and the bug reporter that spots a crash in this plugin's own scripts, and the reminder to land and archive sub-sessions, added only when one starts",
   "modules": [
     "./mod/register.tsx"
   ],
@@ -32,6 +32,16 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/ck-report.sh hook",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__ccd_session__start_session",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/ck-sub.sh hook",
             "timeout": 10
           }
         ]

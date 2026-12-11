@@ -2075,6 +2075,50 @@ assert_contains "docker-free: takes a worktree's labelled container too" "$(cat 
 rm -rf "$TD"; unset TD
 
 
+# ---- sub-sessions: land, check, hook -------------------------------------------------
+echo "=== ck-sub ==="
+SD="$(mktemp -d "${TMPDIR:-/tmp}/ck-sub-smoke.XXXXXX")"; SD="$(cd "$SD" && pwd -P)"; SW="$SD/r/.claude/worktrees"
+(
+  mkdir -p "$SD/r/_ck-code" "$SW" && cd "$SD/r" && git init -q . && git config user.email t@t && git config user.name t \
+    && printf '.claude/\n' >.git/info/exclude && echo a >f && git add f && git commit -qm a && git branch -M main && git checkout -q -b epic/01-x
+  for n in good clash dirty moved; do git worktree add -q -b "claude/$n" "$SW/$n" 2>/dev/null; done
+  cd "$SW/good" && echo g >g && git add g && git commit -qm "fix: good work"
+  cd "$SW/clash" && echo c >f && git commit -qam "fix: clash"
+  cd "$SW/dirty" && echo d >untracked
+  cd "$SW/moved" && git checkout -q -b fix/elsewhere && echo m >m && git add m && git commit -qm "fix: moved" && git checkout -q claude/moved
+) >/dev/null 2>&1
+SUB() { ( cd "$SD/r" && ck-sub "$@" 2>&1 ); }
+assert_contains "ck-sub check: unlanded commits are kept" "$(SUB check "$SW/good" claude/good)" "KEEP — claude/good has commits that are not landed"
+assert_contains "ck-sub check: untracked files are kept" "$(SUB check "$SW/dirty" claude/dirty)" "KEEP — uncommitted files"
+assert_contains "ck-sub land: uncommitted work is refused" "$(SUB land "$SW/dirty")" "KEEP — uncommitted files"
+assert_contains "ck-sub check: work on a branch the app does not list is found" "$(SUB check "$SW/moved" claude/moved)" "KEEP — fix/elsewhere has commits"
+assert_contains "ck-sub land: that branch lands by name" "$(SUB land fix/elsewhere)" "LANDED — 1 commit(s) merged into epic/01-x"
+assert_contains "ck-sub check: then it is safe" "$(SUB check "$SW/moved" claude/moved)" "SAFE"
+assert_contains "ck-sub land: merges the worktree's branch" "$(SUB land "$SW/good")" "LANDED — 1 commit(s)"
+assert_eq "ck-sub land: the merge title names the work, not the app's branch" "Merge sub-task: fix: good work" "$(git -C "$SD/r" log -1 --format=%s)"
+assert_contains "ck-sub check: landed work is safe" "$(SUB check "$SW/good" claude/good)" "SAFE"
+assert_contains "ck-sub land: a second time changes nothing" "$(SUB land "$SW/good")" "nothing new"
+( cd "$SD/r" && echo mine >f && git commit -qam mine ) >/dev/null 2>&1
+assert_contains "ck-sub land: a conflict names the file" "$(SUB land "$SW/clash")" "KEEP — conflict in f"
+assert_eq "ck-sub land: a conflict leaves this checkout clean" "" "$(git -C "$SD/r" status --porcelain -uno)"
+assert_eq "ck-sub land: no merge is left open" "no" "$([ -e "$SD/r/.git/MERGE_HEAD" ] && echo yes || echo no)"
+( cd "$SW/clash" && git reset -q --hard epic/01-x && echo s1 >s && git add s && git commit -qm s1 && echo s2 >s && git commit -qam s2 \
+  && cd "$SD/r" && git merge -q --squash claude/clash && git commit -qm squashed ) >/dev/null 2>&1
+assert_contains "ck-sub check: a squash-merged branch is safe" "$(SUB check "" claude/clash)" "SAFE"
+assert_contains "ck-sub check: a worktree and branch both gone prove nothing" "$(SUB check "$SW/none" claude/none)" "KEEP — neither"
+( cd "$SD/r" && echo wip >>f ); ( cd "$SW/good" && echo h >h && git add h && git commit -qm h ) >/dev/null 2>&1
+assert_contains "ck-sub land: tracked changes here are refused" "$(SUB land "$SW/good")" "KEEP — tracked changes in this checkout"
+( cd "$SD/r" && git checkout -q -- f && git checkout -q main ) >/dev/null 2>&1
+assert_contains "ck-sub land: refused on the trunk" "$(SUB land "$SW/good")" "KEEP — this checkout is on the trunk"
+SEV='{"hook_event_name":"PostToolUse","tool_name":"mcp__ccd_session__start_session","tool_input":{"title":"x"}}'
+assert_contains "ck-sub hook: a started session brings the reminder" "$(printf '%s' "$SEV" | CLAUDE_PROJECT_DIR="$SD/r" ck-sub hook)" 'ck-sub guide'
+assert_eq "ck-sub hook: the reminder is valid JSON" "ok" "$(printf '%s' "$SEV" | CLAUDE_PROJECT_DIR="$SD/r" ck-sub hook | python3 -I -c 'import json,sys; json.load(sys.stdin); print("ok")')"
+assert_eq "ck-sub hook: silent for a cloud session" "" "$(printf '%s' "${SEV%\}\}},\"target\":\"cloud\"}}" | CLAUDE_PROJECT_DIR="$SD/r" ck-sub hook)"
+rmdir "$SD/r/_ck-code"
+assert_eq "ck-sub hook: silent in a project the plugin does not run" "" "$(printf '%s' "$SEV" | CLAUDE_PROJECT_DIR="$SD/r" ck-sub hook)"
+assert_contains "ck-sub guide: names this plugin's command" "$(ck-sub guide)" "ck-sub check <cwd> <branch>"
+rm -rf "$SD"
+
 # ---- ck-browse: test files are checked without a browser; a run only where Chrome and Node >= 22 are
 echo
 echo "=== ck-browse: browser tests of verify --auto ==="

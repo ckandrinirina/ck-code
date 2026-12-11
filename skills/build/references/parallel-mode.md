@@ -687,6 +687,11 @@ Under `--auto` there is no ask at all: print the checklist and the two commands,
 what is running; the hand-off comes when it is green, after `ck-qa tidy` (the tests' containers and
 the background checkout; its lines go in the report).
 
+**Sub-sessions.** When this session started any in the desktop app (or a summary says so), run
+`ck-sub guide` and follow it here, before the hand-off and never while a wave's agents run: it lands
+their branches on `$TARGET`, and archives each one once nothing of it can be lost. What it landed
+is covered by one more background run, and the gate above is taken again.
+
 Then hand off — **DIRECT, one ask** per
 [`skill-invocation.md`](../../../references/skill-invocation.md). The merged stories sit on
 `$TARGET`, an epic branch, and land through `ship --promote`, never story by story. The first

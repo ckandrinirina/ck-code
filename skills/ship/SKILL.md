@@ -3,7 +3,7 @@ name: ship
 description: Use when finished work needs committing and its PR and linked GitHub Issue opened or updated after a story or fix, for any standalone commit, or to promote a completed epic or open a whole plan's PR (`--promote`).
 argument-hint: "[path-to-story.md] | --promote [--epic NN | _ck-code/tasks/<plan>]"
 effort: medium
-allowed-tools: Bash(ck-stamp*) Bash(ck-heavy*) Bash(ck-qa*) Bash(ck-checklist count*) Bash(ck-story*) Bash(ck-plan*) Bash(ck-index*) Bash(ck-project*) Bash(ck-bootstrap*) Bash(ck-team drift*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git symbolic-ref*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git merge*) Bash(git stash*) Bash(git push*) Bash(gh auth status*) Bash(gh repo view*) Bash(gh pr*) Bash(gh issue*) Bash(gh api*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-heavy*) Bash(ck-qa*) Bash(ck-sub*) Bash(ck-checklist count*) Bash(ck-story*) Bash(ck-plan*) Bash(ck-index*) Bash(ck-project*) Bash(ck-bootstrap*) Bash(ck-team drift*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git symbolic-ref*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git merge*) Bash(git stash*) Bash(git push*) Bash(gh auth status*) Bash(gh repo view*) Bash(gh pr*) Bash(gh issue*) Bash(gh api*) Bash(awk*) Bash(find*) Bash(grep*) Bash(ls*) Skill
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -579,6 +579,10 @@ first reconcile after the PR lands. Worked shape: [examples.md](references/examp
 
 Runs the §6.5 gates on demand so **Not yet** is never a dead end. Uses the *promotable*
 definition in [`branch-topology.md`](../../references/branch-topology.md#promotion).
+
+**Sub-sessions first.** When this session started any in the desktop app (or a summary says so), run
+`ck-sub guide` on the branch being promoted and follow it, so the PR carries their work.
+
 Resolution order:
 
 1. `--epic NN` given → promote that epic; if it is not promotable, say why and stop.

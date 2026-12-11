@@ -143,6 +143,7 @@ issues stay valid.
 - **Native Claude Code integration** — `SessionStart`/`PostToolUse` hooks (auto-reload generated experts, inject project status + migration notice, config-gated auto-format), the mod's prompt router (every free-text prompt goes to the best-fit skill), a subagent status line for parallel builds, and built-in `/goal`, `/code-review`, `/fast`, `/steward` pairings documented in `references/native-commands.md`
 - **Tests leave no disk behind** — `ck-qa` prunes its own logs and records after 7 days (`CK_QA_KEEP_DAYS`), and after each run removes the Docker containers its test commands created in this checkout once they have stopped, with the volumes only they used (`CK_QA_DOCKER=0` turns that off). A container still running is listed, then removed by `ck-qa tidy`, the last step of every build, which also stops the compose services the tests started (data kept) and frees the background test checkout in `~/.ck-qa/lanes`. Removing or parking a worktree goes through `ck-reclaim`, which also removes that worktree's containers and its own compose volumes, so a worktree's test database never outlives it in the Docker VM. `/ck-code:doctor` warns on containers whose worktree is gone. For a machine-wide cleanup, use ck-tools' `/ck-tools:disk-clean`
 - **Parallel runs clean up after themselves** — a merged worktree is removed even while Claude Code's session-long `claude agent` lock is on it (`ck-worktree unlock` lifts that lock only when its session is gone or is this one). Agent worktrees earlier runs left behind, merged and clean, are offered for retirement in one question (retired by default under `--auto`), and the wait loops an agent wrote by hand are stopped at the end of a run (`ck-qa reap`). Fresh worktrees fill their submodules from the main checkout instead of cloning them again
+- **Sub-sessions lose nothing** — when the desktop app starts side sessions from a run, their finished work is merged into the branch you are on, tested, then each session is archived. `ck-sub check` must first prove every commit landed and no file is unsaved, whatever branch the session worked on. A conflict, unsaved files, an open PR or a session still working keeps it open, and the report says why. Merging never targets the trunk; the app may still ask you to approve an archive
 - **Bugs in ck-code get reported** — a crash in ck-code's own scripts is spotted by a hook and turned into a GitHub issue draft; `/ck-code:report` does the same for anything you notice. Private paths, names and tokens are scrubbed, duplicates are found first, and nothing is filed without your yes
 - **RTK-aware command forms (optional)** — [RTK](https://github.com/ckandrinirina/rtk) is a third-party `PreToolUse` hook that filters command output before it reaches context, returning a full test suite as its failures alone. ck-code writes the command forms its hook recognizes (`npm run test`, never the unfilterable `npm test` alias) so the savings need no setup, never hardcodes an `rtk` prefix, and never requires the tool. `/ck-code:doctor` reports whether it is installed and wired. Suites, lint, typecheck and e2e run through `ck-qa`, once per code state, capped by its 40-line failure tail. See `references/rtk.md`
 
@@ -780,6 +781,7 @@ ck-code/
 │   ├── ck-qa                      # → scripts/ck-qa.sh
 │   ├── ck-reclaim                 # → scripts/ck-reclaim.sh
 │   ├── ck-worktree                # → scripts/ck-worktree.sh
+│   ├── ck-sub                     # → scripts/ck-sub.sh
 │   ├── ck-report                  # → scripts/ck-report.sh
 │   ├── ck-team                    # → scripts/ck-team.sh
 │   ├── ck-migrate                 # → scripts/ck-migrate.sh
@@ -803,6 +805,7 @@ ck-code/
 │   ├── ck-qa.sh                   # run QA commands once per code state, or in the background lane (start, gate)
 │   ├── ck-reclaim.sh              # free a kept worktree's build output (target/, node_modules/…), keep its source
 │   ├── ck-worktree.sh             # lift Claude Code's agent lock, sweep merged agent worktrees, fill submodules
+│   ├── ck-sub.sh                  # land a desktop sub-session's work, prove it is safe to archive
 │   ├── ck-report.sh               # bug reporter: crash hook, scrub, dedupe, file (identical in all three plugins)
 │   ├── ck-team.sh                 # the team-skill refresh contract (SOURCES digest)
 │   ├── ck-migrate.sh              # deterministic v7 → v8 conversion

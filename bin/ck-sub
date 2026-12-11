@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# ck-sub — see scripts/ck-sub.sh.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+exec "$here/../scripts/ck-sub.sh" "$@"

@@ -3,7 +3,7 @@ name: build
 description: Use when implementing stories from `_ck-code/tasks/` end-to-end with TDD — one story, several independent stories in parallel worktrees, or a whole epic in waves, optionally unattended — or a bug-status story handed off by `/ck-code:fix`.
 argument-hint: "[story-path [--quick|--full] [--auto --onto <branch>]] | [story-ids...] | --epic NN [--auto]"
 effort: medium
-allowed-tools: Bash(ck-stamp*) Bash(ck-story*) Bash(ck-qa*) Bash(ck-affected*) Bash(ck-headless*) Bash(ck-heavy*) Bash(ck-view*) Bash(ck-index*) Bash(ck-project*) Bash(ck-plan*) Bash(ck-epic*) Bash(ck-bootstrap*) Bash(ck-reclaim*) Bash(ck-worktree*) Bash(ck-replicate*) Bash(ck-browse*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git merge-base*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git switch*) Bash(git merge*) Bash(git revert*) Bash(git worktree*) Bash(gh issue*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Bash(sed*) Skill
+allowed-tools: Bash(ck-stamp*) Bash(ck-story*) Bash(ck-qa*) Bash(ck-affected*) Bash(ck-headless*) Bash(ck-heavy*) Bash(ck-view*) Bash(ck-index*) Bash(ck-project*) Bash(ck-plan*) Bash(ck-epic*) Bash(ck-bootstrap*) Bash(ck-reclaim*) Bash(ck-worktree*) Bash(ck-sub*) Bash(ck-replicate*) Bash(ck-browse*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git show*) Bash(git branch*) Bash(git rev-parse*) Bash(git rev-list*) Bash(git merge-base*) Bash(git ls-files*) Bash(git fetch*) Bash(git add*) Bash(git commit*) Bash(git checkout*) Bash(git switch*) Bash(git merge*) Bash(git revert*) Bash(git worktree*) Bash(gh issue*) Bash(ls*) Bash(find*) Bash(grep*) Bash(awk*) Bash(sed*) Skill
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -366,6 +366,10 @@ pre-ask a gate whose outcome could change the work in between.
 AS-IS / ABORT` (template in [examples.md](references/examples.md)). Never continue past 3.
 
 ## 8.7 SHIP — Commit + PR + Issue Updates
+
+**Sub-sessions.** When this session started any in the desktop app (or a summary says so), run
+`ck-sub guide` and follow it first: it lands their branches here, and
+archives each one once nothing of it can be lost.
 
 Apply the ship answer already collected at 8.5.1 Q2 — **do not ask again**: **SHIP** —
 hand off to `/ck-code:ship` with the story file path per
