@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.5.2] — 2026-12-11
+
+### Changed
+- **compaction**: the mod never compacts under 400K tokens any more (it started at 60K). From 400K it does at a good moment, a finished story or a prompt cache about to expire, and from 500K at the next turn's end in any case, never under a running agent.
+- **compact_at**: 500 by default (was 150), and the floor is 80 % of it: set it to 150 to compact from 120K. A value you set yourself is kept.
+- **compaction**: on a model whose window is smaller than the floor, only Claude Code's own auto-compact runs.
+- **marketplace**: serves ck-code-lite 2.4.1 and ck-oneshot 2.2.1.
+
 ## [8.5.1] — 2026-12-11
 
 ### Fixed
