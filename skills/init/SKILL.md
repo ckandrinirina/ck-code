@@ -120,6 +120,8 @@ dependencies. Mention `/ck-code:config` once in the summary; never run it from h
    `ck-bootstrap check`; relay any line that is not OK.
 3. `ck-index` — writes `_ck-code/tasks/.gitignore` (the views stay out of git). Relay every
    `ck-index: WARN` line.
+4. `REVIEW.md` at the repo root, only when none exists: the rules `/code-review` follows, from
+   [references/review-md.md](references/review-md.md). Never edit an existing one.
 
 `--deps-only`, EMPTY and DOCUMENTED stop after this phase; jump to
 Phase 6.
@@ -186,7 +188,8 @@ redefine a template here.
 Print the summary block from [references/as-built.md § Summary](references/as-built.md#summary):
 mode, files written, the dependency table, the gaps per doc, and **what to commit**. The
 guard is useless until `.claude/ck-code-required.sh`, `.claude/settings.json`,
-`_ck-code/tasks/VERSION.md`, `_ck-code/tasks/.gitignore` and `_ck-code/docs/architecture/` are committed. This skill
+`_ck-code/tasks/VERSION.md`, `_ck-code/tasks/.gitignore` and `_ck-code/docs/architecture/` are committed;
+`/code-review` reads `REVIEW.md` from the default branch only. This skill
 never commits; `/ck-code:ship` can.
 
 Then hand off per [`skill-invocation.md`](../../references/skill-invocation.md) (DIRECT,

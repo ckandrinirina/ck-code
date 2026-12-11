@@ -284,3 +284,48 @@ test('a pre-v8 tasks/ with its stamp beside docs/architecture still is one', asy
   const r = await $.tool.call({ tool: 'Write', file_path: '/p/_ck-code/tasks/v1/STORIES_INDEX.md', content: 'x' })
   expect(JSON.stringify(r)).toContain('generated view')
 })
+
+// A ck-code session whose context and plan the test moves, with every compaction collected.
+test('a finished story compacts the session; one in progress holds it', async ($, on) => {
+  const clock = mock.clock(on)
+  mock.store(on)
+  codeProject(on)
+  const s = { tokens: 120_000, done: 1, inProgress: 0 }
+  const asked: string[] = []
+  on('agent.list', () => ({ value: [] }))
+  on('process.run', (_$, e) => ({
+    value: {
+      exitCode: 0,
+      stdout: (e.argv[0] ?? '').endsWith('ck-view.sh') ? `COUNTS: ready=1 in_progress=${s.inProgress} done=${s.done}\nRECOMMEND: x\nWHY: x` : '',
+      stderr: '', isStdoutTruncated: false, isStderrTruncated: false,
+    },
+  }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1_000_000, tokens: s.tokens }, rateLimits: [] } }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('session.compact', (_$, e) => {
+    asked.push(e.instructions ?? '')
+    return { messages: [{ role: 'user', text: 'the summary', toolUses: [], toolResults: [] }] as never }
+  })
+  on('turn.start', (_$, e) => ({ turnId: e.turnId }))
+  on('turn.complete', () => ({ text: '' }))
+  let n = 0
+  const turn = async () => {
+    const turnId = `t${++n}`
+    await $.turn.start({ text: 'x', turnId })
+    await $.turn.complete({ turnId, reason: 'answer', answer: 'Done.', durationMs: 1, isAborted: false })
+    await clock.advance(600)
+  }
+  await turn()
+  expect(asked).toHaveLength(0)
+  s.done = 2
+  s.inProgress = 1
+  await turn()
+  expect(asked).toHaveLength(0)
+  s.inProgress = 0
+  await turn()
+  expect(asked).toHaveLength(1)
+  expect(asked[0]).toContain('This is a ck-code session')
+  // The engine's own compaction keeps the same things.
+  await $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'x', toolUses: [], toolResults: [] }] } as never)
+  expect(asked[1]).toContain('This is a ck-code session')
+})

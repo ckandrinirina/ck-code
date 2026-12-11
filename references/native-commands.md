@@ -51,7 +51,8 @@ last one you typed, so you set it once per session.
 | a merged epic branch you want audited hard | `/code-review ultra` |
 
 `--fix` applies the findings to the working tree; `--comment` posts them as inline PR comments.
-It is user-triggered — a ck-code skill cannot launch it for you.
+It is user-triggered — a ck-code skill cannot launch it for you. It follows the `REVIEW.md` on
+your default branch, which `/ck-code:init` writes when there is none.
 
 ## `/steward` — watch the PR `ship` opened (CC ≥ 2.1.330, terminal)
 
@@ -97,11 +98,16 @@ dispatch.
 and Claude paces itself. Useful for watching a long `build --epic` wave or re-running
 `/ck-code:doctor` while a migration settles. Its cost shows up per-loop in `/usage`.
 
+A skill that declares `allowed-tools` or hooks, as most ck-code skills do, asks for your approval at
+each scheduled run (Claude Code ≥ 2.1.325). To let one run unattended, add it to
+`permissions.allow` first, e.g. `"Skill(ck-code:doctor)"`. A loop ends after 30 days, or with its session.
+
 ## Other native commands worth pairing
 
 - **`/context`** — visual context-usage grid; run it before a long `build`/`plan` if you suspect bloat.
 - **`/rewind`** — roll code+conversation back to a checkpoint; useful before a risky refactor in `build` Phase 6.
-- **`/compact`** — compress history with a focus hint when a long session nears capacity.
+- **`/compact`** — compress history with a focus hint. The mod already runs it at good moments
+  ([README](../README.md#the-ck-code-mod)) and adds what a ck-code session must keep to every compaction.
 - **`/effort`** — your baseline level. It is now saved **per model**, so switching models keeps
   each one's setting. A skill's own `effort:` frontmatter still overrides it for that turn.
 - **`/config` → Output style "Concise"** — built-in style that leads with results and skips

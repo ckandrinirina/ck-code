@@ -441,22 +441,22 @@ than one `_ck-code/tasks/` directory in the same repository (a multi-repo projec
 ## The ck-code mod
 
 ck-code ships a **mod** — an in-process hooks module (`hooks/mod/register.tsx`, Claude Code
-≥ 2.1.287) beside its shell hooks. It runs in every session that loads the plugin and, apart
+≥ 2.1.334) beside its shell hooks. It runs in every session that loads the plugin and, apart
 from the cost guard, acts only in a ck-code project (the prompt router's adoption markers), found from the session's folder up to the repository's top, so a shell `cd` into a subfolder keeps it. Nothing in it is
 load-bearing: it calls the same scripts the skills call, so under `--bare`, `--safe-mode`
 or `disableAllHooks`, or on an older Claude Code, every skill still does the whole job.
 
 | What | Where it shows | Notes |
 |---|---|---|
-| **Band above the prompt** | terminal, Desktop | `◆ ck-code ▰▰▰▰▰▰▰▱▱▱ 42/60 70% ▸ <story>`, the counts `4 ready · 13 blocked · 42 done`, then `→ /ck-code:track next` with **Use** (fills the prompt, never sends it) and **Hide**; that action row folds away 8 s after a turn ends, leaving the progress line until the next turn. Refreshed after every turn from `ck-view.sh state` and `statusline.sh`; while Claude works, only the story and the task board. `/ck-band` toggles it, and the choice is kept. Outside the fullscreen layout (`/tui default`, tmux) no click reaches it: **ctrl+x tab** focuses it, then **u** (Use) or **h** (Hide) |
+| **Band above the prompt** | terminal, Desktop | `◆ ck-code ▰▰▰▰▰▰▰▱▱▱ 42/60 70% ▸ <story>`, the counts `4 ready · 13 blocked · 42 done`, then `→ /ck-code:track next` with **Run** (runs it), **Use** (fills the prompt, never sends it) and **Hide**; that action row folds away 8 s after a turn ends, leaving the progress line until the next turn. Refreshed after every turn from `ck-view.sh state` and `statusline.sh`; while Claude works, only the story and the task board. `/ck-band` toggles it, and the choice is kept. Outside the fullscreen layout (`/tui default`, tmux) no click reaches it: **ctrl+x tab** focuses it, then **r** (Run), **u** (Use) or **h** (Hide) |
 | **Cheers** | toast | A toast when a story is done (`✦ 02-05 done — 43/60 (71%)`), and a bigger one when every story is (`★ Plan complete — 60/60 stories done!`) |
 | **The ck look** | terminal | In a ck-code project, flat one-cell glyphs replace the default tool rows: `⌕` searches (Grep, Glob, WebSearch), `≡` reads, `✎` writes, `±` edits, `❯` shell, `⇣` fetches, `◈` agents, `✦` skills, `☐`/`▣` tasks, `⌁` MCP, each with what it is about and its state (`◌` running, `✓` done, `✗` failed). A folded run of reads and searches is one line (`✓ ≡ 3 · ⌕ 2 (ctrl+o)`); ctrl+o and `--verbose` still unfold it. The spinner and the turn's last line use workflow words (*Test-driving…*, *Shipped for 12s*). Desktop keeps its own rows. The `theme` setting turns it off |
 | **Task board** | band | A story builder's own `TaskCreate`/`TaskUpdate` list lives in its sub-agent and never reached the session's task list. The mod mirrors it: one band line per running builder, `◈ Build 03-02 ▰▰▱▱ 2/4 ▸ Running the failing test`, gone once the builder ends |
 | **Commands with no model turn** | everywhere | `/ck-status`, `/ck-next`, `/ck-progress` (`[_ck-code/tasks/<plan>]`), `/ck-waves <NN>`, `/ck-check` (`ck-doctor --quiet`): the script's output, printed at once — even mid-turn — at zero tokens of model output |
-| **Agents pane** | terminal, Desktop | A progress header (`2 running · 3 done ▰▰▰▰▰▰▱▱▱▱`), then a live row per ck-code agent (build · qa · merge) with its elapsed time: a turning `◐` while it runs, a green `✓` or a red `✗` once it ends, and a builder's [progress](#per-agent-progress) (`5/8 63% · +214/-18`). Opens by itself when two story builders run at once in the fullscreen layout on a wide terminal (≥ 144 columns), never again once you close it, and never by itself on the main screen (`/tui default`), where it would sit inline above the prompt; `/ck-agents` opens it, or prints the rows where nothing draws. A status-line entry counts running and done agents |
-| **Verify pane** | terminal, Desktop | `/ck-verify-pane [_ck-code/tasks/<plan>]`: the next three checklist items with **Pass**, **Skip**, **Steps** (shows the item's steps) and **Fail…** (fills `/ck-code:verify … failed:` so the skill takes your words and the fix hand-off). It opens with the keyboard on it: Tab walks the buttons, and **p**/**s**/**f**/**t** press the first item's Pass/Skip/Fail…/Steps, so it works with no click in `/tui default`. Records through `ck-checklist.sh`; commit with `/ck-code:verify` or `/ck-code:ship` |
+| **Agents pane** | terminal, Desktop | A progress header (`2 running · 3 done ▰▰▰▰▰▰▱▱▱▱`), then a live row per ck-code agent (build · qa · merge) with its elapsed time: a turning `◐` while it runs, a green `✓` or a red `✗` once it ends, and a builder's [progress](#per-agent-progress) (`5/8 63% · +214/-18`). Opens by itself when two story builders run at once in the fullscreen layout on a wide terminal (≥ 144 columns), never again once you close it, and never by itself on the main screen (`/tui default`), where it would sit inline above the prompt; `/ck-agents` opens it, or prints the rows where nothing draws. Press a row to open that agent's transcript in the main view. A status-line entry counts running and done agents |
+| **Verify pane** | terminal, Desktop | `/ck-verify-pane [_ck-code/tasks/<plan>]`: the next three checklist items with **Pass**, **Skip**, **Steps** (shows the item's steps) and **Fail…** (fills `/ck-code:verify … failed:` so the skill takes your words and the fix hand-off). It opens with the keyboard on it, over the whole window in the fullscreen layout (Esc leaves): Tab walks the buttons, and **p**/**s**/**f**/**t** press the first item's Pass/Skip/Fail…/Steps, so it works with no click in `/tui default`. Records through `ck-checklist.sh`; commit with `/ck-code:verify` or `/ck-code:ship` |
 | **Profile** | everywhere | `/ck-profile`: per ck-code skill, turns, wall time, tool calls, agents dispatched, the main loop's tokens (output and cache read) and the agents' tokens, over this project's last 200 turns. `/ck-profile reset` clears it |
-| **Cost guard** | every project | Caps every model request and every subagent dispatch at `high` effort (`xhigh`/`max` become `high`); refuses a `fable` dispatch until you approve it in an `AskUserQuestion`; gives an `Explore` or `claude-code-guide` dispatch with no `model:` `haiku`, and a `general-purpose` one `sonnet`, instead of your session model. Registered agents keep their own tier. The only part active outside a ck-code project — it is a spending rule, not a workflow rule |
+| **Cost guard** | every project | Caps every model request and every subagent dispatch at `high` effort (`xhigh`/`max` become `high`); refuses a `fable` dispatch until you approve it in an `AskUserQuestion`, a workflow's agents included; gives an `Explore` or `claude-code-guide` dispatch with no `model:` `haiku`, and a `general-purpose` one `sonnet`, instead of your session model. Registered agents keep their own tier. The only part active outside a ck-code project — it is a spending rule, not a workflow rule |
 | **Guards** | everywhere | Refuses a hand edit of `STORIES_INDEX.md`/`EPICS_INDEX.md` (generated views) and a model-run `git clean -x`/`-X` (it deletes `.env` and every gitignored file; `ck-reclaim` frees a worktree's build output safely). `! git clean …` typed by you is never refused. Fails open |
 | **No AI attribution** | everywhere | The engine's commit and PR attribution text is dropped in a ck-code project ([`no-ai-references.md`](references/no-ai-references.md)), so there is nothing left for `no-ai-guard.sh` to catch |
 | **Merged-PR watch** | toast + band | Every 5 minutes, `gh pr list --author @me --state merged`; a PR merged since the last look gets a toast and a band line pointing at `/ck-code:doctor --fix`. Silent without `gh` or a GitHub remote |
@@ -465,12 +465,33 @@ or `disableAllHooks`, or on an older Claude Code, every skill still does the who
 | **Hand-off across `/clear`** | everywhere | The last `/ck-code:*` command run before a `/clear` is given to the next conversation once, within 6 hours |
 | **Update check** | toast + band | When the marketplace serves a newer ck-code than the one loaded, one toast per new version and a band row until you update: `▸ ck-code 7.20.0 is out (you have 7.17.0) · /plugin update ck-code@ck-marketplace, then restart`. Checked at most every 6 hours (the answer is cached), never for a `--plugin-dir` checkout, and never under `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` or `CK_UPDATE_CHECK=off` |
 | **Build-run notification** | terminal, Desktop | A desktop notification when a run of two or more story builders finishes (`Build run finished — 5/8 stories done`), needs you (a failed QA, a held story, a question: `Build run needs you — 2 still in progress`) or stops on an API error. Once per run; Desktop holds it 5 s and drops it if you are back first, a terminal follows your `preferredNotifChannel`. The `notify` setting turns it off |
-| **Compact after a wave run** | everywhere | Once two or more story builders have been dispatched since the last compaction, the first turn that ends cleanly with no builder still running and no story left `in-progress` compacts the session — background builders included, whose run ends in a later turn — between turns (same as `/compact`, with a hint to keep the stories built, branches, PRs, the manual-test checklist and the next command). Skipped after an interrupt or an error, while a story is held, or once you have typed the next prompt. A toast says it happened |
+| **Compaction at the right moment** | everywhere | Compacts between turns when a story or a wave run has finished, when the context is large, or just before the prompt cache expires, and tells every compaction, the engine's own included, what to keep ([below](#when-the-session-is-compacted)) |
+| **Next command in the empty prompt** | terminal | A new session's dim example line is the recommended next command |
+| **What a push or a PR does** | terminal | One line above the permission prompt of a plain `git push` or `gh` write: `◆ ck-code · Opens a pull request on GitHub; it merges nothing.` A chained or piped command gets none |
 
-Eight settings (in `/plugin` → ck-code → configure, or `pluginConfigs` in settings) turn
-parts off: `guards`, `band`, `pr_watch`, `compact_after_waves`, `notify`, `cost_guard`, `theme`, `update_check`, all on by default. The rest costs nothing until
+Nine settings (in `/plugin` → ck-code → configure, or `pluginConfigs` in settings) turn
+parts off or tune them: `guards`, `band`, `pr_watch`, `compact_after_waves`, `notify`, `cost_guard`, `theme`, `update_check`, all on by default, and `compact_at` (`150`, thousands of tokens). The rest costs nothing until
 you use it. `--safe-mode` starts a session with no mod at all (and none of your other
 customizations).
+
+### When the session is compacted
+
+Every request reads the whole context again, so spent detail is paid for on each call until a
+compaction drops it. The mod compacts when that detail is already in the story files and git:
+
+| Moment | When |
+|---|---|
+| **A story is finished** | a story was done (or planned) since the last compaction, nothing is in progress, and the context holds 60K tokens or more |
+| **A wave run is over** | two or more builders have ended with nothing left in progress, at 60K or more |
+| **The context is large** | past `compact_at` (150K by default, 60 % of a smaller window) |
+| **The prompt cache is about to expire** | idle, at 90K or more: compacting now reads the cache; the next prompt after the expiry would write the whole context again |
+
+It never compacts under a running agent, after an interrupt or an error, or once you have typed the
+next prompt. A story in progress or a question waiting for you holds it, until the context
+reaches one and a half times `compact_at`. Every compaction is told to keep, word for word, the skill and phase,
+the story, branch and worktree, your decisions, any open question, the last failing test and the
+next step, and to name the files to read again before going on. `compact_after_waves` turns the
+mod's own compactions off; what to keep is still said to the engine's.
 
 Developing it: `claude --plugin-dir ./ck-code` hot-reloads the module on save;
 `claude plugin validate ck-code` and `claude plugin test ck-code` check it offline
@@ -842,13 +863,13 @@ file that has drifted from it.
 > Earlier breaking releases (v6 and older) are converted only by ck-code 7.36.x. The details are in `CHANGELOG.md`.
 
 - **Claude Code** — required (CLI, IDE extension, or desktop app). **ck-code 7.35.0 is built
-  and tested against Claude Code 2.1.330** (checked 2026-11-25; its mod tests also pass on 2.1.323). Its newest version-gated
+  and tested against Claude Code 2.1.337** (checked 2026-12-11). Its newest version-gated
   features, and the release each first appeared in:
 
   | Feature | Used by | Claude Code |
   |---|---|---|
   | Code Mode (`REPL` in an agent's `tools`) | `context-scout`, `researcher`, `qa-validator`, `conflict-analyzer` | 2.1.327 |
-  | `engines` in `plugin.json` | the plugin asks for Claude Code ≥ 2.1.287 | 2.1.323 |
+  | `engines` in `plugin.json` | the plugin asks for Claude Code ≥ 2.1.334 | 2.1.323 |
   | Mod `turn.step` effort rewrite | the cost guard's effort cap | 2.1.299 or earlier |
   | Mods (`modules` in `hooks/hooks.json`) | the ck-code mod: prompt router, band, panes, commands, guards | 2.1.287 |
   | `omitClaudeMd` agent field | `conflict-analyzer` | 2.1.271 |

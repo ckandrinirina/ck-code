@@ -1,4 +1,4 @@
-// ck-code mod: the plugin's in-process hooks (Claude Code ≥ 2.1.287).
+// ck-code mod: the plugin's in-process hooks (Claude Code ≥ 2.1.334).
 //
 // Everything here makes the workflow faster or easier to see; nothing here is load-bearing.
 // Under --bare, --safe-mode or disableAllHooks no mod runs, and the skills and scripts still
@@ -14,7 +14,9 @@
 //   turn.*             per-skill time and token profile (/ck-profile)
 //   cost guard         caps effort at high, gates Fable on the user, cheap default subagent model
 //   ui.notify          a desktop notification when a build run finishes or needs the person
-//   session.compact    compacts the session once a wave run of builders has finished
+//   session.compact    compacts at a good moment, and says what any compaction keeps (compact.ts)
+//   agent.*            an agents-pane row opens that agent's transcript
+//   Placeholder, Ask   the next command in the empty prompt; what a git or gh command does
 //   look               flat-glyph tool rows and groups, workflow words (look.tsx, theme.ts)
 //   task board         the builders' own task lists, mirrored into the band
 //
@@ -25,10 +27,26 @@ import type { EngineInterface, Register } from "claude-code";
 
 import type { CkAgentRow, CkBand, CkBoard, CkVerify } from "../../types";
 import { registerUpdateCheck, startUpdateCheck } from "./update";
+import { askNote } from "./ask";
+import {
+  armIdle,
+  compactIfDue,
+  contextUse,
+  COMPACT_FLOOR,
+  endsWithQuestion,
+  forgetCompaction,
+  noteSteps,
+  parseCompactAt,
+  spent,
+  stopIdle,
+  withKeep,
+} from "./compact";
+import type { CompactConfig } from "./compact";
 import { registerLook } from "./look";
 import { boardLine, taskCreated, taskUpdated, todosWritten } from "./theme";
 import {
   COMPACT_INSTRUCTIONS,
+  COMPACT_KEEP,
   HANDOFF_TTL_MS,
   PROFILE_KEEP,
   addUsage,
@@ -100,6 +118,7 @@ let guardsOn = true;
 let bandOn = true;
 let prWatchOn = true;
 let compactOn = true;
+let compactAt = parseCompactAt(undefined);
 let notifyOn = true;
 let costGuardOn = true;
 let themeOn = true;
@@ -142,6 +161,17 @@ type Turn = {
   sub: Tokens;
 };
 let turn: Turn | undefined;
+
+// What compact.ts asks of this plugin.
+const compaction: CompactConfig = {
+  plugin: "ck-code",
+  isOn: () => compactOn,
+  at: () => compactAt,
+  keep: COMPACT_KEEP,
+  onSpent: () => {
+    builders = noticed = 0;
+  },
+};
 
 // ---- project probes ------------------------------------------------------------------
 
@@ -282,6 +312,7 @@ async function refreshBand($: EngineInterface): Promise<void> {
     const now: Progress = { done, total, open: openStoryIds(stories) };
     const cheer = celebration(progress, now, "stories");
     progress = now;
+    noteSteps({ done, total });
     if (cheer) $.ui.toast(`ck-code: ${cheer}`);
     await update($, band, (old) => ({
       story: bandStory(line.stdout.split("\n")[0] ?? ""),
@@ -600,25 +631,30 @@ async function notify($: EngineInterface, title: string, text: string): Promise<
   }
 }
 
-// Runs between turns: $.session.compact rejects while one runs, and a person who has already
-// typed the next prompt keeps the session as it is. The next command (ship --promote, verify)
-// starts from the story files, not from the transcript. Background builders end in later
-// turns, so the count runs since the last compaction and every clean turn end checks it,
-// once no builder is still live. An interrupt or an error keeps the count for a later turn.
-async function afterBuilders(
+// Once a main turn has ended: the run's notification, then the compaction if this is a good
+// moment for one (compact.ts). Background builders end in later turns, so the builder count runs
+// since the last compaction and every clean turn end checks it, once no builder is still live.
+// An interrupt or an error keeps the count for a later turn.
+async function afterTurn(
   $: EngineInterface,
   reason: string,
+  answer: string,
+  cacheClosing = false,
 ): Promise<void> {
   try {
+    const use = compactOn ? await contextUse($) : {};
+    const isBig = (use.tokens ?? 0) >= COMPACT_FLOOR;
+    // The usual turn stops here: no run to speak for and little to compact.
+    if (builders < 2 && !isBig) return;
     if ((await projectKind($)) !== "code") return;
-    const live = (await $.agent.list()).some(
-      (a) => a.type === "ck-code:story-implementer" && isLive(a.status),
-    );
+    const all = await $.agent.list();
+    const live = all.some((a) => a.type === "ck-code:story-implementer" && isLive(a.status));
     if (live && reason === "answer") return;
     const state = parseState((await script($, "ck-view.sh", ["state"])).stdout);
     const inProgress = state?.counts.in_progress;
     if (state === null || inProgress === undefined) return;
-    if (notifyOn && noticed !== builders) {
+    noteSteps({ done: state.counts.done ?? 0, total: storyTotal(state.counts) });
+    if (notifyOn && builders >= 2 && noticed !== builders) {
       const text = runNotice({
         reason,
         builders,
@@ -633,16 +669,28 @@ async function afterBuilders(
         await notify($, "ck-code", text);
       }
     }
-    if (!compactOn || live || !isWaveRunOver({ reason, builders, inProgress })) return;
-    const out = await $.session.compact({ instructions: COMPACT_INSTRUCTIONS });
-    // Compacted, or skipped (the next prompt is typed): either way this run is spent.
-    builders = 0;
-    noticed = 0;
-    $.ui.toast(
-      out.skip
-        ? `ck-code: not compacted, ${out.skip}`
-        : "ck-code: wave run finished, session compacted",
+    if (!compactOn) return;
+    const runOver = isWaveRunOver({ reason, builders, inProgress });
+    const isCompacted = await compactIfDue(
+      $,
+      compaction,
+      {
+        reason,
+        live: live || all.some((a) => a.status === "pending" || a.status === "running"),
+        tokens: use.tokens,
+        window: use.window,
+        runOver,
+        inProgress: inProgress > 0,
+        asks: endsWithQuestion(answer),
+        cacheClosing,
+      },
+      COMPACT_INSTRUCTIONS,
     );
+    if (isCompacted) return;
+    // A run too small to be worth compacting is over all the same.
+    if (runOver && use.tokens !== undefined && !isBig) builders = noticed = 0;
+    if (isBig && reason === "answer" && !cacheClosing)
+      await armIdle($, () => void afterTurn($, reason, answer, true));
   } catch {
     // A turn already running, or a failed probe: the session stays as it is.
   }
@@ -665,6 +713,12 @@ function agentColor(status: string): string | undefined {
   return "error";
 }
 
+// A row of the pane, pressed: that agent's transcript in the main view.
+async function openAgent($: EngineInterface, agentId: string): Promise<void> {
+  const shown = await $.ui.view({ agentId });
+  if (shown.deny) $.ui.toast(`ck-code: ${shown.deny}`);
+}
+
 // ---- commands ------------------------------------------------------------------------
 
 async function viewCommand($: EngineInterface, mode: string, args: string): Promise<{ text: string }> {
@@ -673,12 +727,21 @@ async function viewCommand($: EngineInterface, mode: string, args: string): Prom
 }
 
 
+// "Run" on the band: the next command as if typed, once the session is idle. Not awaited: the
+// call resolves only when the command has run.
+function runCommand($: EngineInterface, line: string): void {
+  const [name = "", ...args] = line.replace(/^\//, "").split(/\s+/);
+  void $.command.run({ command: name, args: args.join(" ") }).catch(() => {
+    $.ui.toast(`ck-code: could not run ${line}`);
+  });
+}
 
 export const register: Register = (on, options) => {
   guardsOn = options.guards !== false;
   bandOn = options.band !== false;
   prWatchOn = options.pr_watch !== false;
   compactOn = options.compact_after_waves !== false;
+  compactAt = parseCompactAt(options.compact_at);
   notifyOn = options.notify !== false;
   costGuardOn = options.cost_guard !== false;
   themeOn = options.theme !== false;
@@ -743,6 +806,19 @@ export const register: Register = (on, options) => {
     return next(e);
   });
 
+  // ---- what every compaction keeps, the engine's own and the person's /compact included ----
+
+  on("session.compact", async ($, e, next) => {
+    // A subagent's transcript is its own.
+    if (e.agentId !== undefined || (await projectKind($)) !== "code") return next(e);
+    const out = await next({ ...e, instructions: withKeep(compaction, e.trigger, e.instructions) });
+    if (out.skip === undefined && e.trigger !== "precompute") {
+      const said = spent(compaction, out.tokensBefore, out.tokensAfter);
+      if (said) $.ui.toast(said);
+    }
+    return out;
+  }).catch(($, e, next) => next(e));
+
   // ---- the cost guard: effort cap, the Fable gate, a cheap default subagent model ----
   // Kept word for word in both plugins' mods, but for countTools (a module may hold only one
   // unmatched turn.step). Runs in every project, not only adopted ones: it is a spending rule, not a workflow rule. Off with the cost_guard option.
@@ -751,6 +827,15 @@ export const register: Register = (on, options) => {
     const g = costGuardOn ? guardDispatch(e) : undefined;
     if (g && "deny" in g) return { deny: g.deny };
     return next(g ? ({ ...e, ...g } as typeof e) : e);
+  }).catch(($, e, next) => next(e));
+
+  // A workflow script's agents never pass through the Agent tool: the same rules at their spawn.
+  // Their effort is capped at turn.step, like every request.
+  on("agent.spawn", async ($, e, next) => {
+    if (!costGuardOn || e.workflow === undefined || e.resume !== undefined) return next(e);
+    const g = guardDispatch({ subagent_type: e.subagentType, model: e.model, prompt: e.prompt });
+    if (g && "deny" in g) return { deny: g.deny };
+    return next(g?.model ? { ...e, model: g.model } : e);
   }).catch(($, e, next) => next(e));
 
   on("turn.step", async function* ($, e, next) {
@@ -796,7 +881,11 @@ export const register: Register = (on, options) => {
   }).catch(($, e, next) => next(e));
 
   on("session.end", async ($, e, next) => {
-    if (e.reason === "clear") builders = noticed = 0;
+    stopIdle();
+    if (e.reason === "clear") {
+      builders = noticed = 0;
+      forgetCompaction();
+    }
     if (e.reason === "clear" && lastCommand) {
       await $.store.set(`handoff:${await projectRoot($)}`, {
         command: lastCommand,
@@ -924,6 +1013,9 @@ export const register: Register = (on, options) => {
   // ---- profiler ----
 
   on("turn.start", async ($, e, next) => {
+    // A subagent's run raises it too: only the main turn opens a record.
+    if (e.agentId !== undefined) return next(e);
+    stopIdle();
     turn = {
       at: await $.clock.now(),
       skill: "-",
@@ -963,8 +1055,8 @@ export const register: Register = (on, options) => {
     $.clock.after(50, () => void refreshBand($));
     await wakeBand($);
     void pruneBoard($);
-    if ((compactOn || notifyOn) && builders >= 2 && e.reason !== "aborted")
-      $.clock.after(500, () => void afterBuilders($, e.reason));
+    if ((compactOn || notifyOn) && e.reason !== "aborted")
+      $.clock.after(500, () => void afterTurn($, e.reason, e.answer));
     return out;
   });
 
@@ -1018,6 +1110,8 @@ export const register: Register = (on, options) => {
       id: VERIFY_PANE,
       title: `Verify ${plan.replace(/^(_ck-code\/)?tasks\//, "")}`,
       rows: 18,
+      // In the fullscreen layout the whole window: room for an item's steps. Esc leaves it.
+      placement: "full",
       // The keys, not only a click: Tab walks the buttons and the first item's hotkeys press.
       focus: true,
     });
@@ -1052,6 +1146,36 @@ export const register: Register = (on, options) => {
         ((await $.store.get(key)) as TurnRecord[] | undefined) ?? [],
       ),
     };
+  });
+
+  // ---- the empty prompt's dim line: the next command, where the engine shows its example ----
+
+  on("ui.render", { component: "Placeholder" }, async ($, e, next) => {
+    const command = ((await read($, band))?.recommend ?? "").split(" — ")[0]?.trim() ?? "";
+    return next(
+      command.startsWith("/") && !command.includes("<")
+        ? { ...e, props: { ...e.props, text: command } }
+        : e,
+    );
+  });
+
+  // ---- what a git or gh command is about to do, above its permission prompt ----
+
+  on("ui.render", { component: "Ask" }, async ($, e, next) => {
+    const note =
+      lastKind === "code" && e.props.tool === "Bash"
+        ? askNote((e.props.input as { command?: unknown } | undefined)?.command)
+        : undefined;
+    if (note === undefined) return next(e);
+    const { Box, Text } = $.ui.resolve(e);
+    return (
+      <Box flexDirection="column">
+        <Text key="ck-note" color="claude" wrap="wrap">
+          ◆ ck-code · {note}
+        </Text>
+        {await next(e)}
+      </Box>
+    );
   });
 
   // ---- drawing ----
@@ -1147,6 +1271,15 @@ export const register: Register = (on, options) => {
             {data.why ? ` — ${data.why}` : ""}
           </Text>
         )}
+        {command.startsWith("/") && !command.includes("<") && (
+          <Button
+            key="run"
+            label="Run"
+            hotkey="r"
+            plain={keys}
+            onPress={() => runCommand($, command)}
+          />
+        )}
         {command.startsWith("/") && (
           <Button
             key="fill"
@@ -1202,7 +1335,7 @@ export const register: Register = (on, options) => {
     "ui.render",
     { component: "Pane", requestId: AGENTS_PANE },
     async ($, e) => {
-      const { Box, Text } = $.ui.resolve(e);
+      const { Box, Button, Text } = $.ui.resolve(e);
       const rows = await read($, agents);
       if (rows.length === 0)
         return <Text dimColor>No ck-code agent has run in this session.</Text>;
@@ -1218,16 +1351,17 @@ export const register: Register = (on, options) => {
             <Text color="success">{progressBar(finished, rows.length)}</Text>
           </Box>
           {rows.slice(-room).map((r) => (
-            <Text
-              key={r.id}
-              color={agentColor(r.status)}
-              dimColor={r.status === "completed"}
-              wrap="truncate-end"
-            >
-              {agentGlyph(r)} {r.kind.padEnd(5)}{" "}
-              {fmtSeconds(r.secs).padStart(6)} {r.label}
-              {r.progress ? ` · ${r.progress}` : ""}
-            </Text>
+            <Button key={r.id} plain onPress={() => openAgent($, r.id)}>
+              <Text
+                color={agentColor(r.status)}
+                dimColor={r.status === "completed"}
+                wrap="truncate-end"
+              >
+                {agentGlyph(r)} {r.kind.padEnd(5)}{" "}
+                {fmtSeconds(r.secs).padStart(6)} {r.label}
+                {r.progress ? ` · ${r.progress}` : ""}
+              </Text>
+            </Button>
           ))}
         </Box>
       );
