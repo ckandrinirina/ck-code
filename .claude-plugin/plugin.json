@@ -3,7 +3,7 @@
   "name": "ck-code",
   "displayName": "CK Code",
   "description": "Spec-driven workflow plugin: design -> plan -> build -> ship. Transforms specs into architecture docs, epics/stories, and auto-generated expert and language-guide skills tailored to your tech stack. Story state lives in frontmatter; indexes are generated.",
-  "version": "8.5.1",
+  "version": "8.5.2",
   "author": {
     "name": "ckandrinirina",
     "email": "ckandrinirina@gmail.com"
@@ -85,14 +85,14 @@
     "compact_after_waves": {
       "type": "boolean",
       "title": "Compact at the right moment",
-      "description": "Compact the session between turns when a story or a wave run has finished, when the context is large, or just before the prompt cache expires. Never under a running agent.",
+      "description": "Compact the session between turns when a story or a wave run has finished, or just before the prompt cache expires, once the context is large enough (see the ceiling). Never under a running agent.",
       "default": true
     },
     "compact_at": {
       "type": "string",
       "title": "Compaction ceiling (thousand tokens)",
-      "description": "Compact at the next clean turn end once the context passes this many thousand tokens (80 at least). Work in progress or an open question holds it until half as much again.",
-      "default": "150"
+      "description": "Compact at the next turn end once the context passes this many thousand tokens (80 at least). From 80 % of it, compact only at a good moment; below that, never.",
+      "default": "500"
     },
     "notify": {
       "type": "boolean",
