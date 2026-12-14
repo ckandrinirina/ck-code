@@ -140,17 +140,17 @@ contract, so nothing fans out.
   Never invent detail lite never recorded. A `_ck-code/docs/design-system/` cache is `git mv`ed to
   `_ck-code/docs/architecture/design-system/` unchanged; `_ck-code/docs/design-brief.md` stays.
 - **L5 — Views, stamp, retire.** Write `_ck-code/tasks/.gitignore`, run `ck-index` (the views stay
-  uncommitted), stamp `layout: v8` with `requires: ck-code >= 7.36.0`, rename
-  `_ck-code-lite/tasks/PLAN.md` to `_ck-code-lite/tasks/PLAN.superseded.md` with its banner, banner
-  `_ck-code-lite/docs/ARCHITECTURE.md` and every `_ck-code-lite/docs/areas/*.md`, and offer the `.claude/settings.json`
-  plugin swap (one `AskUserQuestion`, applied only on Swap).
+  uncommitted), stamp `layout: v8` with `requires: ck-code >= 7.36.0`, then retire the lite files
+  with `ck-migrate lite --retire <plan-folder>`, the L2 ID map on stdin
+  ([§ Retiring](references/lite-migration.md#retiring-the-lite-artifacts)), and offer the
+  `.claude/settings.json` plugin swap (one `AskUserQuestion`, applied only on Swap).
 - **L6 — Commit** after Phase 4:
   `git add -A && git commit -m "chore(ck-code): migrate the ck-code-lite project to layout v8"`.
 
 **Dry run:** L0 runs as `ck-migrate lite --dry-run`; L1 reads the sources where they are now;
 L1 and L2 run as written (the grouping map is the point of the preview).
-Then print every file L3–L5 would create, the renames and banners. Create nothing, and
-never offer the plugin swap.
+Then print every file L3–L4 would create, and run `ck-migrate lite --retire <plan-folder> --dry-run`
+with the map for the renames and banners. Create nothing, and never offer the plugin swap.
 
 ## PHASE 4: GUARD
 
@@ -199,6 +199,7 @@ with `Dry run — no file was written. Re-run /ck-code:migrate without --dry-run
 - **Always relay `ck-index: WARN` lines** — a skipped story is invisible in every view while its file still exists.
 - **Never renumber the oldest plan, rename a branch that has an open PR, or rewrite an id in prose without asking** (Phase R).
 - **Never merge a lite plan into an existing plan folder**, never write epics before the L2 grouping is confirmed, and never leave `_ck-code-lite/tasks/PLAN.md` live after a lite migration.
+- **Never write, truncate or hand-edit a lite file** — `ck-migrate lite --retire` renames and banners them and proves every line stayed; a lite file rewritten to its banner alone loses the plan for good.
 - **Never take over a one-shot run that is still `issues` mode** — `.ck-oneshot/mode` reading `issues` belongs to a lite or plain project's issue run, not a plan to convert.
 - **`--tests` never edits production code, never removes the only test of a logic behaviour or a regression test, and never commits on a red suite or a coverage drop** — every removal names the test that still covers its path ([test-trim.md](references/test-trim.md#t2--findings-highest-payoff-first)).
-- **Never edit `.claude/settings.json` without the Swap confirmation**, and never touch a key other than the two `enabledPlugins` entries. `ck-bootstrap install` is exempt, so the report names the final value of both keys.
+- **Never edit `.claude/settings.json` without the Swap confirmation**, and never touch a key other than the two `enabledPlugins` entries and, on Swap, the lite guard's own `SessionStart` entry. `ck-bootstrap install` is exempt, so the report names the final value of both keys.

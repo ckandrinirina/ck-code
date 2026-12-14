@@ -1434,6 +1434,28 @@ assert_contains "ck-migrate lite: a stopped one-shot run is taken over" "$OS_OUT
 assert_true "ck-migrate lite: the run's plan and docs land in _ck-code-lite/" "$([ -f "$OS/_ck-code-lite/tasks/PLAN.md" ] && [ -f "$OS/_ck-code-lite/docs/areas/ui.md" ] && [ ! -e "$OS/.ck-oneshot" ]; echo $?)"
 rm -rf "$OS"
 
+RT="$(mktemp -d)"
+( cd "$RT" && git init -q . && git config user.email r@t && git config user.name r \
+  && mkdir -p _ck-code-lite/tasks _ck-code-lite/docs/areas _ck-code/tasks/2026-01-01_app \
+  && printf '# PLAN — App\n\n## T-01 One\n\nbody one\n\n## T-02 Two\n\nbody two\n' > _ck-code-lite/tasks/PLAN.md \
+  && printf '# ARCHITECTURE — App\n\nintro\n' > _ck-code-lite/docs/ARCHITECTURE.md && printf '# ui\n\nui rules\n' > _ck-code-lite/docs/areas/ui.md \
+  && touch _ck-code/tasks/2026-01-01_app/OVERVIEW.md && git add -A && git commit -qm lite )
+assert_contains "ck-migrate lite --retire: a map missing a task is refused" "$(cd "$RT" && echo 'T-01 01-01' | ck-migrate lite --retire 2026-01-01_app 2>&1)" "misses tasks of the plan: T-02"
+assert_contains "ck-migrate lite --retire: two tasks on one story are refused" "$(cd "$RT" && printf 'T-01 01-01\nT-02 01-01\n' | ck-migrate lite --retire 2026-01-01_app 2>&1)" "two tasks map to one story"
+assert_true "ck-migrate lite --retire: a refused map changes nothing" "$([ -f "$RT/_ck-code-lite/tasks/PLAN.md" ] && [ -z "$(git -C "$RT" status --porcelain)" ]; echo $?)"
+RT_OUT=$(cd "$RT" && printf 'T-02 01-02\nT-01 01-01\n' | ck-migrate lite --retire 2026-01-01_app 2>&1)
+assert_contains "ck-migrate lite --retire: retires the plan" "$RT_OUT" "every line kept"
+RT_PLAN="$(cat "$RT/_ck-code-lite/tasks/PLAN.superseded.md" 2>/dev/null)"
+assert_contains "ck-migrate lite --retire: the banner names the plan folder" "$RT_PLAN" '`_ck-code/tasks/2026-01-01_app/`'
+assert_contains "ck-migrate lite --retire: the ID map sits under the banner, in plan order" "$RT_PLAN" "| T-01 | 01-01 |
+| T-02 | 01-02 |"
+assert_contains "ck-migrate lite --retire: every task body is kept" "$RT_PLAN" "body two"
+assert_contains "ck-migrate lite --retire: the area doc keeps its content under the banner" "$(cat "$RT/_ck-code-lite/docs/areas/ui.md")" "> **Superseded** by \`_ck-code/docs/architecture/\`"
+assert_contains "ck-migrate lite --retire: ARCHITECTURE.md keeps its content" "$(cat "$RT/_ck-code-lite/docs/ARCHITECTURE.md")" "intro"
+assert_eq "ck-migrate lite --retire: the rename is staged" "_ck-code-lite/tasks/PLAN.superseded.md" "$(git -C "$RT" ls-files _ck-code-lite/tasks)"
+assert_contains "ck-migrate lite --retire: a second run is a no-op" "$(cd "$RT" && echo | ck-migrate lite --retire 2026-01-01_app 2>&1)" "already retired"
+rm -rf "$RT"
+
 echo
 echo "=== team refresh contract: SOURCES stamp vs the tech stack ==="
 TEAM="$(mktemp -d)"

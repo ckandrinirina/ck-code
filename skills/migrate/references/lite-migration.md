@@ -283,21 +283,26 @@ The report tells the user to run `/ck-code:design` to fill the `[TO BE DEFINED]`
 
 ## Retiring the lite artifacts
 
-Content is kept; only the live plan is stood down.
+Content is kept; only the live plan is stood down. One call, after the stamp, with the L2 ID
+map on stdin, one `T-NN EE-SS` pair a line for every task of the plan:
 
-1. `git mv _ck-code-lite/tasks/PLAN.md _ck-code-lite/tasks/PLAN.superseded.md`, then prepend:
+```bash
+ck-migrate lite --retire 2026-12-14_word-count <<'MAP'
+T-01 01-01
+T-02 01-02
+MAP
+```
 
-   ```markdown
-   > **Superseded.** Migrated to the ck-code v8 layout on <date>.
-   > The live plan is `_ck-code/tasks/<plan-folder>/`; `/ck-code:track` shows its stories.
-   > Kept for reference; nothing reads this file.
-   ```
+It renames `_ck-code-lite/tasks/PLAN.md` to `PLAN.superseded.md` (`git mv`) and puts on top of
+it the superseded banner naming the plan folder, then a `## Task ID map` table of every pair —
+the only place in the repo that turns a `T-NN` in a story body, a commit (`feat(T-12)`) or a PR
+into its story id. `_ck-code-lite/docs/ARCHITECTURE.md` and every `_ck-code-lite/docs/areas/*.md`
+get the one-line `> **Superseded** by _ck-code/docs/architecture/` banner. Every original line
+stays below: the script checks each file's line count and stops on a mismatch. It refuses a map
+that misses a task, names one twice or puts two tasks on one story, and changes nothing then.
+`--dry-run` lists the rename and banners.
 
-2. Prepend to `_ck-code-lite/docs/ARCHITECTURE.md`, and to every `_ck-code-lite/docs/areas/*.md`:
-
-   ```markdown
-   > **Superseded** by `_ck-code/docs/architecture/` — see its `README.md`.
-   ```
+Story bodies keep their `T-NN` references verbatim; the map resolves them.
 
 The rename is what stops a stray `/ck-code-lite:build` writing into a plan ck-code no
 longer reads, and it clears the `_ck-code-lite/tasks/PLAN.md` marker so the
@@ -313,8 +318,11 @@ Read `.claude/settings.json`. If `enabledPlugins` has
 
 On **Swap**: set `"ck-code-lite@ck-marketplace": false` and
 `"ck-code@ck-marketplace": true` in the migration commit, and tell the user the change
-takes effect after a session restart. On **Leave it**: change neither key yourself and say
-so in the report. Never edit any other key in that file.
+takes effect after a session restart. When `.claude/ck-code-lite-required.sh` exists, Swap also
+removes it and the one `SessionStart` entry whose command names it (an entry left empty goes
+with it): the lite plugin is off, so its guard only spends a hook on every start. On
+**Leave it**: change neither key nor the lite guard yourself and say so in the report. Never
+edit any other key in that file.
 
 **`ck-bootstrap install` adds `"ck-code@ck-marketplace": true` regardless of this answer**
 (it keeps only an explicit value already there, which a lite project never has).
@@ -338,8 +346,9 @@ On top of the standard `migrate` report:
 - the plugin swap: the answer, **and the final value of both `enabledPlugins` keys**.
   `ck-code@ck-marketplace` is `true` either way because `ck-bootstrap install` adds it, so
   say plainly whether `ck-code-lite@ck-marketplace` is still `true` and how to turn it off
-- the lite plugin guard, when `.claude/ck-code-lite-required.sh` exists: it goes silent once
-  `_ck-code-lite/tasks/PLAN.md` is renamed, so it is left in place; say the user may delete it and its
-  `SessionStart` entry
-- lite artifacts renamed / bannered
+- the lite plugin guard, when `.claude/ck-code-lite-required.sh` exists: removed on Swap; on
+  Leave it, kept (it goes silent once `PLAN.md` is renamed), and say the user may delete it and
+  its `SessionStart` entry
+- the `ck-migrate lite --retire` lines: the rename with its kept line count, the banners, and
+  that the ID map sits at the top of `_ck-code-lite/tasks/PLAN.superseded.md`
 - a moved design system, with `/ck-code:team --regenerate` as the follow-up
