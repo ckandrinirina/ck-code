@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.6.2] — 2026-12-14
+
+### Fixed
+- **build, ship, guide → verify**: a hand-off to `/ck-code:verify` now asks whether to run it with `--auto` (Claude tests in a browser and fixes what fails) or by hand, instead of always starting the manual test. `ship --promote`'s **Not yet** prints both commands.
+
 ## [8.6.1] — 2026-12-14
 
 ### Fixed
