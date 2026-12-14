@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.6.1] — 2026-12-14
+
+### Fixed
+- **migrate**: a ck-code-lite migration no longer loses the lite files. The new `ck-migrate lite --retire` renames `PLAN.md` to `PLAN.superseded.md` and puts the banners on top of it, `ARCHITECTURE.md` and the area docs, keeping every line (it checks the line counts). A migration had rewritten them to their banner alone, deleting thousands of lines.
+- **migrate**: the `T-NN → EE-SS` map is written under the superseded plan's banner, so a `T-NN` in a story, commit or PR still leads to its story. It was only in the chat report.
+- **migrate**: on Swap, the lite plugin's guard script and its `SessionStart` entry are removed too, instead of staying behind.
+
 ## [8.6.0] — 2026-12-11
 
 ### Added
