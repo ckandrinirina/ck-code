@@ -63,6 +63,11 @@ Then `AskUserQuestion` with the command already resolved:
 
 On **Run it**, invoke immediately. On **Skip**, stop cleanly.
 
+**A hand-off to `verify` always asks the mode** (an owner decision). Unless the user already
+chose it in this run, **Run it** becomes two options in the same question: **Run with `--auto`**
+(Claude tests in a browser and fixes what fails) and **Run manually** (the guided checklist).
+The announce line shows the command without the flag. Never pick the mode for the user.
+
 **Skip is always safe.** A hand-off is never load-bearing for the caller's own correctness —
 the caller must already have reached a valid, resumable state before it asks.
 
@@ -116,6 +121,7 @@ link in the chain broke.
   are the prompt router's first invocation, which is not a hand-off, and the `fix` and `build`
   links of `verify --auto`.
 - **Never** make the user retype a command the skill already resolved.
+- **Never** hand off to `verify` without asking `--auto` or manual, unless the user already chose.
 - **Never** call `Skill` from a read-only skill (`disallowed-tools: Write, Edit, NotebookEdit`) — emit `NEXT:`.
 - **Never** invoke a skill already on the current chain, or at depth > 5.
 - **Never** pass a referential argument; always a resolved path or ID.

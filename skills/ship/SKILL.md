@@ -469,7 +469,8 @@ that completes the epic — if the epic was already DONE and already promoted, s
 gate, count the open items with `ck-checklist count _ck-code/tasks/<plan>` (format in
 [`checklist-format.md`](../verify/references/checklist-format.md)).
 Neither a missing file nor zero open items adds a prompt. Otherwise ask once, **Promote anyway** /
-**Not yet**. **Not yet** stops here and prints `/ck-code:verify _ck-code/tasks/<plan>`. It warns, never
+**Not yet**. **Not yet** stops here and prints both `/ck-code:verify _ck-code/tasks/<plan> --auto`
+(Claude tests and fixes) and `/ck-code:verify _ck-code/tasks/<plan>` (by hand). It warns, never
 blocks, and makes no `Skill` call.
 
 **Heavy tests.** Before a gate that opens a PR into the trunk, or marks one ready, run
