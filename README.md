@@ -298,9 +298,12 @@ files are gathered first, and the one-shot run ends there.
 
 It converts the flat `_ck-code-lite/tasks/PLAN.md` into epics and stories (proposing a grouping you
 confirm before anything is written), splits `_ck-code-lite/docs/ARCHITECTURE.md` into `_ck-code/docs/architecture/`,
-writes the v8 plan record, and marks the lite artifacts superseded rather than deleting them. Status, acceptance
+writes the v8 plan record, and marks the lite artifacts superseded rather than deleting them — a banner on
+top, every line kept (`ck-migrate lite --retire` checks it). Status, acceptance
 criteria and ticked checkboxes are carried over, so finished work stays finished; task IDs
-change from `T-NN` to `EE-SS` and the report prints the full map. Feature docs are written
+change from `T-NN` to `EE-SS`, and the full map is written at the top of
+`_ck-code-lite/tasks/PLAN.superseded.md`, so an old ID in a story or a commit still leads somewhere.
+ck-code-lite itself suggests this move once its plan grows past 40 open tasks, 150 in all, or 8 areas. Feature docs are written
 as stubs — run `/ck-code:design` afterwards to fill them in.
 
 ## Per-project opt-in
