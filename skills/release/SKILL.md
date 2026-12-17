@@ -14,21 +14,21 @@ hooks:
 
 # Release — Version, Tag, Build, Publish
 
-Releases the project the way **this project** releases. Its recipe, `docs/RELEASE.md`, names
+Releases the project the way this project releases. Its recipe, `docs/RELEASE.md`, names
 the files that carry the version, how the release PR merges, where the build runs (this repo
 on a tag, or a public build repo started by hand), and how to check what was published. The
 recipe is written once, from the project's facts, and followed by every release after it.
 Format: [recipe-format.md](references/recipe-format.md).
 
 What one project learns about releasing (an exhausted Actions budget, a token the build repo
-needs) is kept as a one-line **lesson** in `~/.claude/ck-lessons.md`, shared by every project on
+needs) is kept as a one-line lesson in `~/.claude/ck-lessons.md`, shared by every project on
 this machine and by both ck plugins. `ck-release` hands back only the lessons that match
 this project's facts or the error at hand, so a lesson costs nothing until it applies.
 
-It works in the current checkout and **never creates or enters a git worktree**: the release
+It works in the current checkout and never creates or enters a git worktree: the release
 branch is a `git checkout -b` in place.
 
-**CRITICAL RULE — No AI references in any artefact.** Full rule in [`no-ai-references.md`](../../references/no-ai-references.md): nothing in commits, tags, PRs, release notes or branch names. Absolute and non-overridable.
+No AI references in any artefact — full rule in [`no-ai-references.md`](../../references/no-ai-references.md): nothing in commits, tags, PRs, release notes or branch names. Non-overridable.
 
 ## INPUT
 
@@ -37,9 +37,7 @@ facts suggest, confirmed in 2.3.
 
 ## PROGRESS TRACKING
 
-Open a task list as the first action of Phase 1 — one task per phase this run executes
-(`TaskCreate`; `TodoWrite` only where the session has no `TaskCreate`) — and flip each as it
-starts and ends. A release can wait minutes on a build; the list is the only view of where it is.
+Open a task list as the first action of Phase 1 — one task per phase this run will execute (`TaskCreate`, or `TodoWrite` where there is none). Mark each `in_progress` when it starts and `completed` when its gate passes, as you go; drop any phase mode routing skips.
 
 ## PHASE 0: PLUGIN GUARD
 
@@ -47,7 +45,7 @@ Plan markers: !`ck-stamp markers`
 
 `_ck-code-lite/tasks/PLAN.md` listed without `_ck-code/tasks/VERSION.md` → a ck-code-lite project:
 [redirect to ck-code-lite](../../references/version-gate.md#lite--redirect-to-ck-code-lite) —
-print its `↪` line, run `ck-code-lite:release` with the same argument, and **stop**.
+print its `↪` line, run `ck-code-lite:release` with the same argument, and stop.
 
 Anything else → continue. Releasing reads and writes no `_ck-code/tasks/` state, so it runs no version
 gate and stamps nothing; a repo with no plan at all is fine.
@@ -136,7 +134,7 @@ Never wait for a person by polling or sleeping: ask, then check.
 
 ### 3.3 Tag
 
-Record the start time, then tag the **merge commit** and push the tag:
+Record the start time, then tag the merge commit and push the tag:
 
 ```bash
 date -u +%Y-%m-%dT%H:%M:%SZ
@@ -151,12 +149,12 @@ Done when `git ls-remote --tags origin vX.Y.Z` prints a line.
 
 Done when `Verify:` already shows the release. Otherwise:
 
-- **`dispatch`** → `gh workflow run <workflow> -R <owner/repo> <inputs>`.
-- **`on-tag`** → nothing to start; the tag push did.
-- **`none`** → `gh release create vX.Y.Z --title vX.Y.Z --notes-file <the changelog entry>`, and
+- `dispatch` → `gh workflow run <workflow> -R <owner/repo> <inputs>`.
+- `on-tag` → nothing to start; the tag push did.
+- `none` → `gh release create vX.Y.Z --title vX.Y.Z --notes-file <the changelog entry>`, and
   skip the wait.
 
-Then wait for the build, **in the background** (a release build outlasts one Bash call):
+Then wait for the build, in the background (a release build outlasts one Bash call):
 
 ```bash
 ck-release watch <owner/repo> <workflow> <start time from 3.3>
@@ -175,20 +173,20 @@ wait on them.
 
 ## PHASE 4: WHEN A STEP FAILS
 
-1. **Lessons first** — `watch` already printed the matching ones. For any other step:
+1. Lessons first — `watch` already printed the matching ones. For any other step:
    `ck-release lessons match "<the error lines>"`.
-2. **A lesson matches** → apply its fix once when it is in reach (dispatch in the build repo,
+2. A lesson matches → apply its fix once when it is in reach (dispatch in the build repo,
    re-run the step). A fix only the user can make (a secret, billing, approving a deployment)
    → `AskUserQuestion` naming exactly what to do, then re-run the step once on **Done**.
-3. **No lesson** → diagnose from the printed excerpt only (never the full log), then fix or ask
+3. No lesson → diagnose from the printed excerpt only (never the full log), then fix or ask
    the same way.
-4. **Never retry an unchanged command more than once**, and never report an
+4. Never retry an unchanged command more than once, and never report an
    `Expected failures:` run, or a budget-blocked private run when the recipe builds elsewhere,
    as the blocker.
 
 ### 4.1 Learn
 
-When the release succeeded only after a **change of approach** (not a flaky retry), keep it:
+When the release succeeded only after a change of approach (not a flaky retry), keep it:
 
 ```bash
 ck-release learn "<facts tags that made it happen>" "<short regex of the error>" "<what worked, with <owner>/<repo> placeholders>"
@@ -213,24 +211,16 @@ A lesson is general: never a secret, a token, or a URL with credentials in it.
 
 ## RULES
 
-- **Never run in a ck-code-lite project** — Phase 0 hands it to `/ck-code-lite:release`, once;
-  a skill reached by a lite redirect BLOCKs instead of bouncing back.
-- **Never build where the recipe does not say** — a public build repo in the recipe means the
-  private repo's CI is never waited on.
-- **Never merge a PR** — no `gh pr merge`, no GitHub auto-merge, not even when asked mid-run. The person merges; the skill checks.
-- **Never push a tag before its release PR is merged**, and never tag anything but the merge
-  commit on `Base:`.
-- **Never wait for a person by polling or sleeping** — ask with `AskUserQuestion`, then check
-  the state once.
-- **Never retry an unchanged failing command more than once.**
-- **Never read a full CI log** — `ck-release watch` prints the failed jobs' annotations
-  and the last lines.
-- **Never write a secret, a token, or a credentialed URL** into a lesson or the recipe — the
-  lessons file is read by every project on this machine.
-- **Never commit to the base branch, force-push, or move or delete a pushed tag** unless the
-  user explicitly asks.
-- **Never write CI workflows here** — a missing build setup becomes a task through
-  `/ck-code:plan --quick`.
-- **Never `git add -A` or `git add .`** — stage explicit paths.
-- **Never add AI references** to commits, tags, PRs, release notes or branch names. Absolute.
-- **Never create or enter a git worktree.**
+- Never run in a ck-code-lite project — Phase 0 hands it to `/ck-code-lite:release`, once; a skill reached by a lite redirect BLOCKs instead of bouncing back.
+- Never build where the recipe does not say — a public build repo in the recipe means the private repo's CI is never waited on.
+- Never merge a PR — no `gh pr merge`, no GitHub auto-merge, not even when asked mid-run.
+- Never push a tag before its release PR is merged, and never tag anything but the merge commit on `Base:`.
+- Never wait for a person by polling or sleeping — ask with `AskUserQuestion`, then check once.
+- Never retry an unchanged failing command more than once.
+- Never read a full CI log — `ck-release watch` prints the failed jobs' annotations and the last lines.
+- Never write a secret, a token, or a credentialed URL into a lesson or the recipe — the lessons file is read by every project on this machine.
+- Never commit to the base branch, force-push, or move or delete a pushed tag unless the user explicitly asks.
+- Never write CI workflows here — a missing build setup becomes a task through `/ck-code:plan --quick`.
+- Never `git add -A` or `git add .` — stage explicit paths.
+- Never add AI references to commits, tags, PRs, release notes or branch names.
+- Never create or enter a git worktree.

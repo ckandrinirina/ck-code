@@ -41,13 +41,13 @@ before continuing — `build` relies on it. Only `--quick` hands off to `/ck-cod
 ## HARD GATES
 
 - [Version gate](../../references/version-gate.md) — inlined in Phase 0. BLOCK halts the skill.
-- **Fan-out decision announced before producing units** (2.5, 5.4) — count, compare to the
-  threshold of 3, print the branch taken. Deciding after the units exist is a gate failure.
+- Fan-out decision announced before producing units (2.5, 5.4) — count, compare to the
+  threshold of 3, print the branch taken; deciding after the units exist is a gate failure.
 
 ## ROUTING CHECK (do first)
 
 This skill builds a **full epic/story plan** (or, with `--quick`, adds one story to an
-existing epic). If the request is something else, STOP and recommend the better skill:
+existing epic). If the request is something else, stop and recommend the better skill:
 
 - No architecture docs yet → hand off to `/ck-code:design <the spec path this run was
   given>` per [`skill-invocation.md`](../../references/skill-invocation.md) — one question,
@@ -70,28 +70,22 @@ structure. See [`reuse-first.md`](../../references/reuse-first.md).
 
 This skill pins `effort: high`: every story gets edge cases, test notes, a finer
 `## Implementation Tasks` breakdown, and the roadmap gets an explicit dependency graph.
-Effort controls **depth per story**, never story count or size — do **not** make stories
-larger to spend effort; add task and criteria depth instead.
+Effort controls depth per story, never story count or size — add task and criteria depth, not larger stories.
 
 ---
 
 ## PROGRESS TRACKING
 
-Open a task list as the **first action of Phase 0** — one task per phase (`TaskCreate`;
-`TodoWrite` only where the session has no `TaskCreate`) this run will
-actually execute — then flip each to `in_progress` when it starts and `completed` when its
-gate passes. Drop a phase that mode routing skips; never leave it pending. A long run's only
-view into where it is comes from this list, so update it as you go and never batch the
-updates to the end.
+Open a task list as the first action of Phase 0 — one task per phase this run will execute (`TaskCreate`, or `TodoWrite` where there is none). Mark each `in_progress` when it starts and `completed` when its gate passes, as you go; drop any phase mode routing skips.
 
 ## PHASE 0: VERSION GATE (hard gate)
 
-The stamp is injected at skill-load time — **do not spend a `Read` on it**:
+The stamp is injected at skill-load time — do not spend a `Read` on it:
 
 Layout stamp: !`ck-stamp`
 
 Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
-shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
+shared [version gate](../../references/version-gate.md) — it detects an older
 or newer layout, offers `/ck-code:migrate` or a plugin update, and stamps. Never read or
 write project state before this PASSes. The gate covers `--quick` and `--publish` too.
 
@@ -111,8 +105,7 @@ ck-epic resolve
 
 It renumbers any local epic that lost its number to a plan on another branch, before this
 run reads a single epic folder ([`data-model.md`](../../references/data-model.md#epic-and-story-numbers-are-globally-unique)). Relay
-each `ck-epic: renumbered …` and `WARN` line; silence means no clash. Never ask about it
-and never stop over it — the run continues either way.
+each `ck-epic: renumbered …` and `WARN` line; silence means no clash. Never ask or stop over it.
 
 `ck-epic: command not found` here or at any later `ck-epic` call (3.1, 5.1, Q.1, Q.4) means
 a stale `PATH`, not a missing step: re-run it as `"${CLAUDE_PLUGIN_ROOT}"/bin/ck-epic` with
@@ -198,8 +191,7 @@ PUBLISH MODE for the plan just written — one question, the path already resolv
 unpublished; `/ck-code:plan --publish _ck-code/tasks/<plan>` later). It is this skill's own mode, so
 no `Skill` call and no chain link ([`workflow-map.md`](../../references/workflow-map.md#invocation-matrix)).
 
-When issue tracking is **off**, ask nothing — an unwanted push to GitHub is exactly what the
-confirm gate exists to prevent, and asking every run is noise.
+When issue tracking is off, ask nothing.
 
 Either way, close by naming `/ck-code:track next` to find the first story to implement. An
 epic of independent stories is a natural fit for `/ck-code:build --epic NN`.
@@ -209,36 +201,36 @@ epic of independent stories is a natural fit for `/ck-code:build --epic NN`.
 ## RULES
 
 - **Never search the codebase or research a technology in this context** — `ck-code:context-scout` and `ck-code:researcher` (haiku, low effort) do it and return a compact brief ([cheap delegates](../../references/subagent-fanout.md#cheap-delegates--the-main-agent-never-explores-or-researches)).
-- **Never restart epic numbering at `01` in a new plan folder** (3.1) — allocate from the project-wide maximum in every mode. Colliding epic numbers make every `EE-SS` ambiguous.
-- **Never number an epic or a `--quick` story from the working tree alone** (3.1, Q.1) — `ck-epic next`/`next-story` see every branch and the remote's reservations; a local `find … | tail -1` misses any plan still in a PR or on a teammate's machine, which is how two plans both mint epic 37.
-- **Never write an epic folder or a `--quick` story before `ck-epic reserve`/`reserve-story`** (5.1, Q.4), and never under a number it did not print — reserving after Proceed is what makes a concurrent plan pick another number instead of the same one.
-- **Never skip 1.0** — `ck-epic resolve` is what turns a clash that still slipped through (an offline plan) into a renumber instead of two epics sharing a number.
-- **Never skip a `ck-epic` call because the command is not found** (1.0) — re-run it by its full `"${CLAUDE_PLUGIN_ROOT}"/bin/ck-epic` path; a skipped call numbers from the working tree alone or leaves a clash unsettled.
+- **Never restart epic numbering at `01` in a new plan folder** (3.1) — allocate from the project-wide maximum in every mode.
+- **Never number an epic or a `--quick` story from the working tree alone** (3.1, Q.1) — `ck-epic next`/`next-story` see every branch and the remote's reservations; a local `find … | tail -1` misses plans still in a PR or on a teammate's machine.
+- **Never write an epic folder or a `--quick` story before `ck-epic reserve`/`reserve-story`** (5.1, Q.4), nor under a number it did not print.
+- **Never skip 1.0** — `ck-epic resolve` turns a clash that slipped through (an offline plan) into a renumber.
+- **Never skip a `ck-epic` call because the command is not found** (1.0) — re-run it by its full `"${CLAUDE_PLUGIN_ROOT}"/bin/ck-epic` path.
 - **Never block on the remote** — a `ck-epic: WARN` (offline, no remote, refs refused) still yields a number; relay it and continue.
 - **Never store the next epic number in a file** — derive it each run (3.1); the remote's `refs/ck-code/*` reservations are the only shared record.
-- **Never ask which plan an `--epic NN` belongs to** (Q.1) — the number is unique project-wide; more than one match is a collision to migrate, not a question to ask.
+- **Never ask which plan an `--epic NN` belongs to** (Q.1) — more than one match is a collision to migrate, not a question.
 - **Never plan an L/XL story** (3.2) — split at a natural seam and connect with `blocked_by`.
 - **Never skip the final Integration & E2E epic** (3.6), and never fold it into another epic.
 - **Never plan a backend slice before something can exercise it** (3.1) — demo-first is the default ordering; a headless project (surface `none` in 2.4) says so in one line and falls back to foundation-first.
-- **Never plan an epic before the walking skeleton** (3.1) — the first epic built makes the app runnable; a "setup" or "core models" epic that ships nothing a human can see is folded into it. Epic count is free; epics-before-demo is one.
-- **Never write an acceptance criterion that needs a manual API client to check** (3.2) — every story, backend included, is verified by a human through the surface already built; the API is exercised by hand only inside the automated test suite.
-- **Never introduce a stubbed seam without the story that replaces it** (3.5) — same plan, `blocked_by` the surface story, one Stub Ledger row, and the fixture path gone by its acceptance criteria.
+- **Never plan an epic before the walking skeleton** (3.1) — the first epic built makes the app runnable; a "setup" or "core models" epic that ships nothing a human can see is folded into it. Epic count is free.
+- **Never write an acceptance criterion that needs a manual API client to check** (3.2) — every story, backend included, is verified by a human through the surface already built.
+- **Never introduce a stubbed seam without the story that replaces it** (3.5) — same plan, `blocked_by` the surface story, one Stub Ledger row, fixture path gone by its acceptance criteria.
 - **Never hand-write, cell-edit, stage or commit `STORIES_INDEX.md` / `EPICS_INDEX.md`** — regenerate with `ck-index` (5.7, Q.5); they are gitignored and disposable.
-- **Always relay `ck-index: WARN` lines** printed by `ck-index` — a skipped story is invisible in every generated view while its file still exists ([stories-index.md](../../references/stories-index.md)).
+- **Always relay `ck-index: WARN` lines** — a skipped story is invisible in every generated view ([stories-index.md](../../references/stories-index.md)).
 - **Never write an `EPIC.md` `## Stories` table or `integration:` key** — the story list is generated, and the level is the plan's.
 - **Never ask the integration level more than once per plan** (Phase 4) — write it with `ck-plan set`; a later change is `/ck-code:config integration`.
 - **Never write the plan record's `integration`/`branch`/`issue`/`pr`/`delivery` by hand** — `ck-plan set` and `ck-issues` are their writers.
 - **Never prefix a new plan folder** — `_ck-code/tasks/YYYY-MM-DD_<slug>/`, whatever the mode.
 - **Never leave a planned feature `design: pending`** — flip it to `planned` (5.5).
 - **Never create a new epic in `--quick` mode** — redirect to full plan when no epic exists.
-- **Never write story files inline when ≥3 are confirmed** (5.4) — the dispatch decision happens before the first file, never after the last.
+- **Never write story files inline when ≥3 are confirmed** (5.4) — decide dispatch before the first file.
 - **Never delegate shared writes to a subagent** (5.4) — overview, epics, views, roadmap are orchestrator-owned; subagents write only their own story file.
-- **Never publish by hand** (PHASE P) — no per-issue `gh issue create`, no throwaway publisher script, no `Edit` per `issue:` field. Run `ck-issues`: rate-limit pacing, ordering (epics before the story bodies that reference them), write-back, relink and `ck-index` all live inside it. Hand-driving a 12-epic plan is ~200 tool calls, and the `sleep` that paces them is blocked as a foreground call in most harnesses.
+- **Never publish by hand** (PHASE P) — no per-issue `gh issue create`, no throwaway publisher script, no `Edit` per `issue:` field. Run `ck-issues`: rate-limit pacing, ordering, write-back, relink and `ck-index` live inside it.
 - **Never create issues outside the chosen `--publish` mode** — `plan`=1 issue, `epics` makes no story issues, only `stories` builds the full hierarchy.
-- **Never re-publish a plan with a different mode** — `issue:` holds one number per file, so a second mode publishes a parallel hierarchy the frontmatter cannot point at.
+- **Never re-publish a plan with a different mode** — `issue:` holds one number per file.
 - **Never create or adopt a Projects board in this skill** — that is `/ck-code:config board`.
-- **Never leave a template's `[bracketed placeholder]` in a written file** — every one is replaced with real content, or with the literal `[TO BE DEFINED]`, which is the **only** bracketed string allowed to survive. A shipped `[Story Title]` or `[Criterion 1]` is a defect.
-- **Never derive a story's `SS` from a filename** (Q.1, Q.3) — `ck-epic next-story` reads the frontmatter `id:` values; a drifted `SS_` prefix would otherwise mint a duplicate ID.
+- **Never leave a template's `[bracketed placeholder]` in a written file** — replace each with real content or the literal `[TO BE DEFINED]`, the only bracketed string allowed to survive.
+- **Never derive a story's `SS` from a filename** (Q.1, Q.3) — `ck-epic next-story` reads the frontmatter `id:` values.
 - **Never hardcode** project names, technologies, or paths — derive everything from the spec.
 - **Always cover every functional requirement** with at least one story; flag vague ones for clarification.
 - **Always keep frontmatter generator-readable** — one `key: value` per line, inline `[…]` lists, no block scalars.

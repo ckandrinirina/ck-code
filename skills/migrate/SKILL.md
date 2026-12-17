@@ -30,15 +30,12 @@ Four paths — `--tests` picks TESTS, Phase 1 picks the others:
 | **TESTS** | `--tests`: any project with a test suite, whatever its layout | [references/test-trim.md](references/test-trim.md) — fewer, faster tests that catch the same bugs; production code untouched |
 | **LITE** | a ck-code-lite plan (`_ck-code-lite/tasks/PLAN.md`, or `tasks/PLAN.md` from before lite 1.28.0), or a one-shot run that stopped before its hand-over (`.ck-oneshot/PLAN.md`) | [references/lite-migration.md](references/lite-migration.md), straight to v8 |
 
-Every path ends in **one revertable commit**. Rollback is `git reset --hard <sha>` with
+Every path ends in one revertable commit. Rollback is `git reset --hard <sha>` with
 the SHA Phase 0 records. `--dry-run` makes the whole run read-only.
 
 ## PROGRESS TRACKING
 
-Open a task list as the first action of Phase 0, one task per phase (`TaskCreate`;
-`TodoWrite` only where the session has no `TaskCreate`) this run will
-execute. Flip each to `in_progress` when it starts and `completed` when its gate passes,
-and drop a phase the routing skips. Never batch the updates to the end.
+Open a task list as the first action of Phase 0 — one task per phase this run will execute (`TaskCreate`, or `TodoWrite` where there is none). Mark each `in_progress` when it starts and `completed` when its gate passes, as you go; drop any phase mode routing skips.
 
 ## PHASE 0: SAFETY GATE (hard)
 
@@ -47,7 +44,7 @@ and drop a phase the routing skips. Never batch the updates to the end.
    skips steps 2–3.
 2. **Clean tree required.** Run `git status --porcelain`. Ignore untracked generated
    views (`EPICS_INDEX.md`, `.gitignore`, `*/STORIES_INDEX.md` under `tasks/` or `_ck-code/tasks/`),
-   which a session may have written; `ck-migrate` ignores the same. Anything else → STOP and
+   which a session may have written; `ck-migrate` ignores the same. Anything else → stop and
    ask the user to commit or stash first.
 3. **Record the rollback SHA** with `git rev-parse HEAD` and report it. Nothing is
    committed here. Phase 5 compares `HEAD` against it.
@@ -67,10 +64,10 @@ team skills. Also read the stamp's `layout:` line. The first row that matches wi
 
 | Probe result | Route |
 |---|---|
-| `NEWER` | **Refuse.** Print the version gate's NEWER message (update the plugin with `/plugin update ck-code@ck-marketplace`, then restart) and stop. Never convert a newer layout down. |
-| `LITE` or `ONESHOT` ([lite-migration.md § Detection](references/lite-migration.md#detection-skill-phase-1)), and `find tasks _ck-code/tasks -mindepth 2 -maxdepth 2 -name epics` finds a folder | **Stop.** A half-migrated project: report both, never merge a lite plan into an existing plan. |
+| `NEWER` | Refuse. Print the version gate's NEWER message (update the plugin with `/plugin update ck-code@ck-marketplace`, then restart) and stop. Never convert a newer layout down. |
+| `LITE` or `ONESHOT` ([lite-migration.md § Detection](references/lite-migration.md#detection-skill-phase-1)), and `find tasks _ck-code/tasks -mindepth 2 -maxdepth 2 -name epics` finds a folder | Stop. A half-migrated project: report both, never merge a lite plan into an existing plan. |
 | `LITE` or `ONESHOT` | **LITE** path, Phase L. |
-| `V6`, or a stamp reading `layout:` v6 or older | **Refuse.** Print `This project uses a ck-code layout older than v7. Install ck-code 7.36.x, run /ck-code:migrate there, then update to ck-code 8.` and stop. |
+| `V6`, or a stamp reading `layout:` v6 or older | Refuse. Print `This project uses a ck-code layout older than v7. Install ck-code 7.36.x, run /ck-code:migrate there, then update to ck-code 8.` and stop. |
 | `LEGACY` and the stamp is `layout: v8` | **RENUMBER** path, Phase R: open [renumber-epics.md](references/renumber-epics.md), follow it, commit, then Phase 4 and 5. |
 | `V7`, or no marker with a stamp other than `layout: v8` | **V7** path, Phase 2. |
 | no marker and `layout: v8` | Already v8. Report it, run Phase 4 (the guard), then Phase 5. |
@@ -188,18 +185,17 @@ with `Dry run — no file was written. Re-run /ck-code:migrate without --dry-run
 ## RULES
 
 - **`--dry-run` writes nothing, anywhere**: no file, stamp, `ck-index`, `git mv`, branch rename, settings edit or commit.
-- **Never run on a dirty tree** (Phase 0). Untracked generated views do not count.
-- **Never commit in Phase 0**; the rollback point is the SHA already at `HEAD`.
-- **One revertable commit per migration.**
-- **Always assert the commit landed** (Phase 5).
+- **Never run on a dirty tree** (Phase 0); untracked generated views do not count.
+- **Never commit in Phase 0.**
+- **One revertable commit per migration**, and always assert it landed (Phase 5).
 - **Never migrate a `NEWER` layout** — tell the user to update the plugin.
-- **Never re-derive what `ck-migrate` does** in prose or by hand; run it, and read its dry-run before the real run.
+- **Never re-derive what `ck-migrate` does** by hand; run it, after reading its dry-run.
 - **Never write to GitHub during a migration** — stale `[EE-SS]` issue titles are reported, never edited.
-- **Never commit a generated view.** `STORIES_INDEX.md` and `EPICS_INDEX.md` stay behind `_ck-code/tasks/.gitignore`.
+- **Never commit a generated view** (`STORIES_INDEX.md`, `EPICS_INDEX.md`) — they stay behind `_ck-code/tasks/.gitignore`.
 - **Always relay `ck-index: WARN` lines** — a skipped story is invisible in every view while its file still exists.
 - **Never renumber the oldest plan, rename a branch that has an open PR, or rewrite an id in prose without asking** (Phase R).
 - **Never merge a lite plan into an existing plan folder**, never write epics before the L2 grouping is confirmed, and never leave `_ck-code-lite/tasks/PLAN.md` live after a lite migration.
-- **Never write, truncate or hand-edit a lite file** — `ck-migrate lite --retire` renames and banners them and proves every line stayed; a lite file rewritten to its banner alone loses the plan for good.
-- **Never take over a one-shot run that is still `issues` mode** — `.ck-oneshot/mode` reading `issues` belongs to a lite or plain project's issue run, not a plan to convert.
+- **Never write, truncate or hand-edit a lite file** — `ck-migrate lite --retire` renames and banners them and proves every line stayed.
+- **Never take over a one-shot run that is still `issues` mode** — `.ck-oneshot/mode` reading `issues` belongs to a lite or plain project's issue run.
 - **`--tests` never edits production code, never removes the only test of a logic behaviour or a regression test, and never commits on a red suite or a coverage drop** — every removal names the test that still covers its path ([test-trim.md](references/test-trim.md#t2--findings-highest-payoff-first)).
 - **Never edit `.claude/settings.json` without the Swap confirmation**, and never touch a key other than the two `enabledPlugins` entries and, on Swap, the lite guard's own `SessionStart` entry. `ck-bootstrap install` is exempt, so the report names the final value of both keys.

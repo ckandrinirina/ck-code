@@ -21,7 +21,7 @@ References, each read only at the step that needs it, never up front: [examples.
 ## ROUTING CHECK (do first)
 
 This skill **diagnoses a bug** tied to an existing story and hands the fix to `build`.
-If the request is actually something else, STOP and recommend the better skill:
+If the request is actually something else, stop and recommend the better skill:
 
 - New functionality / new acceptance criteria (not a bug) → `/ck-code:plan --quick "<brief>"` then `/ck-code:build`
 - Just committing a finished change → `/ck-code:ship`
@@ -39,28 +39,23 @@ A trailing `--report "<text>"` (passed by `/ck-code:verify` when a manual test f
 
 ## PROGRESS TRACKING
 
-Open a task list as the **first action of Phase 0** — one task per phase (`TaskCreate`;
-`TodoWrite` only where the session has no `TaskCreate`) this run will
-actually execute — then flip each to `in_progress` when it starts and `completed` when its
-gate passes. Drop a phase that mode routing skips; never leave it pending. A long run's only
-view into where it is comes from this list, so update it as you go and never batch the
-updates to the end.
+Open a task list as the first action of Phase 0 — one task per phase this run will execute (`TaskCreate`, or `TodoWrite` where there is none). Mark each `in_progress` when it starts and `completed` when its gate passes, as you go; drop any phase mode routing skips.
 
 ## PHASE 0: VERSION GATE (hard gate)
 
-The stamp is injected at skill-load time — **do not spend a `Read` on it**:
+The stamp is injected at skill-load time — do not `Read` it:
 
 Layout stamp: !`ck-stamp`
 
 Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
-shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
+shared [version gate](../../references/version-gate.md) — it detects an older
 or newer layout, offers `/ck-code:migrate` for an older one, or a plugin update for a newer
 one (never migrate a newer layout), and stamps. Never read or write project state before
 this PASSes.
 
 `LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
 [redirect to ck-code-lite](../../references/version-gate.md#lite--redirect-to-ck-code-lite) —
-print its `↪` line, run `ck-code-lite:start` with the bug quoted (it records it as a task), and **stop**. Never offer to run `/ck-code:migrate` for it.
+print its `↪` line, run `ck-code-lite:start` with the bug quoted (it records it as a task), and stop. Never offer to run `/ck-code:migrate` for it.
 
 ## PHASE 1: CANDIDATE STORY SELECTION
 
@@ -68,7 +63,7 @@ print its `↪` line, run `ck-code-lite:start` with the bug quoted (it records i
 
 ### 1.1 If Story Path Provided
 
-Read `$ARGUMENTS` and validate it exists and has the expected frontmatter (`id`, `status`, …). It is the candidate — **ask no confirmation**; the user just named it. Say in one line `Candidate: [EE-SS] [Title] — scope analysis may add stories.` and go to 1.3. Only a missing file or unparseable frontmatter stops here: say which, and fall back to 1.2.
+Read `$ARGUMENTS` and validate it exists and has the expected frontmatter (`id`, `status`, …). It is the candidate — ask no confirmation. Say in one line `Candidate: [EE-SS] [Title] — scope analysis may add stories.` and go to 1.3. Only a missing file or unparseable frontmatter stops here: say which, and fall back to 1.2.
 
 ### 1.2 If No Story Path (Interactive)
 
@@ -106,8 +101,8 @@ Ask at most 1-2 follow-ups (intermittent vs. consistent, trigger input, recent r
 
 ### 2.5.1 Score Candidate Stories
 
-Read `_ck-code/tasks/<slug>/STORIES_INDEX.md`. Compute relevance scores in **two passes** using the
-same three signals. A story's score is the **sum of the weights of the signals it matches**
+Read `_ck-code/tasks/<slug>/STORIES_INDEX.md`. Compute relevance scores in two passes using the
+same three signals. A story's score is the sum of the weights of the signals it matches
 (0 to 1.0):
 
 - **File overlap (weight 0.5)** — the bug area (paths inferred from the description, error messages, or stack trace) intersects the story's `files` frontmatter (any status) or technical-notes file list (`todo`).
@@ -124,21 +119,21 @@ Pick the verdict:
 | **B) MULTI-STORY** | Two or more existing stories score ≥ 0.5 (in `active_scores`) |
 | **C) NEW-FEATURE** | No story scores ≥ 0.5 AND the symptom describes behavior never built (no matching code path exists) |
 | **D) MIXED** | At least one existing story scores ≥ 0.5 AND the bug also requires functionality in an epic where no story covers it |
-| **E) PLANNED-IN-FUTURE** | `future_coverage_matches` is non-empty. **Takes precedence** over A / B / D when a `todo` story matches — present E first; the user may `PROCEED ANYWAY` to fall through to the underlying A / B / D verdict. |
+| **E) PLANNED-IN-FUTURE** | `future_coverage_matches` is non-empty. Takes precedence over A / B / D when a `todo` story matches — present E first; the user may `PROCEED ANYWAY` to fall through to the underlying A / B / D verdict. |
 
 ### 2.5.2 Present Scope Report
 
 Present the report body in `references/qa-dialogue.md` (Phase 2.5) and confirm via `AskUserQuestion` (options: `Confirm verdict` / `Adjust` / `Abort`). On `Adjust`, re-score with the user's overrides and re-present.
 
-**Verdict A fast-path:** when the verdict is A (single-story, no new stories to create), use the verdict-A combined prompt — one `AskUserQuestion` gate covers both the verdict and the (trivial) story set. **Skip Phase 2.5.5 entirely and proceed to Phase 3 on `Proceed`.** Verdicts B / D still flow through Phase 2.5.5 separately because the story set adds real information (new stories).
+**Verdict A fast-path:** when the verdict is A (single-story, no new stories to create), use the verdict-A combined prompt — one `AskUserQuestion` gate covers both the verdict and the (trivial) story set. Skip Phase 2.5.5 and proceed to Phase 3 on `Proceed`. Verdicts B / D still flow through Phase 2.5.5 separately because the story set adds real information (new stories).
 
 ### 2.5.3 Verdict C (NEW-FEATURE) — Defer to /ck-code:design
 
-A new feature (no epic covers it) must enter the **normal flow** — `design` → `team` → `plan` — not jump straight to story planning. Print the deferral prompt from `references/qa-dialogue.md` (Phase 2.5b), which recommends `/ck-code:design <spec-or-feature-description>` first (it produces the architecture docs that `plan` later consumes). **STOP** unless the user explicitly forces the fix flow (which falls through to verdict D handling). Do NOT create stories under verdict C — `design` then `plan` handle that with full architecture context.
+A new feature (no epic covers it) must enter the **normal flow** — `design` → `team` → `plan` — not jump straight to story planning. Print the deferral prompt from `references/qa-dialogue.md` (Phase 2.5b), which recommends `/ck-code:design <spec-or-feature-description>` first (it produces the architecture docs that `plan` later consumes). Stop unless the user explicitly forces the fix flow (which falls through to verdict D handling). Never create stories under verdict C — `design` then `plan` handle that.
 
 ### 2.5.4 Verdict E (PLANNED-IN-FUTURE) — Defer to /ck-code:build
 
-Print the deferral prompt from `references/qa-dialogue.md` (Phase 2.5e). Default action is to **STOP** and recommend `/ck-code:build <future-story-path>` for the highest-scoring `todo` story in `future_coverage_matches`. The user may choose `PROCEED ANYWAY` to force the fix flow — in that case fall through to the original verdict (A / B / D) computed from `active_scores` and continue. Do NOT create stories under verdict E — the planned story already exists.
+Print the deferral prompt from `references/qa-dialogue.md` (Phase 2.5e). Default action is to stop and recommend `/ck-code:build <future-story-path>` for the highest-scoring `todo` story in `future_coverage_matches`. The user may choose `PROCEED ANYWAY` to force the fix flow — in that case fall through to the original verdict (A / B / D) computed from `active_scores` and continue. Never create stories under verdict E — the planned story already exists.
 
 ### 2.5.5 Verdicts B / D only — Confirm Story Set
 
@@ -150,7 +145,7 @@ Present the story-set confirmation from `references/qa-dialogue.md` (Phase 2.5c)
 
 **Goal:** Scaffold the missing-functionality stories through the purpose-built skill, not inline.
 
-For each missing-functionality slot identified in 2.5.1, invoke `/ck-code:plan --quick "<one-line brief distilled from the bug>" --epic NN` (target epic from the scope analysis). `plan --quick` (its single-story mode) writes the story file's frontmatter and regenerates the views — `fix` never writes stub story files or index rows itself. The created story stays `todo` (real feature work planned later); it is NOT part of this bug's `bug`-status set. If `plan --quick` fails, tell the user the scaffold failed and continue triaging the real bug on the existing story only.
+For each missing-functionality slot identified in 2.5.1, invoke `/ck-code:plan --quick "<one-line brief distilled from the bug>" --epic NN` (target epic from the scope analysis). `plan --quick` writes the story file's frontmatter and regenerates the views — `fix` never writes stub story files or index rows itself. The created story stays `todo` (real feature work planned later); it is NOT part of this bug's `bug`-status set. If `plan --quick` fails, tell the user the scaffold failed and continue triaging the real bug on the existing story only.
 
 ## PHASE 3: SKILL DETECTION & CONTEXT LOADING
 
@@ -170,18 +165,18 @@ Before any diagnosis, form a structured investigation plan:
 4. Form a hypothesis for the root cause **before** reading more code.
 5. Only then read deeper to confirm or disprove the hypothesis.
 
-This prevents "grep-driven debugging" — reasoning about a fix without understanding why it broke.
+This prevents grep-driven debugging.
 
 ## PHASE 4: QA REPRODUCTION & DIAGNOSIS
 
 **Goal:** QA expert reproduces the bug and confirms diagnosis. This is the heart of `fix`.
 
-**Always delegate reproduction to `ck-code:qa-validator`** (Haiku) — it writes the minimal
+Always delegate reproduction to `ck-code:qa-validator` (Haiku) — it writes the minimal
 failing test and returns a root-cause hypothesis, keeping verbose test output off the
 orchestrator. The dispatch call is
 [agent-prompts.md § Reviewer](../build/references/agent-prompts.md#reviewer-s5-and-p7)
 (its `fix` variant: bug description instead of a review, one failing test, no verdict
-line). Do the steps below inline **only** when that subagent_type is unregistered.
+line). Do the steps below inline only when that subagent_type is unregistered.
 
 ### 4.1 Locate the Buggy Code
 
@@ -189,7 +184,7 @@ Dispatch `ck-code:context-scout` with the bug symptom and the story's `files` li
 
 ### 4.1.5 Parallel hypothesis investigation (fan-out decision — take it before tracing)
 
-Decide and announce this branch in one line before tracing any suspect path. When diagnosis spans multiple subsystems (Phase 2.5 verdict **B**/MULTI-STORY or **D**/MIXED) or Phase 3.2 produced **≥2 plausible competing root causes**, dispatch one **read-only** investigator per hypothesis (cap 2–4) following the investigation variant in [subagent-fanout.md](../../references/subagent-fanout.md) — `model: haiku`, since tracing a suspect path is mechanical. Each agent traces ONE suspect path and returns `{hypothesis, confidence, file:line evidence, confirm/refute}` — no edits. The orchestrator converges the reports to the **single** highest-confidence root cause before 4.2 (never carry two forward). Skip entirely for verdict A or any obvious single-cause bug — go straight to 4.2. **A leftover competing root cause is a complexity signal** — it forces the manual hand-off at Phase 6.2.
+Decide and announce this branch in one line before tracing any suspect path. When diagnosis spans multiple subsystems (Phase 2.5 verdict **B**/MULTI-STORY or **D**/MIXED) or Phase 3.2 produced **≥2 plausible competing root causes**, dispatch one **read-only** investigator per hypothesis (cap 2–4) following the investigation variant in [subagent-fanout.md](../../references/subagent-fanout.md) — `model: haiku`, since tracing a suspect path is mechanical. Each agent traces ONE suspect path and returns `{hypothesis, confidence, file:line evidence, confirm/refute}` — no edits. The orchestrator converges the reports to the **single** highest-confidence root cause before 4.2 (never carry two forward). Skip entirely for verdict A or any obvious single-cause bug — go straight to 4.2. A leftover competing root cause is a complexity signal — it forces the manual hand-off at Phase 6.2.
 
 ### 4.2 Reproduce the Bug — write a FAILING test (the fix→build contract)
 
@@ -197,7 +192,7 @@ Decide and announce this branch in one line before tracing any suspect path. Whe
 2. **Write a reproduction test that FAILS because of the bug.** Format: `Test: "should [expected behavior] when [trigger condition]" → Currently FAILS with: [actual behavior]`.
 3. **Run the reproduction test** — confirm it fails.
 
-This failing test is the concrete **RED target `build` takes to GREEN** — it stays in the working tree and its name is recorded in the Bug Report. **The diagnosis is not complete without it.** `fix` writes this test but never writes the source fix — that is `build`'s job.
+This failing test is the concrete **RED target `build` takes to GREEN** — it stays in the working tree and its name is recorded in the Bug Report. The diagnosis is not complete without it. `fix` writes this test but never the source fix — that is `build`'s job.
 
 ### 4.3 Root Cause Analysis
 
@@ -205,11 +200,11 @@ Produce a diagnosis block with: Symptom, Reproduction (test), Root cause, Locati
 
 ### 4.4 Check for Related Issues
 
-Grep for similar patterns that might share the bug; check whether the root cause affects other acceptance criteria; list related issues by `file:line` flagged as "same pattern" or "similar but not identical". **Do NOT open those as separate work here** — document them and tell the user to run `/ck-code:fix` on those separately.
+Grep for similar patterns that might share the bug; check whether the root cause affects other acceptance criteria; list related issues by `file:line` flagged as "same pattern" or "similar but not identical". Never open those as separate work here — document them and tell the user to run `/ck-code:fix` on them separately.
 
 ### 4.5 Record Bug Details into Story Files
 
-Immediately after diagnosis, append the Bug Report section to **every story file in scope** (single story for verdict A; all stories in the confirmed set for B / D). Use the same `Bug ID` (`BUG-YYYYMMDD-NN`) across all of them. The story's pre-bug status becomes the frontmatter `prior_status` at the Phase 6.1 flip. **The frontmatter `prior_status` is authoritative** — it is the only value `build` restores from; the Bug Report's `Prior status:` line is an informational copy for human readers and is never read back. Bug Report status: `DIAGNOSED`. Templates: `references/bug-section-template.md` (Phase 4.5 single-story / Phase 4.5b multi-story). This creates a permanent record of the bug and its diagnosis before any fix begins.
+Immediately after diagnosis, append the Bug Report section to **every story file in scope** (single story for verdict A; all stories in the confirmed set for B / D). Use the same `Bug ID` (`BUG-YYYYMMDD-NN`) across all of them. The story's pre-bug status becomes the frontmatter `prior_status` at the Phase 6.1 flip. The frontmatter `prior_status` is authoritative — the only value `build` restores from; the Bug Report's `Prior status:` line is an informational copy, never read back. Bug Report status: `DIAGNOSED`. Templates: `references/bug-section-template.md` (Phase 4.5 single-story / Phase 4.5b multi-story). 
 
 ### 4.6 Present Diagnosis to User
 
@@ -223,7 +218,7 @@ Present the diagnosis report from `references/qa-dialogue.md` (Phase 4.6) and co
 
 The plan must describe the **smallest possible change** that resolves the root cause — no refactoring, no features, no "improvements" to unrelated code. Produce a Fix Plan stating: **Strategy** (what to change and why it fixes the root cause), **Files to modify** (exact paths, minimal), **Test target** (the Phase 4.2 reproduction test that must go GREEN), **Risk** (`LOW` / `MEDIUM` / `HIGH`), and any **SOLID note** (if the minimal fix must bend a principle, name the smallest abstraction that avoids it — `build` verifies SOLID against the diff).
 
-This plan is the contract `build` (Bug-Fix Mode) executes verbatim. Vague plans force `build` to re-diagnose — be specific enough that another skill can implement it without guessing.
+This plan is the contract `build` (Bug-Fix Mode) executes verbatim — be specific enough to implement without re-diagnosing.
 
 ### 5.2 Record the Fix Plan in Story Files
 
@@ -251,19 +246,18 @@ For **every existing story in scope** (verdict A: one; B / D: all matched existi
 
    **A story already at `status: bug`** (a second defect, or a re-triage of the same one)
    keeps the `prior_status` it already carries: pass `status=bug` alone and leave that field
-   untouched. **Never write `prior_status=bug`** — `build` restores from it at Phase 8.6, and
-   `bug` there strands the story in the state it just left. If such a story carries an
-   **empty** `prior_status`, do not guess: ask (`AskUserQuestion`, `done` / `in-progress`)
+   untouched. Never write `prior_status=bug` — `build` restores from it at Phase 8.6, and
+   `bug` there strands the story. If such a story carries an empty `prior_status`, do not guess: ask (`AskUserQuestion`, `done` / `in-progress`)
    which status the fix should restore, and write the answer.
 
-   The story frontmatter is the single source of truth for the flip — do NOT hand-edit `STORIES_INDEX.md`, `EPICS_INDEX.md`, or any epic file, and never stage or commit a view — they are gitignored. **Leave `pr:` and `delivery:` exactly as they are** — a bug does not un-merge anything, and a defect found in shipped code is `status: bug` + `delivery: merged`. There is no `prior_delivery`, because the axes are independent; `ck-story` refuses any field outside the state set, so a stray `delivery=` is caught rather than written.
-2. `ck-story` runs `ck-index` and `ck-project sync` for the plan itself — there is no separate regenerate step to remember.
+   The story frontmatter is the single source of truth for the flip — never hand-edit `STORIES_INDEX.md`, `EPICS_INDEX.md`, or any epic file, and never stage or commit a view (gitignored). Leave `pr:` and `delivery:` exactly as they are — a bug does not un-merge anything, and a defect found in shipped code is `status: bug` + `delivery: merged`. There is no `prior_delivery`, because the axes are independent; `ck-story` refuses any field outside the state set.
+2. `ck-story` runs `ck-index` and `ck-project sync` for the plan itself — no separate regenerate step.
 
-   The generator rolls both views forward from the frontmatter — a `bug` story counts as not-done, so its epic rolls to `IN PROGRESS` automatically (see [`data-model.md`](../../references/data-model.md)). The views are disposable: a pure function of the frontmatter, regenerated on the next read if stale. The story files are the state; `fix` leaves them in the working tree with the test and the Bug Report for `build` to commit with the fix. The board is one more such view: the sync moves the card to the **Bugs** column — its own column, because a diagnosed bug is actionable work, not something waiting on a dependency — and a board failure is reported without blocking the triage ([`github-projects.md`](../../references/github-projects.md)).
+   A `bug` story counts as not-done, so its epic rolls to `IN PROGRESS` automatically (see [`data-model.md`](../../references/data-model.md)). The story files are the state; `fix` leaves them in the working tree with the test and the Bug Report for `build` to commit with the fix. The board is one more generated view: the sync moves the card to the **Bugs** column — its own column, because a diagnosed bug is actionable work, not something waiting on a dependency — and a board failure is reported without blocking the triage ([`github-projects.md`](../../references/github-projects.md)).
 
 ### 6.2 Auto-Build Eligibility Gate
 
-Decide AUTO-BUILD vs MANUAL hand-off. **AUTO-BUILD only when ALL hold:**
+Decide AUTO-BUILD vs MANUAL hand-off. AUTO-BUILD only when all hold:
 
 - [ ] Verdict **A** (exactly one existing story in scope).
 - [ ] **Single confirmed root cause** — no leftover competing hypothesis from 4.1.5.
@@ -271,16 +265,14 @@ Decide AUTO-BUILD vs MANUAL hand-off. **AUTO-BUILD only when ALL hold:**
 - [ ] Fix Plan **Risk = LOW**.
 - [ ] No new story (Phase 2.6) and no `design` were needed.
 
-If **any** box is unchecked, it is a **MANUAL hand-off** (complex). Multi-story (B / D), high-risk, large-diff, or uncertain-cause fixes always stop for a manual build.
+If any box is unchecked, it is a MANUAL hand-off (complex). Multi-story (B / D), high-risk, large-diff, or uncertain-cause fixes always stop for a manual build.
 
 ### 6.3 Route
 
 - **AUTO-BUILD** → announce with the Phase 6 auto-build prompt in `references/qa-dialogue.md`, then hand off to `/ck-code:build <story-path>` per [`skill-invocation.md`](../../references/skill-invocation.md) — one question, the story path already resolved. On **Run it**, `build` detects the `bug` status, enters **Bug-Fix Mode**, takes the reproduction test RED → GREEN per the Fix Plan, runs SOLID + QA + manual-test, ships, and restores the story's `prior_status`. On **Skip**, the story stays at `status: bug` and everything is recorded. `fix` ends here either way.
-- **MANUAL hand-off** → print the manual-build prompt in `references/qa-dialogue.md` (Phase 6 manual). Recommend `/ck-code:build <primary-story>` (the highest-scored story) and **one run per remaining story**; a multi-story bug is not one build. Only when every story of the set sits in the **same epic** may they go as one `/ck-code:build <ids>` batch — PARALLEL MODE is scoped to a single epic and refuses a cross-epic set at P1. **STOP** — everything is recorded; the user runs `build` when ready. Do NOT implement the fix inside `fix`.
+- **MANUAL hand-off** → print the manual-build prompt in `references/qa-dialogue.md` (Phase 6 manual). Recommend `/ck-code:build <primary-story>` (the highest-scored story) and one run per remaining story; a multi-story bug is not one build. Only when every story of the set sits in the **same epic** may they go as one `/ck-code:build <ids>` batch — PARALLEL MODE is scoped to a single epic and refuses a cross-epic set at P1. Stop — everything is recorded; the user runs `build` when ready. Never implement the fix inside `fix`.
 
 ## HARD GATES (cross-phase contract)
-
-Each gate is enforced inside its phase; this is the checklist.
 
 - [Version gate](../../references/version-gate.md) — inlined in Phase 0. BLOCK halts the skill.
 - **Phase 2.5** — scope analysis mandatory, even with an explicit story path.
@@ -289,27 +281,25 @@ Each gate is enforced inside its phase; this is the checklist.
 - **Phase 2.5.2 / 2.5.5 / 4.6 / 5.3** — `AskUserQuestion` confirmation gates; never write without an explicit confirm. Under `--auto`, [auto-mode.md](references/auto-mode.md) decides each one.
 - **Phase 2.6** — missing stories are created by `/ck-code:plan --quick`, never inline.
 - **Phase 4.2** — a failing reproduction test is mandatory before Phase 5; it is the RED target `build` inherits.
-- **Phase 6.1** — the flip is one `ck-story set <story…> status=bug prior_status=<prev>` call, which writes the frontmatter and regenerates; never hand-edit, stage or commit a generated view.
+- **Phase 6.1** — the flip is one `ck-story set <story…> status=bug prior_status=<prev>` call; never hand-edit, stage or commit a generated view.
 - **Phase 6.2 / 6.3** — the Auto-Build Eligibility Gate is deterministic; a single unchecked box forces MANUAL hand-off (`--auto`: `NEEDS YOU`, per its table).
 
 ### Scope discipline (cross-cutting)
 
-- **`fix` never writes the source fix** — it diagnoses, writes the failing test + Fix Plan, and hands implementation to `build` (Bug-Fix Mode). It writes test files, story bodies, and story frontmatter only — never a generated index cell.
-- **Never diagnose a bug from another story inline** — document it in the Phase 4.4 related-issues note for a separate `/ck-code:fix` run.
-- **Never create stories inline** — verdict D missing functionality goes through `/ck-code:plan --quick` (existing epic); verdict C (no epic) goes through `/ck-code:design`.
-- **Verdict E (PLANNED-IN-FUTURE)** → defer to `/ck-code:build <future-story>`; `PROCEED ANYWAY` bypasses no other gate.
+- `fix` never writes the source fix — it writes test files, story bodies and story frontmatter only, never a generated index cell.
+- Never diagnose a bug from another story inline — document it in the Phase 4.4 related-issues note.
+- Never create stories inline — verdict D goes through `/ck-code:plan --quick` (existing epic); verdict C (no epic) through `/ck-code:design`.
+- Verdict E (PLANNED-IN-FUTURE) → defer to `/ck-code:build <future-story>`; `PROCEED ANYWAY` bypasses no other gate.
 
 ### Universal
 
-- **Never reference AI, Claude, or generated-by notes** in any git or GitHub artefact — [full rule](../../references/no-ai-references.md).
-- **Always use the same `Bug ID`** (`BUG-YYYYMMDD-NN`) across every in-scope story.
-- **Always record `prior_status`** in the story frontmatter so `build` can restore it — never
-  as `bug`, and never overwritten on a story that is already `bug` (§ 6.1).
-- **Always relay `ck-index: WARN` lines** printed by `ck-index` — a skipped story is invisible in every generated view while its file still exists ([stories-index.md](../../references/stories-index.md)).
-- **Always change frontmatter through `ck-story set`** — it regenerates the local views (`ck-index`) and syncs the board (`ck-project sync`) in the one call ([`github-projects.md`](../../references/github-projects.md)). Never commit a view.
-- **Always treat the frontmatter `prior_status` as authoritative** — the Bug Report's `Prior status:` line is informational only.
-- **Always output in English.**
-- **Never search the codebase or research a technology in this context** — `ck-code:context-scout` and `ck-code:researcher` (haiku, low effort) do it and return a compact brief ([cheap delegates](../../references/subagent-fanout.md#cheap-delegates--the-main-agent-never-explores-or-researches)).
+- Never reference AI, Claude, or generated-by notes in any git or GitHub artefact — [full rule](../../references/no-ai-references.md).
+- Always use the same `Bug ID` (`BUG-YYYYMMDD-NN`) across every in-scope story.
+- Always record `prior_status` in the story frontmatter — never as `bug`, never overwritten on a story already `bug`, and authoritative over the Bug Report's informational `Prior status:` line (§ 6.1).
+- Always relay `ck-index: WARN` lines — a skipped story is invisible in every generated view ([stories-index.md](../../references/stories-index.md)).
+- Always change frontmatter through `ck-story set` — it regenerates the views and syncs the board in one call ([`github-projects.md`](../../references/github-projects.md)); never commit a view.
+- Always output in English.
+- Never search the codebase or research a technology in this context — `ck-code:context-scout` and `ck-code:researcher` do it ([cheap delegates](../../references/subagent-fanout.md#cheap-delegates--the-main-agent-never-explores-or-researches)).
 
 ---
 

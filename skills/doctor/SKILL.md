@@ -16,20 +16,19 @@ hooks:
 
 # Doctor — Project Health Report (+ `--fix` Reconcile)
 
-Reports what is broken in **this project**. Without `--fix` it writes nothing: every check
-is a read, and the view-drift check regenerates into a throwaway copy rather than the
-project. With `--fix` it also repairs the one class of drift it can repair safely — the
-derived bookkeeping between the plan and GitHub — and commits the changed records.
+Reports what is broken in this project. Without `--fix` it writes nothing: every check
+is a read, and the view-drift check regenerates into a throwaway copy. With `--fix` it also
+repairs the one class of drift it can repair safely — the derived bookkeeping between the
+plan and GitHub — and commits the changed records.
 
-The mechanical work lives in `scripts/ck-doctor.sh` and `ck-project` — this skill runs
-them, then explains what each finding means and which command repairs it. Never
-re-implement a check here in prose; the script is the single source of truth for what
-"broken" means.
+The mechanical work lives in `scripts/ck-doctor.sh` and `ck-project`; this skill runs
+them, then explains each finding and the command that repairs it. The script is the single
+source of truth for what "broken" means.
 
-**CRITICAL RULE — No AI references in any artefact.** Full rule in
+No AI references in any artefact — full rule in
 [`no-ai-references.md`](../../references/no-ai-references.md): no co-author tags, no
 "Generated with…" lines, no Claude/AI/assistant mentions in the `--fix` commit or any
-GitHub output. Absolute and non-overridable.
+GitHub output. Non-overridable.
 
 ## INPUT & MODE
 
@@ -37,20 +36,20 @@ Parse `$ARGUMENTS`:
 
 - A `_ck-code/tasks/<plan>` path → scopes the plan checks, and the `--fix` pass, to that plan.
 - `--quiet` → the report drops its `OK` rows.
-- `--fix` → **FIX MODE** after the report (Phase 3). Absent → read-only, Phases 1–2 only.
+- `--fix` → FIX MODE after the report (Phase 3). Absent → read-only, Phases 1–2 only.
 
 ## VERSION GATE
 
 Layout stamp: !`ck-stamp`
 
-- **`LITE …`, with or without `--fix`** → a ck-code-lite project: print the
+- `LITE …`, with or without `--fix` → a ck-code-lite project: print the
   [wrong-plugin BLOCK](../../references/version-gate.md#lite--wrong-plugin-block) and stop
   before the report — its checks only describe ck-code state. Never offer to run
   `/ck-code:migrate` for it.
-- **No `--fix` — hint only.** Never block otherwise. The layout stamp is itself check 1 of the
+- No `--fix` — hint only; never block. The layout stamp is check 1 of the
   report, so an older or newer project is diagnosed rather than refused. On anything but
   `layout: v8`, print one hint line and continue read-only; never run Tier 2, never stamp.
-- **`--fix` — hard gate, DIRECTIVE.** Reads `layout: v8` → PASS. Anything else → the report
+- `--fix` — hard gate, DIRECTIVE. Reads `layout: v8` → PASS. Anything else → the report
   (Phases 1–2) still runs, since it writes nothing; then print the matching BLOCK message
   from the [version gate](../../references/version-gate.md#block) and, for an older or
   missing stamp, `NEXT: /ck-code:migrate` — for a newer one, the update message alone, never
@@ -65,29 +64,27 @@ ck-doctor
 ```
 
 Pass the `_ck-code/tasks/<plan>` path and `--quiet` through verbatim when present (never `--fix`,
-which is this skill's flag, not the script's). Run it **once**; never loop it, and never
+which is this skill's flag, not the script's). Run it once; never loop it, and never
 re-run a check by hand to "confirm" a finding.
 
-If the script is missing or non-executable, say so and stop — do not fall back to
-improvising the checks in prose, which is exactly the drift this skill exists to catch.
+If the script is missing or non-executable, say so and stop — never improvise the checks in prose.
 
 ## PHASE 2: PRESENT
 
-Return the script's output **verbatim** first — a summary would discard the report. Then
-add the interpretation below.
+Return the script's output verbatim first, then the interpretation below.
 
 Exit status is the verdict: `0` = healthy (warnings allowed), `1` = at least one ERROR.
 
 ### 2.1 What each finding means
 
-**Only when at least one row is not OK**, `Read` [references/findings.md](references/findings.md):
+Only when at least one row is not OK, `Read` [references/findings.md](references/findings.md):
 one line per row name — what it means and the command that fixes it. A report with every
 row OK never reads it.
 
 ### 2.2 Report
 
 Lead with the verdict in one line (`3 errors — this project will not build until they are
-fixed`, or `Healthy — 2 warnings`). Then, **only for rows that are not OK**, give one
+fixed`, or `Healthy — 2 warnings`). Then, only for rows that are not OK, give one
 short paragraph each: what it means for the user's next command, and the exact command to
 run. Order by severity, ERRORs first. Say nothing about OK rows beyond the table already
 printed — a clean project deserves a short answer.
@@ -103,12 +100,12 @@ when it has not been: work merged in the browser, issues closed by hand, a story
 straight to the trunk with no PR, a plan published after the fact, or a repo adopted from
 someone else.
 
-It writes only what is **derived**: `delivery:`/`pr:` from a PR number the plan already
+It writes only what is derived: `delivery:`/`pr:` from a PR number the plan already
 holds or from git, the views, board columns, and GitHub issue state from the plan. It never
 edits a story body, never sets `status:`, and never re-opens a closed issue. It repairs
 none of the other findings — those keep the commands Phase 2 named.
 
-The Phase 0 hard gate must have PASSed.
+The version gate must have passed.
 
 ### 3.1 Preflight
 
@@ -156,10 +153,10 @@ are the `likely <id> …` lines — consistent with a direct merge, unprovable: 
 gone, or only the files are on the trunk, which is also true of files a later story created
 ([github-projects.md](../../references/github-projects.md#work-that-never-had-a-pr)).
 
-None → skip to 3.4. Otherwise ask **one** `AskUserQuestion` call with `multiSelect: true`,
+None → skip to 3.4. Otherwise ask one `AskUserQuestion` call with `multiSelect: true`,
 "These stories look merged into `<trunk>`, but git cannot prove it. Mark which as
-delivered?" — one option per story, labelled with its id and the evidence, **none selected
-by default**. More than four → spread them over up to four questions in the same call;
+delivered?" — one option per story, labelled with its id and the evidence, none selected
+by default. More than four → spread them over up to four questions in the same call;
 beyond sixteen, apply none and list them in the report instead.
 
 Apply each selected story on its own — `--include-likely` would apply every likely line,
@@ -178,7 +175,7 @@ so their issues close too.
 git status --porcelain _ck-code/tasks/
 ```
 
-Clean → say so and skip. Otherwise stage **only** the story, `EPIC.md` and `OVERVIEW.md`
+Clean → say so and skip. Otherwise stage only the story, `EPIC.md` and `OVERVIEW.md`
 files it lists — by name, never a view, never anything outside `_ck-code/tasks/` — plus, for each
 `moved <old> <new>` line 3.2's `ck-epic resolve` printed, `git add -A <old> <new>` and that
 plan's `ROADMAP.md`. Commit on the current branch (subject `chore(tasks): renumber clashing
@@ -219,28 +216,27 @@ do → say the project is in sync, in one line.
 
 ## RULES
 
-- **Without `--fix`, never write, edit, or create any file** — including running `ck-index` against the project. The only permitted Bash call is `ck-doctor`, which is itself read-only.
-- **Without `--fix`, never fix a finding** — report it and name the command. Repair belongs to `migrate`, `design`, `team`, `config`, a deliberate `ck-index` run, or `--fix`.
-- **With `--fix`, repair only derived delivery, board and issue state** (Phase 3) — never `status:`, a story body, an acceptance criterion, or any other finding's cause.
-- **Never mark a `likely` landing delivered without the user selecting it** (3.3) — the default is none, and `--include-likely` is never used.
-- **Never re-open a closed issue, and never un-tick a checklist item** — frontmatter authorises closing, never the reverse.
-- **Never overwrite a PR body** — `ck-project issues` appends missing `Closes` lines and leaves every existing one exactly as written.
-- **Never stage a generated view or anything outside the story / `EPIC.md` / `OVERVIEW.md` files** (3.4) — the working tree may hold unrelated work, and the views are gitignored.
-- **Never hand-drive the repair with per-issue `gh` calls or `gh project`** — `ck-project` batches the state lookup, paces the writes, and is the only board interface ([github-projects.md](../../references/github-projects.md)).
-- **Never block on a GitHub failure** — report it and finish the local half.
-- **Never call the `Skill` tool, and never edit a file directly** — doctor is a DIRECTIVE-tier skill, so it hands off with the `NEXT:` line; `--fix` writes only through `ck-project`, `ck-story` and `git`, which is why `Write`/`Edit` stay disallowed.
-- **Always** end with one directive line and nothing after it, per
+- Without `--fix`, never write, edit or create any file — including running `ck-index` against the project. The only permitted Bash call is `ck-doctor`, which is read-only.
+- Without `--fix`, never fix a finding — report it and name the command. Repair belongs to `migrate`, `design`, `team`, `config`, a deliberate `ck-index` run, or `--fix`.
+- With `--fix`, repair only derived delivery, board and issue state (Phase 3) — never `status:`, a story body, an acceptance criterion, or any other finding's cause.
+- Never mark a `likely` landing delivered without the user selecting it (3.3); `--include-likely` is never used.
+- Never re-open a closed issue or un-tick a checklist item — frontmatter authorises closing, never the reverse.
+- Never overwrite a PR body — `ck-project issues` appends missing `Closes` lines and leaves existing ones as written.
+- Never stage a generated view or anything outside the story / `EPIC.md` / `OVERVIEW.md` files (3.4) — the working tree may hold unrelated work.
+- Never hand-drive the repair with per-issue `gh` calls or `gh project` — `ck-project` batches the lookup, paces the writes, and is the only board interface ([github-projects.md](../../references/github-projects.md)).
+- Never block on a GitHub failure — report it and finish the local half.
+- Never call the `Skill` tool or edit a file directly — doctor is DIRECTIVE-tier and hands off with the `NEXT:` line; `--fix` writes only through `ck-project`, `ck-story` and `git`, which is why `Write`/`Edit` stay disallowed.
+- End with one directive line and nothing after it, per
   [`skill-invocation.md`](../../references/skill-invocation.md) —
-  `NEXT: /ck-code:<skill> <args>` for the **single most severe** finding that carries a
+  `NEXT: /ck-code:<skill> <args>` for the single most severe finding that carries a
   repair command (after `--fix`: `/ck-code:plan --publish _ck-code/tasks/<plan>` when the report
   named entries with no `issue:`, else `/ck-code:track`). The main session offers it as a
-  one-click run, so the user does not retype it. Emit none when the report is clean, and
-  none when the top finding's repair is a plain shell command (`ck-index`) rather than a
+  one-click run. Emit none when the report is clean, and none when the top finding's repair is a plain shell command (`ck-index`) rather than a
   skill — print that command instead.
-- **Never restate or re-derive a check in prose** — `ck-doctor` defines what is broken; this file only interprets its output.
-- **Never summarise the script output away** — return it verbatim, then interpret.
-- **Never treat a WARN as a blocker** — warnings are advisory; only an ERROR means the project is in a state a change-producing skill will trip over.
-- **Always output in English.**
+- Never restate or re-derive a check in prose — `ck-doctor` defines what is broken.
+- Never summarise the script output away — return it verbatim, then interpret.
+- Never treat a WARN as a blocker — only an ERROR means the project is in a state a change-producing skill will trip over.
+- Always output in English.
 
 ## NEXT
 

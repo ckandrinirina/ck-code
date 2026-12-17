@@ -19,14 +19,14 @@ promotion of a finished epic or plan. GitHub-issue linkage is by the story/epic/
 `issue:` number (see [`data-model.md`](../../references/data-model.md)), never by matching
 issue titles.
 
-**CRITICAL RULE — No AI references in any artefact.** Full rule in [`no-ai-references.md`](../../references/no-ai-references.md): no co-author tags, no "Generated with…" lines, no Claude/AI/assistant mentions in commits, PRs, comments, branch names, or any GitHub output. Absolute and non-overridable.
+**No AI references in any artefact** ([`no-ai-references.md`](../../references/no-ai-references.md)): no co-author tags, no "Generated with…" lines, no Claude/AI/assistant mentions in commits, PRs, comments, branch names, or any GitHub output. Non-overridable.
 
 References: [examples.md](references/examples.md) (worked ship walkthrough) · [pr-templates.md](references/pr-templates.md) (PR bodies + commands) · [issue-templates.md](references/issue-templates.md) (issue comments + checklist).
 
 ## ROUTING CHECK (do first)
 
 This skill **commits finished work**, opens or updates a PR, and updates the linked
-issue. If the request is actually something else, STOP and recommend the better skill:
+issue. If the request is actually something else, stop and recommend the better skill:
 
 - The story isn't implemented yet → `/ck-code:build` or `/ck-code:fix` first.
 - Publishing the *plan* (not code) into GitHub Issues → `/ck-code:plan --publish`.
@@ -47,29 +47,24 @@ Parse `$ARGUMENTS`:
 
 ## PROGRESS TRACKING
 
-Open a task list as the **first action of Phase 0** — one task per phase (`TaskCreate`;
-`TodoWrite` only where the session has no `TaskCreate`) this run will
-actually execute — then flip each to `in_progress` when it starts and `completed` when its
-gate passes. Drop a phase that mode routing skips; never leave it pending. A long run's only
-view into where it is comes from this list, so update it as you go and never batch the
-updates to the end.
+Open a task list as the first action of Phase 0 — one task per phase this run will execute (`TaskCreate`, or `TodoWrite` where there is none). Mark each `in_progress` when it starts and `completed` when its gate passes, as you go; drop any phase mode routing skips.
 
 ## PHASE 0: VERSION GATE (hard gate — every mode)
 
-The stamp is injected at skill-load time — **do not spend a `Read` on it**:
+The stamp is injected at skill-load time — do not `Read` it:
 
 Layout stamp: !`ck-stamp`
 
 Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
-shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
+shared [version gate](../../references/version-gate.md) — it detects an older
 or newer layout, offers `/ck-code:migrate` or a plugin update, and stamps. Never read or
 write project state before this PASSes.
-**Exception:** a SHIP-MODE standalone commit in a repo with **no `_ck-code/tasks/` directory** is
+Exception: a SHIP-MODE standalone commit in a repo with no `_ck-code/tasks/` directory is
 not a ck-code project — skip the gate and do not stamp; just commit.
 
 `LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
 [redirect to ck-code-lite](../../references/version-gate.md#lite--redirect-to-ck-code-lite) —
-print its `↪` line, run `ck-code-lite:ship` with a `T-NN` argument only, and **stop**. Never offer to run `/ck-code:migrate` for it.
+print its `↪` line, run `ck-code-lite:ship` with a `T-NN` argument only, and stop. Never offer to run `/ck-code:migrate` for it.
 
 ---
 
@@ -86,13 +81,12 @@ git branch --show-current
 ```
 
 - **Work branch** (`story/02-01-*`, `fix/02-01-*`, `epic/*`, `plan/*`, …): continue to 1.2.
-- **Protected branch (`main`, `develop`, …):** STOP before staging. AskUserQuestion —
+- **Protected branch (`main`, `develop`, …):** stop before staging. AskUserQuestion —
   "You are on a protected branch. How to proceed?" with options **Create branch**
   (propose `story/EE-SS-<slug>`, `fix/EE-SS-<slug>`, or `<type>/<slug>`), **Rename**
   (move current commits onto a new branch), **Abort** (stop; nothing is staged).
   On create/rename: `git checkout -b <branch-name>`. Applies to standalone commits too.
-  **There is no "commit here" option** — the RULE below is absolute, so declining both
-  moves leaves the work uncommitted rather than landing it on the trunk.
+  There is no "commit here" option: declining both moves leaves the work uncommitted.
 
 ### 1.2 Detect existing PR for current branch
 
@@ -120,10 +114,10 @@ ck-plan get _ck-code/tasks/<plan> integration branch
 
 Empty `integration:` ≡ `story`. Then resolve `parent` and `pr_base` per
 [`branch-topology.md`](../../references/branch-topology.md#resolution) — one call plus one
-`git branch --list`. Do not restate the rule here.
+`git branch --list`.
 
 At `story` the parent is the trunk and Phases 5–7 open one PR per story.
-**STANDALONE MODE skips this step** — no story means no plan, so no topology.
+STANDALONE MODE skips this step — no story, no plan, no topology.
 
 ## PHASE 2: GATHER CONTEXT
 
@@ -139,7 +133,7 @@ git log --oneline -5
 If clean and nothing staged, the work may already be committed — `build` commits a story on
 its own `story/`/`fix/` branch. Do not stop yet: after 1.3, count the branch's own commits
 (`git rev-list --count <parent>..HEAD`). **Zero, or not a story/fix branch** → "Nothing to
-commit. Working tree is clean." → STOP. **Non-zero** → **COMMITTED WORK**: skip 3.1, 3.2 and
+commit. Working tree is clean." → stop. **Non-zero** → **COMMITTED WORK**: skip 3.1, 3.2 and
 Phase 4; 3.3 previews the branch's commits (`git log --oneline <parent>..HEAD`) in place of
 files and message, and its options drop the word *Commit* (`Open a PR into <trunk>` /
 `Push and update PR #<n>` / `Merge into <parent>`, plus `Abort`). Phase 5 then runs unchanged,
@@ -178,9 +172,8 @@ Store `story_issue` and `epic_issue` (both may be empty).
 ### 2.5 Reconcile before staging (skip in STANDALONE MODE)
 
 A PR merges on github.com with no skill running, so the `delivery: pr → merged` flip is
-always discovered later. Run the one full pass **here**, before 3.1 picks files, and the
-flip rides the commit this run was already making instead of needing a branch and PR of
-its own:
+always discovered later. Run the one full pass here, before 3.1 picks files, so the flip
+rides the commit this run was already making:
 
 ```bash
 ck-project reconcile _ck-code/tasks/<plan>
@@ -191,14 +184,14 @@ moves only when a board is configured, and the GitHub issue repair only when
 `github_issues: true`. Never fatal: report a failure and continue to 3.1 — a board or a
 network that is down must not block a commit.
 
-The frontmatter it writes is derived: `delivery:`, and the `pr:` it materializes onto a
+It writes derived frontmatter only: `delivery:`, and the `pr:` it materializes onto a
 story that inherits its epic's or plan's PR. Both come from a PR number already in the
-plan, so they need no confirmation of their own — 3.1 stages them and 3.3 shows them.
+plan, so they need no confirmation — 3.1 stages them and 3.3 shows them.
 
 ### 2.6 Stack drift — team skills (every mode except `--promote`)
 
-A package migration or a major bump changes the code and leaves the expert and guide skills
-describing the old stack. One cheap check, no tokens spent unless it prints:
+A package migration or major bump leaves the expert and guide skills describing the old
+stack. One cheap check, no tokens spent unless it prints:
 
 ```bash
 ck-team drift --relevant
@@ -227,14 +220,13 @@ rewrote — list those under a **Plan** group so the user sees plan bookkeeping 
 with the code. The generated views (`STORIES_INDEX.md`, `EPICS_INDEX.md`) are gitignored
 and never staged.
 
-**Never stage a likely secret or local noise.** Move each to an **Excluded** group with
+Never stage a likely secret or local noise. Move each to an **Excluded** group with
 its reason: `.env*` (except `*.example`), `*.pem`, `*.key`, `id_rsa*`, `credentials*`
 ("likely secret"), and `.DS_Store` or IDE config ("local noise"). Build the grouped lists
 (Source / Tests / Docs / Plan / Excluded) but do **not** ask yet — 3.3 confirms the file
 set, the message and the PR in one round-trip.
 
-**When 2.5's flip is the *only* change** (a merge landed, no code in flight), there is
-nothing to ride along. Do not open a PR for it: offer a single commit on the current branch
+When 2.5's flip is the only change (a merge landed, no code in flight), open no PR: offer a single commit on the current branch
 — `chore(plan): record merged delivery` — then go to Phase 6. Bookkeeping derived from an
 already-merged PR never needs review.
 
@@ -253,9 +245,9 @@ Full templates: [examples.md](references/examples.md).
 
 ### 3.3 The one confirmation (files + message + PR)
 
-**Resolve the PR base first — never ask for it.** `<trunk>` is resolved exactly as
+Resolve the PR base first — never ask for it. `<trunk>` is resolved as
 [`branch-topology.md`](../../references/branch-topology.md#resolution) orders it
-(`trunk_branch` → `origin/HEAD` → the `gh` repo default → `main`); do not restate it. At
+(`trunk_branch` → `origin/HEAD` → the `gh` repo default → `main`). At
 level `epic`/`plan` the story's target is `parent` (1.3), not the trunk.
 
 Show a preview — Branch / Files grouped per 3.1 (Excluded with reasons) / full Message /
@@ -331,21 +323,21 @@ stopped by `RED` alone, since the promotion gates again. STANDALONE MODE runs it
 0. Run the heavy tests 3.3 chose, if any. A `FAIL` stops here with nothing pushed
    ([heavy-tests.md](../../references/heavy-tests.md#at-the-pr--one-question)). 5.B starts the same way.
 1. `git push origin "$(git branch --show-current)"` (after 4.3).
-2. Record the pointer when the story does not already carry it — a PR opened by hand, or
-   before this step existed, still needs `pr:` or the story can never reach Done:
+2. Record the pointer when the story does not already carry it — a PR opened by hand still
+   needs `pr:` or the story can never reach Done:
 
    ```bash
    ck-story set <story-path> pr=<n> delivery=pr
    ```
 
-   One call writes both fields, regenerates the views and syncs the card. Re-running it when
-   they already read that is harmless — it reports `already current — no change`.
+   One call writes both fields, regenerates the views and syncs the card. Re-running it is
+   harmless — it reports `already current — no change`.
 3. Read `existing_pr.body` and append under a `## Updates` section (create it if absent):
    `- <YYYY-MM-DD>: <commit subject> — <one-line plain-language summary>`.
-3b. **Repair a missing `Closes` footer in the same edit.** Run `ck-project closes` for this
-   PR's level and add any line the body does not already contain, as its last block. A PR
-   opened by hand, or before the footer was generated, closes nothing on merge — and this
-   is the last moment ship can still fix that. Never remove a `Closes` line already there.
+3b. Repair a missing `Closes` footer in the same edit. Run `ck-project closes` for this
+   PR's level and add any line the body does not already contain, as its last block — a PR
+   opened by hand closes nothing on merge, and this is the last chance to fix that. Never
+   remove a `Closes` line already there.
 
    Write the **merged** body back — never overwrite prior content:
    ```bash
@@ -363,19 +355,17 @@ stopped by `RED` alone, since the promotion gates again. STANDALONE MODE runs it
 3. PR title = commit first line (≤70 chars). PR body is plain language for non-engineers
    — no story IDs, AC checkboxes, or test tallies. Bodies (new behaviour / bug fix) + the
    exact `gh pr create` command + post-create output: [pr-templates.md](references/pr-templates.md).
-4. **The `Closes` footer is generated, never written by hand** — GitHub closes an issue on
-   merge only when the PR body names it, and an author-composed footer is exactly what let
-   a promotion PR close every issue once, all but the epic issue the next time, and none
-   the time after:
+4. The `Closes` footer is generated, never written by hand — GitHub closes an issue on
+   merge only when the PR body names it, and a hand-written footer closed the wrong set:
 
    ```bash
    ck-project closes <story-path>
    ```
 
-   Paste its stdout verbatim as the body's last block. Empty output is a valid answer (no
-   footer); relay any `WARN` — it names an entry that will **not** close on merge. Argument
+   Paste its stdout verbatim as the body's last block. Empty output is valid (no footer);
+   relay any `WARN` — it names an entry that will not close on merge. Argument
    forms per PR level and the merge caveats: [pr-templates.md](references/pr-templates.md#the-closes-footer).
-5. **Record the PR in frontmatter — this is what moves the card.**
+5. Record the PR in frontmatter — this is what moves the card.
 
    ```bash
    ck-story set <story-path> pr=<the new PR number> delivery=pr
@@ -384,9 +374,8 @@ stopped by `RED` alone, since the promotion gates again. STANDALONE MODE runs it
    Leave `status` alone; the two axes are independent
    ([`data-model.md`](../../references/data-model.md#two-axes-status-is-work-delivery-is-integration)),
    and `ck-story` regenerates the views and syncs the card in the same call. In Review is
-   derived from `delivery: pr` like every other column; there is no command that pushes a
-   card there by hand. A story whose PR is never recorded here is stranded in *Ready to
-   Ship* forever.
+   derived from `delivery: pr`; no command pushes a card there by hand. A story whose PR
+   is never recorded here is stranded in *Ready to Ship* forever.
 
    A story PR opened into `<parent>` at level `epic`/`plan` (the free-text choice in 3.3)
    records nothing: it never reaches the trunk, and the epic or plan PR is the anchor its
@@ -396,10 +385,9 @@ stopped by `RED` alone, since the promotion gates again. STANDALONE MODE runs it
 
 ### 6.1 Mark the story done (frontmatter is the source of truth)
 
-**Skip the status write when the frontmatter already reads `status: done`** —
-`/ck-code:build` Phase 8.6 flips it before invoking this skill; a second flip is duplicate
-work. Otherwise flip it **only when both of these hold in the story file** — there is no
-judgment call here:
+Skip the status write when the frontmatter already reads `status: done` —
+`/ck-code:build` Phase 8.6 flips it before invoking this skill. Otherwise flip it only when
+both of these hold in the story file:
 
 1. every acceptance criterion in the body is checked `[x]`, and
 2. the body carries the record of a passed manual-test gate (build 8.5) — an
@@ -409,18 +397,17 @@ judgment call here:
 ck-story set <story-path> status=done
 ```
 
-**A story this run only *inferred*** — matched from the branch name or the touched files at
-2.2 steps 2–3 rather than given as `$ARGUMENTS` — **never flips**, even when both conditions
-read true. An inferred link is a guess about which story the commit belongs to; say which
-story was inferred in Phase 7 and leave its `status` untouched.
+A story this run only inferred — matched from the branch name or the touched files at
+2.2 steps 2–3 rather than given as `$ARGUMENTS` — never flips, even when both conditions
+hold: the link is a guess. Say which story was inferred in Phase 7 and leave its `status`
+untouched.
 
 Never cell-edit a view or flip an EPIC checkbox for status.
 
-`ck-story` regenerates the views and syncs the card on every call, so there is nothing
-else to run after it. The sync places the card from both axes: `done` + `delivery: pr` is
-In Review, and it becomes Done by itself once the PR merges and a later reconcile re-asks
-GitHub ([`github-projects.md`](../../references/github-projects.md)). Nothing here needs to
-predict the merge.
+`ck-story` regenerates the views and syncs the card on every call; nothing else to run. The
+sync places the card from both axes: `done` + `delivery: pr` is In Review, and it becomes
+Done by itself once the PR merges and a later reconcile re-asks GitHub
+([`github-projects.md`](../../references/github-projects.md)).
 
 If the story is not yet fully done, leave `status` as is and skip issue-close steps.
 
@@ -434,8 +421,7 @@ Resolve by the `story_issue` number from 2.3. Templates: [issue-templates.md](re
   hash + summary; don't repeat the PR number if already posted.
 - **Commit only, or merged into `<parent>`:** `gh issue comment <story_issue>` with the
   commit hash + summary. Never `gh issue close` here — an issue closes through the
-  `Closes #` footer of a merging PR (or `ck-project reconcile` once the work is
-  delivered), and Phase 1.1 guarantees the commit is not on a protected branch anyway.
+  `Closes #` footer of a merging PR (or `ck-project reconcile` once the work is delivered).
 
 ### 6.3 Update the epic issue checklist (only if `epic_issue` is set)
 
@@ -451,21 +437,19 @@ padded token `[EE-SS]` (e.g. `[02-01]`, which never collides with `[02-10]`).
 
 ### 6.4 Labels — none
 
-Ship adds no status labels. Native sub-issues and the board carry status; a label would be
-a third copy that drifts.
+Ship adds no status labels — native sub-issues and the board carry status.
 
 ### 6.5 Promotion gate (levels `epic` and `plan` only)
 
-Runs at the end of Phase 6 regardless of whether 6.1 did any work — 6.1 is **skipped** on the
-normal path (`/ck-code:build` Phase 8.6 already flipped the status), so this gate keys off
-project *state*, never off 6.1 having acted. Skip entirely at level `story`, and skip when
-6.1 determined the story is not yet fully done.
+Runs at the end of Phase 6 whether or not 6.1 did any work (on the normal path 6.1 is
+skipped — build 8.6 already flipped the status), so it keys off project state. Skip at
+level `story`, and when 6.1 determined the story is not yet fully done.
 
-**Detect from story frontmatter, never from a view cell:** the epic has reached DONE when
-every non-`skip` story of epic `NN` reads `status: done`. Fire the gate only on the ship run
-that completes the epic — if the epic was already DONE and already promoted, say nothing.
+Detect from story frontmatter, never from a view cell: the epic has reached DONE when every
+non-`skip` story of epic `NN` reads `status: done`. Fire the gate only on the ship run that
+completes the epic — if it was already DONE and promoted, say nothing.
 
-**Manual-verification check.** Before opening an epic PR into the trunk or running the plan
+Manual-verification check. Before opening an epic PR into the trunk or running the plan
 gate, count the open items with `ck-checklist count _ck-code/tasks/<plan>` (format in
 [`checklist-format.md`](../verify/references/checklist-format.md)).
 Neither a missing file nor zero open items adds a prompt. Otherwise ask once, **Promote anyway** /
@@ -473,13 +457,13 @@ Neither a missing file nor zero open items adds a prompt. Otherwise ask once, **
 (Claude tests and fixes) and `/ck-code:verify _ck-code/tasks/<plan>` (by hand). It warns, never
 blocks, and makes no `Skill` call.
 
-**Heavy tests.** Before a gate that opens a PR into the trunk, or marks one ready, run
+Heavy tests. Before a gate that opens a PR into the trunk, or marks one ready, run
 `ck-heavy scope` on the branch that PR comes from and fold its question into the gate's own call. Run
 the answer there, before the push
 ([heavy-tests.md](../../references/heavy-tests.md#at-the-pr--one-question)). Level `plan`'s epic
 merge and draft PR ask nothing: the plan gate asks once, for every epic.
 
-**QA gate.** [4.3](#43-qa-gate--the-one-place-that-waits) on the branch being promoted, with the
+QA gate. [4.3](#43-qa-gate--the-one-place-that-waits) on the branch being promoted, with the
 base its PR targets: nothing is merged into the plan branch, opened, or marked ready before
 `GREEN` or `NONE`.
 
@@ -499,7 +483,7 @@ gate**, both defined with their staleness handling in
   ready with `gh pr ready <n>`. The exact rule is in
   [`branch-topology.md`](../../references/branch-topology.md#promotion).
 
-**A promotion PR records its number, on the record its stories inherit through:**
+A promotion PR records its number on the record its stories inherit through:
 
 | PR | Record | Write |
 |---|---|---|
@@ -509,19 +493,17 @@ gate**, both defined with their staleness handling in
 Their stories inherit that pointer (story → epic → plan), which is the only way work
 shipped through an epic or plan PR ever reaches Done.
 
-Then **run `ck-project sync _ck-code/tasks/<plan>` again, in this phase** — the reconcile at 2.5 ran
-before the record write and cannot have seen it. This second pass pushes the new `pr:` down
-onto every story it covers, so no story is left with a `delivery:` and no anchor.
+Then run `ck-project sync _ck-code/tasks/<plan>` again in this phase — the 2.5 reconcile ran
+before the record write. This pass pushes the new `pr:` down onto every story it covers.
 
-Its body takes the generated footer for the whole epic or plan — one call, not a
-story-by-story guess:
+The PR body takes the generated footer for the whole epic or plan — one call:
 
 ```bash
 ck-project closes _ck-code/tasks/<plan>/epics/NN_<slug>     # epic PR
 ck-project closes _ck-code/tasks/<plan>                     # plan PR (emits only at integration: plan)
 ```
 
-Declining is never a dead end — **Not yet** points at `/ck-code:ship --promote --epic NN`
+Declining is no dead end — **Not yet** points at `/ck-code:ship --promote --epic NN`
 (or `--promote _ck-code/tasks/<plan>`).
 
 ### 6.6 Commit the plan state onto the branch
@@ -541,9 +523,9 @@ git add <changed story / EPIC.md / OVERVIEW.md paths>
 git commit -m "chore(plan): record delivery pointers"
 ```
 
-No PR, no confirmation, no branch — every one of these values is derived from a PR number
-the plan already holds. When 6.5 just opened a promotion PR, `git push` after this so the
-pointers travel *inside* that PR rather than becoming a chore PR against the trunk later.
+No PR, no confirmation, no branch — every value is derived from a PR number the plan
+already holds. When 6.5 just opened a promotion PR, `git push` after this so the pointers
+travel inside that PR.
 
 Skip this step in STANDALONE MODE (no `_ck-code/tasks/` writes) and when the repo has no `_ck-code/tasks/`.
 
@@ -606,10 +588,10 @@ phase.
 
 ## RULES
 
-- **Never reference AI, Claude, or generated-by notes** in any artefact — [full rule](../../references/no-ai-references.md).
-- **Never resolve a GitHub issue by matching its title** — resolve by the frontmatter `issue:` number (story) or `EPIC.md` `issue:` (epic). No `contains("[EE-SS]")` title search.
-- **Never store story status anywhere but frontmatter** — `ck-story set <story-path> status=done`; never cell-edit a view or flip an EPIC checkbox for status.
-- **Never open or update a PR without recording `pr:` + `delivery: pr`** on the record its stories inherit through — the story, the `EPIC.md` for an epic PR into the trunk, or `OVERVIEW.md` (`ck-plan set`) for a plan PR (§6.5). An unrecorded PR strands the story in Ready to Ship, and `ck-project sync` has no anchor to re-check. The one exception is a story PR into `<parent>`, which never reaches the trunk and is anchored by the epic or plan PR.
+- Never reference AI, Claude, or generated-by notes in any artefact — [full rule](../../references/no-ai-references.md).
+- Never resolve a GitHub issue by title — only by frontmatter `issue:` (story, `EPIC.md`) — §2.3.
+- Never store story status outside frontmatter (`ck-story set <story-path> status=done`); never cell-edit a view or flip an EPIC checkbox for status — §6.1.
+- Never open or update a PR without recording `pr:` + `delivery: pr` on the record its stories inherit through (story; `EPIC.md` for an epic PR into the trunk; `OVERVIEW.md` via `ck-plan set` for a plan PR) — §5, §6.5. Exception: a story PR into `<parent>`, anchored by the epic or plan PR.
 - **Never write the plan record by hand** — `ck-plan set` is its one writer.
 - **Never write `delivery: merged` by hand** — only `ck-project sync` (inside `reconcile`) promotes it, from GitHub's answer about the PR.
 - **Never compose a `Closes #` footer by hand** — run `ck-project closes <story|epic-dir|plan-dir>` and paste its output. GitHub closes an issue on merge only when the PR body names it, and a hand-written footer silently omits the epic issue, or every issue.

@@ -20,7 +20,7 @@ frozen copy of them.
 - `guide-conventions/SKILL.md` — the project's house-rules guide (offered inline at [2.4](references/generate.md#24-present-the-plan-and-settle-house-conventions); also `--conventions` alone)
 - `guide-design-system/SKILL.md` — the project's Claude Design system contract. Generated **only** when `_ck-code/docs/architecture/design-system/index.md` exists; absent otherwise, and dropped by `--refresh`/`--regenerate` once the user deletes that directory
 
-**One skill, one top-level folder — never nest.** Claude Code discovers project skills at
+One skill, one top-level folder — never nest. Claude Code discovers project skills at
 `.claude/skills/<skill-name>/SKILL.md` and takes the command name from that directory, so a
 file one level deeper (`skills/experts/frontend/`) is registered as nothing at all. The
 folder name *is* the skill name, and it must match the frontmatter `name:`.
@@ -36,27 +36,22 @@ not show. Both are **merge-safe** (see
 
 ## HARD GATES
 
-- **PHASE 0 version gate** — inline below; BLOCK halts the skill.
-- **Fan-out decision announced before producing units** (1.6a, 3.1) — count, compare to the
-  threshold of 3, print the branch taken. Deciding after the units exist is a gate failure.
+- PHASE 0 version gate — inline below; BLOCK halts the skill.
+- Fan-out decision announced before producing units (1.6a, 3.1) — count, compare to the
+  threshold of 3, print the branch taken; deciding after the units exist is a gate failure.
 
 ## PROGRESS TRACKING
 
-Open a task list as the **first action of Phase 0** — one task per phase (`TaskCreate`;
-`TodoWrite` only where the session has no `TaskCreate`) this run will
-actually execute — then flip each to `in_progress` when it starts and `completed` when its
-gate passes. Drop a phase that mode routing skips; never leave it pending. A long run's only
-view into where it is comes from this list, so update it as you go and never batch the
-updates to the end.
+Open a task list as the first action of Phase 0 — one task per phase this run will execute (`TaskCreate`, or `TodoWrite` where there is none). Mark each `in_progress` when it starts and `completed` when its gate passes, as you go; drop any phase mode routing skips.
 
 ## PHASE 0: VERSION GATE
 
-The stamp is injected at skill-load time — **do not spend a `Read` on it**:
+The stamp is injected at skill-load time — do not spend a `Read` on it:
 
 Layout stamp: !`ck-stamp`
 
 Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
-shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
+shared [version gate](../../references/version-gate.md) — it detects an older
 or newer layout, offers `/ck-code:migrate` or a plugin update, and stamps. Never read or
 write project state before this PASSes.
 
@@ -67,7 +62,7 @@ write project state before this PASSes.
 ## ROUTING CHECK (do first)
 
 This skill turns **architecture docs** into expert + guide skills. If the request is
-actually something else, STOP and recommend the better skill:
+actually something else, stop and recommend the better skill:
 
 - No `_ck-code/docs/architecture/` exists yet → `/ck-code:design` (first)
 - Breaking the architecture into epics/stories → `/ck-code:plan`
@@ -91,8 +86,8 @@ idioms), and never restate or lower it.
 
 ### Depth flags — how much to generate (stated once; TIER carries through Phases 1–4)
 
-Both axes below are gated by **real detection**: TIER gates *breadth*, detection gates
-*relevance*. Never fabricate a need to fill a tier. Default is `--standard`.
+Both axes are gated by real detection: TIER gates breadth, detection gates
+relevance. Never fabricate a need to fill a tier. Default is `--standard`.
 
 | Flag | Expert breadth | Guide depth |
 |---|---|---|
@@ -131,7 +126,7 @@ For the four modes below, `Read` [references/modes.md](references/modes.md) firs
 
 ## THE MERGE RULE
 
-**Regeneration MERGES; it never clobbers.** This is what lets `--conventions`,
+Regeneration merges; it never clobbers. This lets `--conventions`,
 `--new`, and hand edits coexist with a research-driven regenerator. Ownership is by two
 marker lines `team` writes as the first body lines of every skill it generates:
 
@@ -158,11 +153,10 @@ Per target path, in **every** generation, `--refresh` and `--regenerate` run:
    fenced by `<!-- ck-code:team MANUAL START -->` … `<!-- ck-code:team MANUAL END -->`.
 
 4. **`guide-design-system`, present, marker found, and `_ck-code/docs/architecture/design-system/`
-   gone** → **DELETE** `.claude/skills/guide-design-system/` and report the removal. This is
+   gone** → delete `.claude/skills/guide-design-system/` and report the removal. This is
    the single path on which a refresh removes a skill without asking: the
    directory's absence is the integration's off switch
-   ([`design-system.md`](../../references/design-system.md)), and a stale guide would keep
-   enforcing tokens that no longer have a source. It applies to that one slug and no other —
+   ([`design-system.md`](../../references/design-system.md)). It applies to that one slug and no other —
    a `guide-<tech>` whose technology left `tech-stack.md` is reported as `? extra` and is
    deleted only when the user picks it in [PHASE R](references/modes.md#phase-r-refresh) step 4. A
    `guide-design-system` whose marker the user removed falls under rule 2: PROTECTED,
@@ -181,7 +175,7 @@ alone grants nothing: a file without the GENERATED line is PROTECTED whatever el
 
 ## PHASE 0.5: DETECT EXISTING STATE
 
-**Skip entirely if** no `expert-*` or `guide-*` skills exist yet → go straight to Phase 1
+Skip entirely if no `expert-*` or `guide-*` skills exist yet → go straight to Phase 1
 in ALL mode. Otherwise:
 
 1. Quick-read `_ck-code/docs/architecture/tech-stack.md`.
@@ -236,11 +230,9 @@ returns a `lines` count per file; the inline and `Agent` paths get it from `wc -
 wc -l .claude/skills/expert-*/SKILL.md .claude/skills/guide-*/SKILL.md
 ```
 
-Any expert over **120** lines or guide over **150** (3.3) is **regenerated inline**, tighter,
-against the same research slice — a dispatched agent already returned, so there is nobody to
-send it back to. `guide-design-system` is exempt (3.4: verbatim data). Report each file that
-had to be re-tightened; never ship an over-budget skill silently, because every line is
-re-read by every `build`/`fix` session that matches its `paths`.
+Any expert over 120 lines or guide over 150 (3.3) is regenerated inline, tighter,
+against the same research slice. `guide-design-system` is exempt (3.4: verbatim data). Report each file that
+had to be re-tightened; never ship an over-budget skill silently.
 
 Last, record the stack these skills were written for — the baseline `ck-team drift` compares
 the code against:
@@ -276,7 +268,7 @@ Hand off to `/ck-code:plan` per
 architecture into epics, stories, and a roadmap. Ask **only** when no `_ck-code/tasks/*/` plan folder
 exists yet; on a refresh run, name the command in prose and ask nothing.
 
-Hand off **`/ck-code:plan` with no argument** — `plan` finds the pending feature docs
+Hand off `/ck-code:plan` with no argument — `plan` finds the pending feature docs
 itself. Never pass a placeholder or a phrase like "the spec these docs were built from".
 
 - `/ck-code:team --conventions` — **only if 2.4 skipped it** — capture your project's own code
@@ -288,20 +280,20 @@ itself. Never pass a placeholder or a phrase like "the spec these docs were buil
 ## RULES
 
 - **Never generate a skill without Phase 1.6 research** — no stale or generic knowledge.
-- **Never write the skill set inline when the 3.0 write set holds ≥3 files** — experts and guides share one dispatch decision (3.1), taken before the first file is written, never after the experts are already done.
-- **Never overwrite a PROTECTED file** — one lacking the team GENERATED marker (`guide-conventions`, every `--new` skill, any file the user un-marked) is off-limits, even on `--refresh` or `--regenerate`.
-- **Regeneration is merge-safe** — `--refresh` and `--regenerate` refresh only team-owned files, and re-insert every `MANUAL` fence verbatim. Never clobber user edits.
+- **Never write the skill set inline when the 3.0 write set holds ≥3 files** — experts and guides share one dispatch decision (3.1), taken before the first file is written.
+- **Never overwrite a PROTECTED file** — one lacking the team GENERATED marker, even on `--refresh` or `--regenerate`.
+- **Regeneration is merge-safe** — refresh only team-owned files, re-insert every `MANUAL` fence verbatim (THE MERGE RULE).
 - **Never refresh a skill on `--refresh` that neither `ck-team stale` listed before this run's doc edits nor a `ck-team drift --relevant` line concerns** — a skill staled only by those edits is restamped (`ck-team restamp`), never regenerated; and never write an owned skill without both marker lines carrying the current `ck-team digest` output.
 - **Never write anything in PHASE R before its plan question is answered** — no doc edit, no skill, no snapshot. A new dependency, a minor bump or an undocumented library never earns research or a rewrite; it is recorded by the snapshot only.
 - **Never mark a `--conventions` or `--new` file GENERATED** — those outputs are permanent.
 - **Never invent conventions** — CAPTURE records only rules the user states or the code demonstrably follows; an empty area stays empty.
-- **Never enter PHASE C twice in one run** — inline (2.5) and standalone (`--conventions`) are mutually exclusive entry points; inline never re-scans what Phase 1.3 already read, and no skill file is written until the 2.4 gate and 2.5 have both resolved.
+- **Never enter PHASE C twice in one run** — inline (2.5) and standalone (`--conventions`) are mutually exclusive; inline never re-scans what Phase 1.3 read, and no skill file is written until the 2.4 gate and 2.5 have both resolved.
 - **Never ship a skill whose detection signal is absent**, whatever the tier: tier gates breadth, detection gates relevance.
-- **Never exceed the size budget** — guides ≤ 150 lines, experts ≤ 120 (3.3); `guide-design-system` is exempt because its tables are verbatim data (3.4). Phase 4.1 checks the real counts and re-tightens any file over budget **inline**, whichever path wrote it. Never generate overlapping guides for one surface (2.2), and never declare a generated skill always-on beyond `expert-qa`/`expert-qa-project`/`expert-analyst`/`guide-conventions` (2.3).
+- **Never exceed the size budget** — guides ≤ 150 lines, experts ≤ 120 (3.3); `guide-design-system` is exempt (3.4). Phase 4.1 checks the real counts and re-tightens any file over budget inline, whichever path wrote it. Never generate overlapping guides for one surface (2.2), and never declare a generated skill always-on beyond `expert-qa`/`expert-qa-project`/`expert-analyst`/`guide-conventions` (2.3).
 - **Never delete a generated skill except `guide-design-system` with its cache gone** (THE MERGE RULE step 4), **or an owned `guide-<tech>` the user picked in PHASE R step 4** — a retired technology's guide is otherwise reported as `? extra` and left in place.
 - **Never leave a `[bracketed placeholder]`** in a generated skill, and never copy the stack table or folder tree into one — link the architecture docs (1.5).
-- **Never run a `Workflow` without the full opt-in gate** — tool present, explicit `--workflow` signal, and the phase's threshold met. Missing any one → the `Agent` path. The workflow path is never the only way a phase can execute.
-- **Never pass a ck-code workflow as an inline `script`** — always `Workflow({ name: "team-research" | "team-generate", args })`. Only a named workflow has the stable identity `resumeFromRunId` needs; the `.workflow.md` next to this skill is the `args`/return contract, never a script to paste.
+- **Never run a `Workflow` without the full opt-in gate** — tool present, explicit `--workflow` signal, and the phase's threshold met; missing any one → the `Agent` path.
+- **Never pass a ck-code workflow as an inline `script`** — always `Workflow({ name: "team-research" | "team-generate", args })`; only a named workflow has the stable identity `resumeFromRunId` needs. The `.workflow.md` next to this skill is the `args`/return contract, never a script to paste.
 - **Never send an already-existing SKILL.md to the `Workflow` path** — a file being refreshed is regenerated inline so its MANUAL fences survive. `args.skills` holds net-new paths only.
 - **Always keep this generator project-agnostic** — it reads project context dynamically; generated skills link it rather than freezing it.
 - **Always output in English.**

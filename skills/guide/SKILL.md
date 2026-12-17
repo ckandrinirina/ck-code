@@ -13,8 +13,8 @@ disallowed-tools: Write, Edit, NotebookEdit
 
 # Guide — ck-code Router (Read-Only)
 
-One arg-aware entry point for "which ck-code thing do I run?". It **recommends and
-stops** — it never invokes another skill, writes, or edits state. The full workflow
+One arg-aware entry point for "which ck-code thing do I run?". It recommends and
+stops — it never invokes another skill, writes, or edits state. The full workflow
 graph, hand-offs, and misuse-redirect matrix are the single source of truth in
 [`../../references/workflow-map.md`](../../references/workflow-map.md); this skill
 routes against it and never restates it.
@@ -25,36 +25,36 @@ Pick the mode from `$ARGUMENTS`, then run only that section:
 
 | `$ARGUMENTS` | Mode | Section |
 |---|---|---|
-| empty | **State routing** — recommend the next workflow step | A |
-| starts with `--command` | **Syntax lookup** — print command reference | C |
-| any other text | **Intent routing** — task description → best-fit skill | B |
+| empty | State routing — recommend the next workflow step | A |
+| starts with `--command` | Syntax lookup — print command reference | C |
+| any other text | Intent routing — task description → best-fit skill | B |
 
 ## VERSION GATE (hint only — Tier 1)
 
 Layout stamp: !`ck-stamp`
 
-Read the injected stamp; never spend a `Read` call on `_ck-code/tasks/VERSION.md`. `layout: v8` →
+Read the injected stamp; never `Read` `_ck-code/tasks/VERSION.md`. `layout: v8` →
 proceed silently. A newer layout → emit `ℹ newer ck-code layout — update the plugin`;
 `LITE …` → print the [wrong-plugin
-BLOCK](../../references/version-gate.md#lite--wrong-plugin-block) and **stop**, never offering
+BLOCK](../../references/version-gate.md#lite--wrong-plugin-block) and stop, never offering
 to run `/ck-code:migrate`; anything else
 (older, or `ABSENT` with a `_ck-code/tasks/` folder) → emit `ℹ older ck-code layout — run
-/ck-code:migrate` and **continue read-only**. Never run Tier 2, never block on anything but
+/ck-code:migrate` and continue read-only. Never run Tier 2, never block on anything but
 `LITE`, never stamp. See
 [`../../references/version-gate.md`](../../references/version-gate.md#scope).
 
 ## The Ready rule
 
 The single dependency-resolution rule shared with `track` (stated here once; `track`
-references it). A story is **ready** when `status: todo` and every `blocked_by` story is
+references it). A story is ready when `status: todo` and every `blocked_by` story is
 `done` or `skip`, or when `status: bug`.
 
 - A `bug` story is a triaged bug from `/ck-code:fix` and is always actionable (`build`
   implements its recorded fix in Bug-Fix Mode). Surface it distinctly (🐛).
 - An `in-progress` story is not "ready"; `build` may RESUME it when named explicitly.
-- Anything else (`todo` with an unmet dependency, `done`, `skip`) is **not ready**.
+- Anything else (`todo` with an unmet dependency, `done`, `skip`) is not ready.
 
-**Readiness reads `status` only, never `delivery`.** A dependency is satisfied the moment
+Readiness reads `status` only, never `delivery`. A dependency is satisfied the moment
 its work is `done` — waiting for it to reach the trunk would deadlock every epic-level
 plan, whose stories merge into an epic branch and never touch the trunk at all
 ([`../../references/data-model.md`](../../references/data-model.md#two-axes-status-is-work-delivery-is-integration)).
@@ -85,10 +85,9 @@ RECOMMEND: /ck-code:track next
 WHY: 1 open bug(s) — a diagnosed bug outranks new work (Bug-Fix Mode)
 ```
 
-**Never re-derive `RECOMMEND`.** Do not read `STORIES_INDEX.md`, `EPICS_INDEX.md` or any
-story file to second-guess a count or pick a different command — the table is mechanical
-and the script is its only implementation. Consult
-[`references/state-routing.md`](references/state-routing.md) only to *explain* a verdict.
+Never re-derive `RECOMMEND`: do not read `STORIES_INDEX.md`, `EPICS_INDEX.md` or any
+story file to second-guess a count or pick a different command. Consult
+[`references/state-routing.md`](references/state-routing.md) only to explain a verdict.
 
 If `ck-view: command not found` appears, the plugin is disabled or predates `bin/ck-view`
 — fall back to `"${CLAUDE_PLUGIN_ROOT}"/scripts/ck-view.sh` and say so in one line.
@@ -97,10 +96,10 @@ If `ck-view: command not found` appears, the plugin is disabled or predates `bin
 
 Two things stay with the model:
 
-- **The one-sentence "why this fits"** — ground `WHY` in the state the table shows; never
+- The one-sentence "why this fits" — ground `WHY` in the state the table shows; never
   restate the command back as its own reason.
-- **The parallel offer.** When `COUNTS: ready=` is 3 or more and the recommendation is
-  `/ck-code:track next`, use **AskUserQuestion** to offer `build <story-path>` (one story,
+- The parallel offer. When `COUNTS: ready=` is 3 or more and the recommendation is
+  `/ck-code:track next`, use `AskUserQuestion` to offer `build <story-path>` (one story,
   sequential) vs `build <ids>` / `build --epic NN` (PARALLEL MODE, worktrees) — never
   launch either.
 
@@ -203,24 +202,16 @@ If `<name>` is not a current command, say so and list the valid command names.
 
 ## RULES
 
-- **Never** invoke another skill via the `Skill` tool — this skill runs forked and
-  read-only, and an Explore fork has no write tools, so the callee would fail at its first
-  file write.
-- **Always** end Mode A and Mode B with one directive line and nothing after it, per
+- Never invoke another skill via the `Skill` tool — this skill runs forked and read-only, so the callee would fail at its first file write.
+- End Mode A and Mode B with one directive line and nothing after it, per
   [`../../references/skill-invocation.md`](../../references/skill-invocation.md) —
-  `NEXT: /ck-code:<skill> <resolved args>`. The main session offers it as a one-click run,
-  so the user never retypes the command this skill just chose for them. Emit none in Mode C
+  `NEXT: /ck-code:<skill> <resolved args>`; the main session offers it as a one-click run. Emit none in Mode C
   (syntax lookup), and none when the routing is genuinely ambiguous — list the candidates
   as prose instead.
-- **Never** write, edit, or generate any file — Bash is for read-only probes and
-  `ck-view`, whose view regeneration touches only gitignored files. Never run `ck-index`
-  directly.
-- **Never** route to a skill outside the current roster in
-  [`../../references/workflow-map.md`](../../references/workflow-map.md).
-- **Never** duplicate the workflow graph or misuse matrix — route against `workflow-map.md`.
-- **Never** keep or restate an intent table here — Mode B reads
-  [`../../references/prompt-routing.md`](../../references/prompt-routing.md).
-- **Always** apply the Mode A / Mode B tables top-to-bottom; the first match wins.
-- **Always** name the prerequisite when a routed skill has an unmet one (Mode B.2).
-- **Always** print the state table in Mode A, even when the recommendation is obvious.
-- **Always** output in English.
+- Never write, edit or generate any file — Bash is for read-only probes and `ck-view`, whose view regeneration touches only gitignored files. Never run `ck-index` directly.
+- Never route to a skill outside the current roster in [`../../references/workflow-map.md`](../../references/workflow-map.md).
+- Never duplicate the workflow graph or misuse matrix, or keep an intent table here — Mode B reads [`../../references/prompt-routing.md`](../../references/prompt-routing.md).
+- Apply the Mode A / Mode B tables top-to-bottom; the first match wins.
+- Name the prerequisite when a routed skill has an unmet one (Mode B.2).
+- Print the state table in Mode A, even when the recommendation is obvious.
+- Always output in English.

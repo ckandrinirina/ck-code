@@ -28,7 +28,7 @@ plain-language operational knobs, and an open "Next step" inviting comments from
 ## ROUTING CHECK (do first)
 
 This skill drafts a **stakeholder-friendly spec** before any technical work.
-If the request is actually something else, STOP and recommend the better skill:
+If the request is actually something else, stop and recommend the better skill:
 
 - A spec already exists / ready for architecture → `/ck-code:design`
 - One tiny tweak to an existing `_ck-code/tasks/` plan → `/ck-code:plan` (single-story `--quick` mode)
@@ -80,21 +80,16 @@ Resolve `$ARGUMENTS` against on-disk state:
 
 ## PROGRESS TRACKING
 
-Open a task list as the **first action of Phase 0** — one task per phase (`TaskCreate`;
-`TodoWrite` only where the session has no `TaskCreate`) this run will
-actually execute — then flip each to `in_progress` when it starts and `completed` when its
-gate passes. Drop a phase that mode routing skips; never leave it pending. A long run's only
-view into where it is comes from this list, so update it as you go and never batch the
-updates to the end.
+Open a task list as the first action of Phase 0 — one task per phase this run will execute (`TaskCreate`, or `TodoWrite` where there is none). Mark each `in_progress` when it starts and `completed` when its gate passes, as you go; drop any phase mode routing skips.
 
 ## PHASE 0 — Version gate (HARD GATE)
 
-The stamp is injected at skill-load time — **do not spend a `Read` on it**:
+The stamp is injected at skill-load time — do not spend a `Read` on it:
 
 Layout stamp: !`ck-stamp`
 
 Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
-shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
+shared [version gate](../../references/version-gate.md) — it detects an older
 or newer layout, offers `/ck-code:migrate` for an older one, or a plugin update for a newer
 one (never migrate a newer layout), and stamps. Never read or write project state before
 this PASSes.
@@ -110,8 +105,8 @@ print its `↪` line, run `ck-code-lite:start` with the brief, and **stop**. Nev
 ### CREATE branch
 
 1. Get a 1-3 sentence feature description (from `$ARGUMENTS` or ask).
-2. **Read project context** (don't invent — ask if missing). Every bullet below is an
-   independent read — issue them all in **one parallel tool-call message**:
+2. **Read project context** (don't invent — ask if missing). Every bullet is an
+   independent read — issue them all in one parallel tool-call message:
    - `CLAUDE.md` at repo root, or `AGENTS.md` when the repo has no `CLAUDE.md`
    - Project memory at
      `~/.claude/projects/<encoded-path>/memory/MEMORY.md` and referenced
@@ -120,7 +115,7 @@ print its `↪` line, run `ck-code-lite:start` with the brief, and **stop**. Nev
    - `README.md`, `docs/SPEC.md`, `docs/specifications.md`,
      `docs/product/*`, `docs/functional-spec.md` if present
    - Glob `_ck-code/docs/architecture/*.md` (the global docs + `README.md` index) and
-     `_ck-code/docs/specs/*/spec.md`. Do NOT read every `_ck-code/docs/architecture/features/*/index.md`;
+     `_ck-code/docs/specs/*/spec.md`. Do not read every `_ck-code/docs/architecture/features/*/index.md`;
      open a single feature doc only when this spec extends that existing feature.
 3. Propose a kebab-case ASCII slug from the feature name.
 4. **Setup gate — one `AskUserQuestion` call**, skipping any question already
@@ -148,7 +143,7 @@ print its `↪` line, run `ck-code-lite:start` with the brief, and **stop**. Nev
 ### Conflict + forgotten-details pass
 
 If the project context contradicts the description, present the conflicts as a
-table BEFORE Q&A, citing sources concretely:
+table before Q&A, citing sources concretely:
 
 ```
 | What you described | What the project says today | Decision needed |
@@ -179,8 +174,7 @@ Proceed to generate**.
 Generate `spec.md` section-by-section following
 [`references/templates.md`](references/templates.md), then write it locally (Phase 4).
 A local Markdown write is safe and revertable — the setup gate already locked title,
-slug, language, audience, and destinations, so no separate free-text confirmation is
-needed. Section titles and prose render in the chosen language; section anchors stay
+slug, language, audience, and destinations, so no separate confirmation is needed. Section titles and prose render in the chosen language; section anchors stay
 ASCII. The single external-action confirmation (GitHub) is the publish gate in Phase 4.
 
 ### ADJUST: iterative edits
@@ -190,8 +184,7 @@ Loop until the user is satisfied:
 1. User describes a change in plain language.
 2. Read current `spec.md`.
 3. Apply via `Edit`, anchored on stable text (headings, table rows).
-4. Show a 1-3 line diff summary (paths and section titles only — do NOT
-   echo full content).
+4. Show a 1-3 line diff summary (paths and section titles only, never full content).
 5. Gate with **`AskUserQuestion`: Edit more / Done — persist**.
 
 Editing rules:
@@ -265,15 +258,13 @@ Fields this run may change — everything else is carried through unmodified:
 
 ## PHASE 5 — Design first with Claude Design
 
-A design system built at [claude.ai/design](https://claude.ai/design) is the highest-value
-thing this project can have before any UI is written: `build` then reproduces its
-components exactly instead of inventing them story by story. The moment to offer it is
-here — the spec that describes the screens has just been written, so the brief can be
-generated from it.
+A design system built at [claude.ai/design](https://claude.ai/design) lets `build` reproduce its
+components exactly instead of inventing them story by story. Offer it here — the spec
+describing the screens has just been written, so the brief can be generated from it.
 
 ### 5.1 Should the offer happen?
 
-Ask **only** when all three hold. Each is a cheap local check; run them together:
+Ask only when all three hold (cheap local checks; run them together):
 
 1. Neither `_ck-code/docs/architecture/design-system/` nor `_ck-code/docs/design-brief.md` exists (the project
    is not already linked or waiting on a brief).
@@ -284,8 +275,7 @@ Ask **only** when all three hold. Each is a cheap local check; run them together
    a pure API, CLI, library, or data pipeline).
 
 Any one failing → set `designSystem.status: "none"` on CREATE, leave the block untouched on
-ADJUST, say nothing, and go to Phase 6. **Never re-ask.** A user who declined once has
-answered; the decline is recorded as `none` and is a decision, not a gap.
+ADJUST, say nothing, and go to Phase 6. Never re-ask: a decline is recorded as `none` and is a decision, not a gap.
 
 ### 5.2 The offer
 
@@ -364,16 +354,14 @@ Once stakeholders sign off and the spec status is `ready-for-design`, hand off t
 [`skill-invocation.md`](../../references/skill-invocation.md) — one question, the path
 already resolved. The user never retypes it.
 
-Ask **only** when the status reached `ready-for-design` in this run. While the spec is still
-in review the next step is stakeholder sign-off, not architecture; say so and stop. On
-**Skip**, print the full command so the user can run it later.
+Ask only when the status reached `ready-for-design` in this run. While the spec is still
+in review the next step is stakeholder sign-off; say so and stop. On **Skip**, print the full command.
 
 ---
 
 ## CROSS-SKILL CONVENTION — feeding /ck-code:design
 
-When the user marks the spec ready (Phase 4 readiness gate), `status` becomes
-`ready-for-design`. The NEXT hand-off passes the `spec.md` path to `/ck-code:design`, which
+The NEXT hand-off passes the `spec.md` path to `/ck-code:design`, which
 treats it as its input spec, writes the architecture docs under
 `_ck-code/docs/architecture/features/`, sets `linkedDesign` to the feature-doc folder(s) it
 wrote, and bumps status to `design-in-progress` (design Phase 3.12).
@@ -387,7 +375,7 @@ wrote, and bumps status to `design-in-progress` (design Phase 3.12).
 - **Never rename a slug or break issue sync** without confirmation — both silently break external links.
 - **Never guess a conflict resolution** — every contradiction goes through the `AskUserQuestion` gate.
 - **Always let user-saved memory override repo inference** for issue location, labels, and default branch.
-- **Never hand-assemble `.metadata.json`** — emit it from the canonical template in `references/templates.md`, eleven keys in fixed order, closed set. A key this skill invents is a bug in the next reader.
-- **Never offer the Claude Design link more than once per project** (Phase 5.1) — a declined offer is recorded as `none` and never re-asked.
+- **Never hand-assemble `.metadata.json`** — emit it from the canonical template in `references/templates.md`: eleven keys, fixed order, closed set.
+- **Never offer the Claude Design link more than once per project** (Phase 5.1).
 - **Never call `DesignSync` from this skill** — it writes a brief and stops; linking belongs to `/ck-code:design ds`.
 - **Always write descriptively, not prescriptively** — `MUST`/`SHALL` only for non-negotiable product invariants.

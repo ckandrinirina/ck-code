@@ -8,10 +8,9 @@ allowed-tools: Bash(ck-stamp*) Bash(ck-bootstrap*) Bash(ck-index*) Bash(command 
 
 # Init — Bring ck-code Into a Project
 
-The **brownfield entry point**. The normal flow, `spec → design`, assumes the project is an
-idea. A project that already has code has no spec to write. It needs its architecture read
-off the code as it is built, and it needs ck-code's project-side pieces installed. This
-skill does both, and writes **no spec**.
+The brownfield entry point. The normal flow, `spec → design`, assumes the project is an
+idea; a project that already has code needs its architecture read off the code as built,
+and ck-code's project-side pieces installed. This skill does both and writes no spec.
 
 | Mode           | When (Phase 1 decides)                                | Does                                                                         |
 | -------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -20,8 +19,7 @@ skill does both, and writes **no spec**.
 | **DOCUMENTED** | `_ck-code/docs/architecture/features/*/index.md` already exist | dependencies only; recommends `design sync` / `team`                         |
 | `--deps-only`  | any                                                   | dependencies only                                                            |
 
-Feature docs written here carry **`design: built`**. That value means the doc describes
-shipped code, with nothing waiting to be planned, so `plan` never re-plans what already
+Feature docs written here carry `design: built`: the doc describes shipped code, so `plan` never re-plans what already
 exists ([`data-model.md`](../../references/data-model.md#feature-doc-design-output)).
 New work on an existing project goes through `design` (Feature Mode) or `plan --quick`
 afterwards.
@@ -39,25 +37,22 @@ Full matrix: [`workflow-map.md`](../../references/workflow-map.md#misuse-redirec
 
 ## PROGRESS TRACKING
 
-Open a task list as the first action of Phase 0, one task per phase (`TaskCreate`;
-`TodoWrite` only where the session has no `TaskCreate`) this run will
-execute. Flip each to `in_progress` when it starts and `completed` when its gate passes,
-and drop a phase the mode skips. Never batch the updates to the end.
+Open a task list as the first action of Phase 0 — one task per phase this run will execute (`TaskCreate`, or `TodoWrite` where there is none). Mark each `in_progress` when it starts and `completed` when its gate passes, as you go; drop any phase mode routing skips.
 
 ## PHASE 0: VERSION GATE (hard, inline)
 
-The stamp is injected at skill-load time — **do not spend a `Read` on it**:
+The stamp is injected at skill-load time — never `Read` it:
 
 Layout stamp: !`ck-stamp`
 
-- `layout: v8` → **PASS**. A stamp alone does not mean the docs exist: Phase 1 still picks
+- `layout: v8` → pass. A stamp alone does not mean the docs exist: Phase 1 still picks
   the mode, and every Phase 2 write is idempotent.
 - Anything else, including `ABSENT` → run the Tier-2 probe of the shared
   [version gate](../../references/version-gate.md#tier-2--full-detection-only-when-the-stamp-is-missing-or-stale)
   verbatim. `NEWER` → its update message, stop. `LITE` → [redirect](../../references/version-gate.md#lite--redirect-to-ck-code-lite)
   to `ck-code-lite:start` with no argument (`--deps-only` → the BLOCK instead), stop, never
   offering to run `/ck-code:migrate`.
-  `V7`/`LEGACY` → its BLOCK and `migrate` hand-off, `V6` → the v6 BLOCK; never initialise over an older layout. **No marker → continue**: this
+  `V7`/`LEGACY` → its BLOCK and `migrate` hand-off, `V6` → the v6 BLOCK; never initialise over an older layout. No marker → continue: this
   skill writes the stamp itself in Phase 2.
 
 Not a git repository (`git rev-parse --show-toplevel` fails) → say ck-code needs one
@@ -79,7 +74,7 @@ git ls-files | grep -vE '^(docs|tasks|\.claude|\.github)/|^[^/]+\.(md|txt|rst)$|
 | line 3 prints | **EXISTING**   |
 | neither       | **EMPTY**      |
 
-**Foreign `_ck-code/docs/architecture/`** — line 2 prints but line 1 does not: the folder holds the
+Foreign `_ck-code/docs/architecture/` — line 2 prints but line 1 does not: the folder holds the
 project's own docs, not ck-code's, and Phase 5 would write over them. In EXISTING mode,
 ask once (`AskUserQuestion`): **Archive** — `git mv` them under
 `_ck-code/docs/architecture/archive/` (needs a clean `git status --porcelain`; dirty → STOP and ask
@@ -101,9 +96,9 @@ gh auth status
 
 Report one row per tool from [references/dependencies.md](references/dependencies.md):
 tool, `present` / `missing`, what ck-code uses it for, and the install hint when missing.
-A missing **required** tool is flagged above the table, never a reason to stop: 2.2 still
-runs, and `ck-bootstrap` prints the hand-merge it needs when `python3` is absent. **Never
-install, upgrade or configure a tool yourself**: package managers, `gh auth login`,
+A missing required tool is flagged above the table, never a reason to stop: 2.2 still
+runs, and `ck-bootstrap` prints the hand-merge it needs when `python3` is absent. Never
+install, upgrade or configure a tool yourself: package managers, `gh auth login`,
 `rtk init` and MCP setup are the user's to run. context7 counts as present when an
 `mcp__*context7*` tool is in this session or `npx` is on PATH.
 
@@ -131,7 +126,7 @@ Phase 6.
 Follow [references/as-built.md § Discovery](references/as-built.md#discovery): the
 existing-docs inventory, the repo shape, the manifests and the stack. Hand the repo-shape
 survey to `ck-code:context-scout` ([cheap delegates](../../references/subagent-fanout.md#cheap-delegates--the-main-agent-never-explores-or-researches)) and keep only its brief.
-**Orchestrator cap: 15 file reads in this phase.** Depth belongs to Phase 5's per-feature pass, never here.
+Orchestrator cap: 15 file reads in this phase; depth belongs to Phase 5's per-feature pass.
 
 Record the commit with `git rev-parse --short HEAD`. Every generated doc cites it.
 
@@ -159,7 +154,7 @@ redefine a template here.
 1. `mkdir -p _ck-code/docs/architecture/features`.
 2. **Globals first, inline:** `README.md`, `overview.md`, `folder-structure.md`,
    `tech-stack.md`, `_shared.md`, `configuration.md`, `dev-guide.md`, in that order.
-   `_shared.md` is then **frozen** for step 3.
+   `_shared.md` is then frozen for step 3.
 3. **Feature docs — count, then branch, before writing the first one.** Announce it
    (`Fan-out: 6 features ≥ 3 → dispatching 6 agents.`):
    - **≥ 3 features** → one `general-purpose` Agent per feature, all in one message, the
@@ -204,22 +199,15 @@ one question):
 
 ## RULES
 
-- **Never search the codebase or research a technology in this context** — `ck-code:context-scout` and `ck-code:researcher` (haiku, low effort) do it and return a compact brief ([cheap delegates](../../references/subagent-fanout.md#cheap-delegates--the-main-agent-never-explores-or-researches)).
-- **Never write a spec** — no `_ck-code/docs/specs/` file and no spec Q&A. The code is the input; a
-  gap is `[TO BE DEFINED]`.
-- **Never invent architecture** — every component, endpoint, table and flow names the
-  source path it was read from. Unread means `[TO BE DEFINED]`, never a plausible guess.
-- **Never write a feature doc `design: pending`** — init documents shipped code, so every
-  feature doc it writes is `design: built`. `pending` would make `plan` re-plan built work.
-- **Never move, edit or delete a project's own docs** — they are read-only sources. The one
-  exception is the confirmed archive `git mv` of a foreign `_ck-code/docs/architecture/` (Phase 1).
-- **Never initialise over an older or newer layout** — the Phase 0 gate routes it to
-  `migrate` or a plugin update first.
-- **Never install, upgrade or authenticate a machine tool** — report it with its install hint.
-- **Never write the feature docs inline at ≥ 3 features** — count and announce the dispatch
-  decision before the first doc.
-- **Never edit `_shared.md` after the feature agents are dispatched** — it is their frozen
-  input; report shared candidates for `design optimize` instead.
-- **Never commit or stage** — report the files to commit.
-- **Always relay `ck-index: WARN` lines** and every non-OK `ck-bootstrap check` line.
-- **Always output in English**, whatever the language of the code comments or source docs.
+- Never search the codebase or research a technology in this context — `ck-code:context-scout` and `ck-code:researcher` (haiku, low effort) return a compact brief ([cheap delegates](../../references/subagent-fanout.md#cheap-delegates--the-main-agent-never-explores-or-researches)).
+- Never write a spec — no `_ck-code/docs/specs/` file, no spec Q&A; a gap is `[TO BE DEFINED]`.
+- Never invent architecture — every component, endpoint, table and flow names the source path it was read from; unread means `[TO BE DEFINED]`.
+- Never write a feature doc `design: pending` — every feature doc init writes is `design: built`, else `plan` re-plans built work.
+- Never move, edit or delete a project's own docs — read-only sources. The one exception is the confirmed archive `git mv` of a foreign `_ck-code/docs/architecture/` (Phase 1).
+- Never initialise over an older or newer layout — Phase 0 routes it to `migrate` or a plugin update first.
+- Never install, upgrade or authenticate a machine tool — report it with its install hint.
+- Never write the feature docs inline at ≥ 3 features — announce the dispatch decision before the first doc.
+- Never edit `_shared.md` after the feature agents are dispatched; report shared candidates for `design optimize` instead.
+- Never commit or stage — report the files to commit.
+- Always relay `ck-index: WARN` lines and every non-OK `ck-bootstrap check` line.
+- Always output in English, whatever the language of the code comments or source docs.

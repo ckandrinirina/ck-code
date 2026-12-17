@@ -29,23 +29,23 @@ never restate it here.
 
 Parse `$ARGUMENTS`:
 
-- `show` (or empty) → **SHOW MODE**.
-- `board` → **BOARD MODE**.
-- `trunk <branch>` → **TRUNK MODE** (Phase 5).
-- `integration <_ck-code/tasks/plan> <story|epic|plan>` → **INTEGRATION MODE** (Phase 6).
-- `experts ask` / `experts none` → **EXPERTS MODE** (Phase 7).
+- `show` (or empty) → SHOW MODE.
+- `board` → BOARD MODE.
+- `trunk <branch>` → TRUNK MODE (Phase 5).
+- `integration <_ck-code/tasks/plan> <story|epic|plan>` → INTEGRATION MODE (Phase 6).
+- `experts ask` / `experts none` → EXPERTS MODE (Phase 7).
 - `on` / `off` → set `github_issues` and stop (Phase 4).
 
 ## PHASE 0: VERSION GATE
 
 Layout stamp: !`ck-stamp`
 
-Reads `layout: v8` → PASS. Anything else → run the shared
-[version gate](../../references/version-gate.md) (HARD GATE) before touching project state.
+Reads `layout: v8` → pass. Anything else → run the shared
+[version gate](../../references/version-gate.md) before touching project state.
 
 `LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout: print the
 [wrong-plugin BLOCK](../../references/version-gate.md#lite--wrong-plugin-block), naming the
-`/ck-code-lite:` command to use, and **stop**. Never offer to run `/ck-code:migrate` for it.
+`/ck-code-lite:` command to use, and stop. Never offer to run `/ck-code:migrate` for it.
 
 ## SHOW MODE
 
@@ -59,7 +59,7 @@ Then `ck-plan get _ck-code/tasks/<plan> integration branch` for each plan found.
 as prose — settings, `experts:` (when `none`: "the team-skills question is off; `config
 experts ask` turns it back on"), and each plan's integration level — then name what is
 unconfigured and the command that fixes it. If `_ck-code/tasks/SETTINGS.md` does not exist, say so
-and offer BOARD MODE — do not write a settings file the user did not ask for.
+and offer BOARD MODE; never write a settings file the user did not ask for.
 
 ## BOARD MODE
 
@@ -70,7 +70,7 @@ gh auth status
 ```
 
 The board needs the `project` scope. If it is missing, stop and tell the user to run
-`gh auth refresh -s project` — do not attempt the setup without it.
+`gh auth refresh -s project`; never attempt the setup without it.
 
 ### 2. Discover
 
@@ -79,13 +79,13 @@ ck-project discover
 ```
 
 One call returns the repo, the owner, whether `_ck-code/tasks/SETTINGS.md` exists, its current
-values, and every project the owner already has. **Never call `gh project list`
-yourself** — this is that call. This mode is the only place a board is created or
+values, and every project the owner already has. Never call `gh project list`
+yourself. This mode is the only place a board is created or
 adopted: `plan --publish` publishes issues and points here for the board.
 
 ### 3. Choose the project (ONE batched gate)
 
-Ask **both** questions in a **single `AskUserQuestion` call**:
+Ask both questions in a single `AskUserQuestion` call:
 
 1. "Which GitHub Project should mirror story status?" — one option per existing
    project from step 2 (title + number), plus **Create a new one** and **None**
@@ -114,9 +114,8 @@ the user's order), so offer `--reorder` only when the user says the order bother
 it rewrites the whole option set and therefore re-places every card afterwards.
 
 The command prints the resolved column per role and writes `_ck-code/tasks/SETTINGS.md`.
-**Relay that mapping to the user verbatim** — a role showing "no column on this
-board" is a transition that will be silently skipped forever, and this is the only
-moment the user sees it.
+Relay that mapping to the user verbatim — a role showing "no column on this
+board" is a transition silently skipped forever, and this is the only moment the user sees it.
 
 ### 5. Preview
 
@@ -129,7 +128,7 @@ ck-project reconcile --dry-run
 
 ### 5.1 Recover delivery for work shipped before 6.4 (BEFORE applying)
 
-**Read the preview for stories moving *into* Ready to Ship.** Work merged before 6.4 has no
+Read the preview for stories moving into Ready to Ship. Work merged before 6.4 has no
 `pr:`, so it reads as "finished, never shipped" and the sync would move long-merged cards
 out of Done — backwards, and visible to everyone watching the board. Recover the anchors
 first:
@@ -191,7 +190,7 @@ keeps today's behaviour (repo default, `main` as fallback).
 3. Say plainly what changed: new PRs target `<branch>`, `ship` stops asking about
    `main`/`develop`, and delivery now means "merged into `<branch>`".
 
-**A change is not retroactive.** Stories already `delivery: merged` via the old trunk keep
+A change is not retroactive. Stories already `delivery: merged` via the old trunk keep
 that value; the next `ck-project reconcile` re-checks each PR against the *new* trunk and
 warns about any that merged elsewhere. Say so before writing, so a surprise warning later
 reads as expected.
@@ -213,7 +212,7 @@ it created the plan; this is the only later way to change it.
 
    At `plan` it also records `branch: plan/<slug>` when the field is empty; a migrated plan
    may keep `branch: feat/<slug>`, and the field wins.
-4. Say plainly what changed and what did not. **A level change is not retroactive**: it
+4. Say plainly what changed and what did not. A level change is not retroactive: it
    applies from the next story onward, creates no branch and moves nothing. Stories already
    merged into an epic branch stay there; name any epic or story PR already open, since it
    keeps its base.
@@ -230,18 +229,18 @@ only that key.
 
 ## RULES
 
-- **Never write `_ck-code/tasks/SETTINGS.md` by hand when `ck-project init` can write it** — the script resolves the project id, the field id and every option id in one pass; a hand-written file carries stale ids that only fail at the next sync.
-- **Never call `gh project` directly** — `ck-project` is the only board interface ([github-projects.md](../../references/github-projects.md)).
-- **Never mutate an existing board's columns without the user choosing "Add missing columns"** — adopting a board must leave it exactly as it was. `--reorder` is a separate, explicit ask; it never rides along with `--extend`.
-- **Never set `trunk_branch` to a branch that does not exist** — verify with `git rev-parse` first; a wrong value silently mis-targets every future PR.
-- **Never split the project choice and the column choice into two `AskUserQuestion` calls** — both are known at the same time; one call takes up to 4 questions.
-- **Never run `ck-project reconcile` without showing `--dry-run` counts first** in this skill — the user is configuring, not shipping, and a first reconcile can move every card in the project.
-- **Always run `ck-project reconcile` after a board change** (step 6) — a new or re-mapped board is empty or stale until it runs.
-- **Never apply a reconcile that moves cards into Ready to Ship before running `ck-project backfill`** (5.1) — pre-6.4 work has no `pr:`, so applying first drags long-merged cards out of Done in full view, then repairs them on a second pass.
-- **Never apply `ck-project landed --include-likely` here** — the likely tier is a guess; `/ck-code:doctor --fix` confirms it with the user.
-- **Never write the plan record by hand** — `ck-plan set` is its one writer (Phase 6).
-- **Never treat an integration change as retroactive** — it applies from the next story onward and moves no branch.
-- **Always relay the resolved role→column mapping**, including roles with no column.
+- Never write `_ck-code/tasks/SETTINGS.md` by hand when `ck-project init` can write it — a hand-written file carries stale ids that only fail at the next sync.
+- Never call `gh project` directly — `ck-project` is the only board interface ([github-projects.md](../../references/github-projects.md)).
+- Never mutate an existing board's columns without the user choosing "Add missing columns" — adopting a board leaves it as it was. `--reorder` is a separate, explicit ask; it never rides along with `--extend`.
+- Never set `trunk_branch` to a branch that does not exist — verify with `git rev-parse` first; a wrong value silently mis-targets every future PR.
+- Never split the project choice and the column choice into two `AskUserQuestion` calls — one call takes up to 4 questions.
+- Never run `ck-project reconcile` without showing `--dry-run` counts first — a first reconcile can move every card in the project.
+- Always run `ck-project reconcile` after a board change (step 6) — a new or re-mapped board is empty or stale until it runs.
+- Never apply a reconcile that moves cards into Ready to Ship before running `ck-project backfill` (5.1) — pre-6.4 work has no `pr:`, so applying first drags long-merged cards out of Done in full view.
+- Never apply `ck-project landed --include-likely` here — the likely tier is a guess; `/ck-code:doctor --fix` confirms it with the user.
+- Never write the plan record by hand — `ck-plan set` is its one writer (Phase 6).
+- Never treat an integration change as retroactive — it applies from the next story onward and moves no branch.
+- Always relay the resolved role→column mapping, including roles with no column.
 
 ## NEXT
 

@@ -36,7 +36,7 @@ whole design→plan bridge, and every layer's content lives in the feature doc t
 ## ROUTING CHECK (do first)
 
 This skill turns a spec into **architecture docs** (before `plan`) and maintains them.
-If the request is actually something else, STOP and recommend the better skill:
+If the request is actually something else, stop and recommend the better skill:
 
 - No stakeholder spec yet and you want one → `/ck-code:spec` (first)
 - An existing codebase with no spec and no `_ck-code/docs/architecture/`, to be documented as it is built → `/ck-code:init`
@@ -53,21 +53,16 @@ simplest thing that meets the requirement — see [`reuse-first.md`](../../refer
 
 ## PROGRESS TRACKING
 
-Open a task list as the **first action of Phase 0** — one task per phase (`TaskCreate`;
-`TodoWrite` only where the session has no `TaskCreate`) this run will
-actually execute — then flip each to `in_progress` when it starts and `completed` when its
-gate passes. Drop a phase that mode routing skips; never leave it pending. A long run's only
-view into where it is comes from this list, so update it as you go and never batch the
-updates to the end.
+Open a task list as the first action of Phase 0 — one task per phase this run will execute (`TaskCreate`, or `TodoWrite` where there is none). Mark each `in_progress` when it starts and `completed` when its gate passes, as you go; drop any phase mode routing skips.
 
 ## PHASE 0: VERSION GATE (hard gate, inline)
 
-The stamp is injected at skill-load time — **do not spend a `Read` on it**:
+The stamp is injected at skill-load time — do not spend a `Read` on it:
 
 Layout stamp: !`ck-stamp`
 
 Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
-shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
+shared [version gate](../../references/version-gate.md) — it detects an older
 or newer layout, offers `/ck-code:migrate` for an older one, or a plugin update for a newer
 one (never migrate a newer layout), and stamps. Never read or write project state before
 this PASSes.
@@ -76,7 +71,7 @@ this PASSes.
 [redirect to ck-code-lite](../../references/version-gate.md#lite--redirect-to-ck-code-lite) —
 print its `↪` line, run `ck-code-lite:design <url>` for `ds [url]` (`ck-code-lite:design preview` for `ds preview`, `ck-code-lite:design figma` for `ds figma`), `ck-code-lite:start <spec>` for a spec path (`optimize`/`sync` → the BLOCK instead), and **stop**. Never offer to run `/ck-code:migrate` for it.
 
-Applies in ALL modes, and runs **once, in the orchestrator** — never inside a fan-out subagent.
+Applies in all modes; runs once, in the orchestrator, never inside a fan-out subagent.
 
 ---
 
@@ -91,8 +86,7 @@ Read `$ARGUMENTS`:
   `REPLICA.md` to the design flow as the spec.
 - a spec path, or empty → the **design flow** below (New Project / Feature).
 
-A maintenance mode is a hard scope — never run `optimize`/`sync`/`ds` work in a design run, or
-vice versa.
+A maintenance mode is a hard scope: never run `optimize`/`sync`/`ds` work in a design run, or vice versa.
 
 ---
 
@@ -126,15 +120,13 @@ find _ck-code/docs/specs -mindepth 2 -maxdepth 2 -name .metadata.json 2>/dev/nul
 
 This skill pins `effort: high`: up to the full 5 Q&A rounds, research every named
 technology via context7, and deep component/data-flow detail plus cross-cutting concerns
-(scaling, failure modes, observability) in each doc. Depth never means length — the
-size budget in CONTENT SHAPE below still binds.
+(scaling, failure modes, observability) in each doc. The size budget in CONTENT SHAPE below still binds.
 
 ---
 
 ## MODE DETECTION (New Project vs Feature)
 
-Both probes below are independent — run them in **one parallel tool-call message** (or a
-single batched Bash probe), never two round-trips:
+Both probes are independent — run them in one parallel tool-call message (or one batched Bash probe):
 
 1. Glob `_ck-code/docs/architecture/` — does it exist with files?
 2. Check `_ck-code/tasks/` for prior plans, and the codebase for source beyond docs.
@@ -151,12 +143,11 @@ ADD FEATURE / FULL REFRESH / DIFFERENT PROJECT) from
 - **ADD FEATURE:** read the architecture context per Phase 1.1b (globals + README index
   only — NOT every feature doc), read the spec, ask what feature to add, continue Phase 1
   feature-scoped.
-- **FULL REFRESH:** rewrites every global doc, so it needs a **clean tree and a backup**,
+- **FULL REFRESH:** rewrites every global doc, so it needs a clean tree and a backup,
   in that order:
 
-  1. Run `git status --porcelain`. **Non-empty → STOP** and tell the user to commit or
-     stash first; git is the only way back from a refresh, so a dirty tree makes the run
-     unrevertable. Never refresh on a dirty tree.
+  1. Run `git status --porcelain`. Non-empty → stop and tell the user to commit or
+     stash first; git is the only way back from a refresh. Never refresh on a dirty tree.
   2. Back the current docs up to a **second-resolution** timestamped sibling, and refuse
      rather than write into a path that already exists:
 
@@ -165,9 +156,8 @@ ADD FEATURE / FULL REFRESH / DIFFERENT PROJECT) from
      if [ -e "$BACKUP" ]; then echo "refusing: $BACKUP already exists"; else cp -r _ck-code/docs/architecture "$BACKUP"; fi
      ```
 
-     `%Y-%m-%d_%H%M%S` (not a bare date) is what keeps two refreshes on the same day from
-     landing on one path. If the `refusing:` line prints, STOP and report it — never merge
-     a refresh into an existing backup.
+     The second-resolution stamp keeps two same-day refreshes apart. If the `refusing:` line
+     prints, stop and report it — never merge a refresh into an existing backup.
   3. Then proceed as New Project Mode, naming the backup path in the Phase 4 summary.
 - **DIFFERENT PROJECT:** proceed as New Project Mode.
 
@@ -182,11 +172,11 @@ produce all output in English.
 
 ### 1.1b (Feature Mode) Read Existing Architecture Context
 
-BEFORE assessing coverage, token-frugally. Steps 1–2 are independent — issue the global-doc
-Reads and the source Glob in **one parallel tool-call message**:
+Before assessing coverage, token-frugally. Steps 1–2 are independent — issue the global-doc
+Reads and the source Glob in one parallel tool-call message:
 
 1. Read the global docs (`overview.md`, `tech-stack.md`, `folder-structure.md`,
-   `_shared.md`) and the `README.md` index — **NOT** every feature doc. From the index,
+   `_shared.md`) and the `README.md` index — not every feature doc. From the index,
    read only the feature doc(s) the new feature will integrate with.
 2. Read existing source structure with Glob.
 3. Build a model of what exists and what the new feature must integrate with.
@@ -210,8 +200,6 @@ generate using only what is available, marking gaps `[TO BE DEFINED]`.
 ---
 
 ## PHASE 2: CONVERSATIONAL REFINEMENT
-
-Fill gaps and clarify ambiguities through adaptive questioning.
 
 - Ask **2-3 questions per round** maximum; start with the highest-impact MISSING dimensions.
 - For PARTIAL dimensions, target the vague parts. For CLEAR ones, do not re-ask — confirm and reuse.
@@ -240,9 +228,8 @@ find _ck-code/docs/specs -maxdepth 2 -name .metadata.json -exec grep -ho '"statu
 - Any output from the first line → a design system is already cached, or a brief is already
   waiting on the user. Do not offer.
 - Any output from the second → some spec already carries a `designSystem.status`, so the
-  question has already been answered for this project. **`none` counts**: a decline is a
-  decision, not a gap to re-fill ([`design-system.md` § Pending
-  link](../../references/design-system.md#pending-link) — *never re-offer*). Do not offer.
+  question is answered. `none` counts: a decline is a decision ([`design-system.md` § Pending
+  link](../../references/design-system.md#pending-link) — never re-offer). Do not offer.
 
 When it does run, append the design-system option to an existing question round — never as
 a standalone prompt, never in Feature Mode. Wording:
@@ -267,11 +254,9 @@ and the cache both draw on them):
 
 Either way, re-emit the whole file in the canonical key order from
 [`templates.md`](../spec/references/templates.md#write-procedure) — never a text patch. With
-no spec folder, `_ck-code/docs/design-brief.md` and the `design-system/` directory are the guards,
-which is correct.
+no spec folder, `_ck-code/docs/design-brief.md` and the `design-system/` directory are the guards.
 
-Full wording of every question and the CLEAR/PARTIAL confirmation phrasing:
-[references/qna-examples.md](references/qna-examples.md).
+Question wording and CLEAR/PARTIAL confirmation phrasing: [references/qna-examples.md](references/qna-examples.md).
 
 ### Research During Refinement
 
@@ -302,14 +287,14 @@ mkdir -p _ck-code/docs/architecture
 
 ### (Feature Mode) Update Strategy
 
-1. **Never delete or overwrite existing content.** Only add or extend.
-2. **One feature = one doc.** Write/extend `_ck-code/docs/architecture/features/<slug>/index.md`
+1. Never delete or overwrite existing content; only add or extend.
+2. One feature = one doc. Write/extend `_ck-code/docs/architecture/features/<slug>/index.md`
    from the Feature Doc template (`mkdir -p` the `<slug>/` folder first). New feature →
    Write the file with frontmatter `slug: <slug>` + `design: pending`; existing feature →
    Read it, Edit the relevant section, and set its frontmatter `design: pending` (design
    changed, so it is unplanned again until `plan` re-flips it). The `<slug>` matches the
    planned epic slug so the generated `EPICS_INDEX.Docs` routes to it.
-3. **Cross-cutting only** goes in `_shared.md`: infra 2+ features reuse — add it there and
+3. Cross-cutting only goes in `_shared.md`: infra 2+ features reuse — add it there and
    link it from the feature doc's `## Shared dependencies`; never duplicate it into the doc.
 4. **README.md index:** add the new feature doc to the Feature Documents table.
 
@@ -339,21 +324,21 @@ Then generate:
 `EPICS_INDEX.Docs` lines up. Put a component/table/endpoint in `_shared.md` (not a feature
 doc) only when **two or more** features rely on it.
 
-**folder-structure.md note:** see the **Important** note under its template — spec-defined
+**folder-structure.md note:** see the Important note under its template — spec-defined
 structure is the base; otherwise propose one from the tech stack.
 
 ### 3.8a Feature-doc dispatch decision (New Project Mode — decide before writing step 3.8)
 
 Each `features/<slug>/index.md` is self-contained, so per-feature docs parallelize. On a New
-Project run, author the globals AND `_shared.md` (steps 3.3–3.7) **first** so `_shared.md` is
-frozen, then count the feature list and announce the branch **before writing any feature
-doc** (`Fan-out: 5 features ≥ 3 → dispatching 5 agents.`):
+Project run, author the globals and `_shared.md` (steps 3.3–3.7) first so `_shared.md` is
+frozen, then count the feature list and announce the branch before writing any feature
+doc (`Fan-out: 5 features ≥ 3 → dispatching 5 agents.`):
 
 - **≥3 independent features** → dispatch one `general-purpose` Agent per feature following
   [../../references/subagent-fanout.md](../../references/subagent-fanout.md) (artifact
   variant, `model: sonnet`), all in a single message. Pass each agent the frozen
   `_shared.md`, its `<slug>`, its spec slice, and `references/architecture-templates.md`
-  (used verbatim); it writes ONLY its own `features/<slug>/` directory, with frontmatter
+  (used verbatim); it writes only its own `features/<slug>/` directory, with frontmatter
   `slug` + `design: pending`.
 - **<3 features** → write them inline; say so in one line.
 
@@ -392,7 +377,7 @@ Present a final summary block (New Project: created files, gaps remaining, next 
 Feature: UPDATED/CREATED/UNCHANGED files, impact, next steps). Exact blocks:
 [references/qna-examples.md](references/qna-examples.md).
 
-The final next step is `/ck-code:team`, which generates the expert and guide skills from
+The next step is `/ck-code:team`, which generates the expert and guide skills from
 these docs. Hand off per [`skill-invocation.md`](../../references/skill-invocation.md)
 (DIRECT, one question), choosing the argument from what is on disk:
 
@@ -424,10 +409,10 @@ Which sections a doc includes (and when to omit one) is a template concern — f
 [references/architecture-templates.md](references/architecture-templates.md).
 
 **Size budget:** a feature doc is a lookup sheet a story reads before building, not a
-spec — target **≤ 250 lines**; `_shared.md` **≤ 150**. Spend lines on contracts
-(components, API shapes, data, flows) and cut narrative; a doc that cannot fit is covering
-two features (split it — `optimize` step 5) or restating globals/`_shared.md` (link
-instead). Every line here is re-read by every story that touches the feature.
+spec — target ≤ 250 lines; `_shared.md` ≤ 150. Spend lines on contracts
+(components, API shapes, data, flows), not narrative; a doc that cannot fit covers
+two features (split it — `optimize` step 5) or restates globals/`_shared.md` (link
+instead). Every story touching the feature re-reads every line.
 
 ---
 
@@ -437,25 +422,14 @@ instead). Every line here is re-read by every story that touches the feature.
 - **Never modify the original specification file** — it is read-only input.
 - **Never capture an app the user did not name, or get around a sign-in or bot block** — and under
   `Reference only`, never copy its logo, name, imagery or copy ([`replicate.md`](../../references/replicate.md#copy-policy)).
-- **Never write the feature docs inline when ≥3 features are in scope** (3.8a) — count and
-  announce the dispatch decision before the first doc, never after the last. Same rule for
-  the `optimize` measurement pass (PHASE O step 2).
-- **Never invent information** — mark anything undetermined `[TO BE DEFINED]`; `sync`
-  scaffolds stubs only, it does not author technical detail.
-- **Never leave a template's `[bracketed placeholder]` in a written file** — every one is
-  replaced with real content, or with the literal `[TO BE DEFINED]`, which is the **only**
-  bracketed string allowed to survive. A shipped `[Component Name]` or `[type]` is a defect,
-  not a stub.
-- **Never write a `DESIGN_LEDGER.md`, design-record, or dated delta/journal doc** — the
-  layout has none; the feature-doc `design:` flag and git are the history. Every feature doc `design`
-  writes or updates is left `design: pending`; `plan` flips it to `planned`. The one
-  exception is a `sync` stub for a slug an epic already routes to — it starts `planned` (PHASE S step 3).
-- **Always relay `ck-index: WARN` lines** printed by `ck-index` — a skipped story is invisible in every generated view while its file still exists ([stories-index.md](../../references/stories-index.md)).
-- **Never hand-edit or commit a generated view** (`EPICS_INDEX.md`, `STORIES_INDEX.md`) —
-  change the feature docs / story frontmatter and regenerate with `ck-index`; the views are
-  gitignored and rebuilt on the next read.
-- **Never delete non-empty content in a maintenance run** without confirming first; `optimize`
-  restructures and measures, it does not silently drop content.
+- **Never write the feature docs inline when ≥3 features are in scope** (3.8a) — announce the dispatch decision before the first doc. Same for the `optimize` measurement pass (PHASE O step 2).
+- **Never invent information** — mark anything undetermined `[TO BE DEFINED]`; `sync` scaffolds stubs only.
+- **Never leave a template's `[bracketed placeholder]` in a written file** — replace each with real content or the literal `[TO BE DEFINED]`, the only bracketed string allowed to survive.
+- **Never write a `DESIGN_LEDGER.md`, design-record, or dated delta/journal doc.** Every feature doc `design`
+  writes or updates is left `design: pending`; `plan` flips it to `planned`. Exception: a `sync` stub for a slug an epic already routes to starts `planned` (PHASE S step 3).
+- **Always relay `ck-index: WARN` lines** — a skipped story is invisible in every generated view ([stories-index.md](../../references/stories-index.md)).
+- **Never hand-edit or commit a generated view** (`EPICS_INDEX.md`, `STORIES_INDEX.md`) — change the feature docs / story frontmatter and regenerate with `ck-index`.
+- **Never delete non-empty content in a maintenance run** without confirming first.
 - **Never hardcode** — derive everything from the spec and the user's answers.
 - **Always write project-specific content**, each file self-contained and cross-referenced.
 - **Always output in English**, regardless of the spec's language.

@@ -15,8 +15,7 @@ disallowed-tools: Write, Edit, NotebookEdit
 
 **User request:** $ARGUMENTS
 
-The line above is the user's request, verbatim and possibly in any language (French,
-English, …). Treat it as the task — never answer that no request was given. An empty
+The line above is the user's request, verbatim, in any language. Treat it as the task — never answer that no request was given. An empty
 request means the default STORY MODE. Pick the mode from it:
 
 | Request | Mode | Produces |
@@ -25,19 +24,18 @@ request means the default STORY MODE. Pick the mode from it:
 | free text naming a feature or asking how to test / what it does | **FEATURE MODE** | what the feature implements + a complete manual test guide |
 | `--epic NN` | **EPIC MODE** | the goal of epic `NN` and the goal of every story in it |
 
-STORY MODE is everything below down to *Reading Context (STORY MODE)*; FEATURE MODE and
-EPIC MODE are their own sections further down. The modes share only the Tone and RULES
-blocks.
+STORY MODE is everything down to *Reading Context (STORY MODE)*; FEATURE MODE and
+EPIC MODE are their own sections. The modes share only the Tone and RULES blocks.
 
 Layout stamp: !`ck-stamp`
 
-Version check is **Tier 1 only**, from the stamp injected above — never spend a `Read` on
-`_ck-code/tasks/VERSION.md` and never run Tier 2. `layout: v8` → proceed silently. A layout newer than
+Version check is Tier 1 only, from the stamp injected above — never `Read`
+`_ck-code/tasks/VERSION.md`, never run Tier 2. `layout: v8` → proceed silently. A layout newer than
 v8 → emit `ℹ newer ck-code layout — update the plugin`; `LITE …` → print the [wrong-plugin
-BLOCK](../../references/version-gate.md#lite--wrong-plugin-block) and **stop**, never offering
+BLOCK](../../references/version-gate.md#lite--wrong-plugin-block) and stop, never offering
 to run `/ck-code:migrate`; anything else
 (older, or `ABSENT` with a `_ck-code/tasks/` folder present) → emit `ℹ older ck-code layout — run
-/ck-code:migrate`. Either hint, **continue read-only**. Never block on anything but `LITE`,
+/ck-code:migrate`. Either hint, continue read-only. Never block on anything but `LITE`,
 never stamp. See
 [`../../references/version-gate.md`](../../references/version-gate.md#scope).
 
@@ -79,7 +77,7 @@ Explain every file, technology, and pattern that was introduced, grouped by logi
 (`### <Theme>` per group — build system, framework, class design, …), ending with a
 `### What comes next` of 1–3 bullets on what future stories will add. Rules:
 
-- Assume the user is **new to this technology** — never assume prior knowledge; prefer
+- Assume the user is new to this technology — never assume prior knowledge; prefer
   analogies to things they already know ("like package.json"); define unavoidable jargon
   immediately
 - For each concept: what is it, why does it exist here, what problem does it solve
@@ -100,10 +98,9 @@ Before generating output, read:
 2. **The files themselves** (use Read on each created/modified file).
 3. **The diff for that story's work** — prefer the story branch's diff against the
    trunk (`git diff <trunk>...HEAD` when on a story branch); fall back to `git diff HEAD~1`
-   only when the change is known to be the last commit. `HEAD~1` is a fragile "last change"
-   heuristic — do not rely on it when other commits may sit between now and the story work.
+   only when the change is known to be the last commit. `HEAD~1` is fragile when other commits may sit between now and the story work.
 
-   **Resolve `<trunk>`** in this order, and never assume `main` first: `trunk_branch:` in
+   Resolve `<trunk>` in this order, never assuming `main` first: `trunk_branch:` in
    `_ck-code/tasks/SETTINGS.md` frontmatter → the remote default (`git symbolic-ref --short
    refs/remotes/origin/HEAD`, minus the `origin/` prefix) → `main`. The first non-empty
    value wins. Pre-resolved at load time:
@@ -146,7 +143,7 @@ gets one line saying that work is not on the trunk branch yet.
 
 ### F.3 Output Format
 
-**`## <Feature name>`**, then:
+`## <Feature name>`, then:
 
 1. **What it does** — 3–5 sentences on the user-facing outcome, then one bullet per story
    (`NN-SS — <title>` · status · one sentence on what it adds).
@@ -170,7 +167,7 @@ sent to fix, use /ck-code:verify <feature>.` It is prose, not a `NEXT:` directiv
 
 ## EPIC MODE — `--epic NN`
 
-Explains **intent, not implementation**: why the epic exists and what each of its stories is
+Explains intent, not implementation: why the epic exists and what each of its stories is
 for. No diffs, no code walkthrough, no verification commands — none of the STORY MODE
 sections apply here.
 
@@ -207,7 +204,7 @@ explains the plan, which is true whether or not any code exists yet.
 
 ### E.3 Output Format
 
-**`## Epic NN — <title>`**, then:
+`## Epic NN — <title>`, then:
 
 1. **Goal** — 2–4 sentences on the outcome this epic delivers and who it is for. Ground it
    in `EPIC.md` plus the feature doc; never restate the title back as a goal.
@@ -243,16 +240,12 @@ Supportive and encouraging (the user is learning); concrete and specific — nev
 
 ## RULES
 
-- **Never** call the `Skill` tool — this skill runs forked and read-only, and an Explore
-  fork has no write tools.
-- **Never** emit a `NEXT:` directive — explaining finished work implies no next step. This
-  is the one read-only skill with no hand-off
+- Never call the `Skill` tool — this skill runs forked and read-only.
+- Never emit a `NEXT:` directive — this is the one read-only skill with no hand-off
   ([`../../references/skill-invocation.md`](../../references/skill-invocation.md)).
-- **Never** reply that no request was given when `User request:` is non-empty — free text
+- Never reply that no request was given when `User request:` is non-empty — free text
   that is not a path or `--epic` is FEATURE MODE.
-- **Never** mix the modes — `--epic NN` produces no verification commands and no code
-  walkthrough; a story/file/concept argument produces no epic rollup.
-- **Never** guess a feature in FEATURE MODE — several or zero matches means list and stop.
-- **Never** guess which plan an `--epic NN` belongs to when the Glob matches more than one
-  folder — that is colliding epic numbers, and the fix is `/ck-code:migrate`.
-- **Always** output in English.
+- Never mix the modes — `--epic NN` produces no verification commands or code walkthrough; a story/file/concept argument produces no epic rollup.
+- Never guess a feature in FEATURE MODE — several or zero matches means list and stop.
+- Never guess which plan an `--epic NN` belongs to when the Glob matches more than one folder — the fix is `/ck-code:migrate`.
+- Always output in English.

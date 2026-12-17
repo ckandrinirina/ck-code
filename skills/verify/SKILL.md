@@ -28,7 +28,7 @@ retests them without asking, and leaves the user only what needs a person.
 
 The checklist is optional: only this skill creates it, never another skill or a plan step.
 
-**Every state change goes through `ck-checklist`** (commands in
+Every state change goes through `ck-checklist` (commands in
 [checklist-format.md](references/checklist-format.md)). This skill edits only Markdown bodies.
 
 `build` 8.5 checks one story as it lands. `verify` checks the assembled feature: the human
@@ -37,7 +37,7 @@ single story owns.
 
 References: [checklist-format.md](references/checklist-format.md) (the checklist
 contract) · [auto-mode.md](references/auto-mode.md) and
-[browser-tests.md](references/browser-tests.md) (read **only** with `--auto`) ·
+[browser-tests.md](references/browser-tests.md) (read only with `--auto`) ·
 [`data-model.md`](../../references/data-model.md) ·
 [`skill-invocation.md`](../../references/skill-invocation.md) ·
 [`workflow-map.md`](../../references/workflow-map.md).
@@ -55,13 +55,12 @@ Full matrix: [`workflow-map.md`](../../references/workflow-map.md#misuse-redirec
 
 Layout stamp: !`ck-stamp`
 
-`layout: v8` → **PASS**. Anything else runs the shared
-[version gate](../../references/version-gate.md) (HARD GATE). Never read or write project
-state before it passes.
+`layout: v8` → pass. Anything else runs the shared
+[version gate](../../references/version-gate.md). Never read or write project state before it passes.
 
 `LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout: print the
 [wrong-plugin BLOCK](../../references/version-gate.md#lite--wrong-plugin-block), naming the
-`/ck-code-lite:` command to use, and **stop**. Never offer to run `/ck-code:migrate` for it.
+`/ck-code-lite:` command to use, and stop. Never offer to run `/ck-code:migrate` for it.
 
 ## PHASE 1: RESOLVE SCOPE
 
@@ -92,8 +91,7 @@ goes to the user, whatever its `tester`.
 - the feature doc `_ck-code/docs/architecture/features/<slug>/index.md` (slug from the epics), for its
   `## Flows` and setup facts. Skip it if absent
 
-That batch is the whole of Phase 2's reading. Source files are read later, per item, in 3.2.
-Never dispatch a subagent and never explore the codebase here.
+That batch is all Phase 2 reads; source files come later, per item, in 3.2. Never dispatch a subagent or explore the codebase here.
 
 ### 2.2 Derive items
 
@@ -109,7 +107,7 @@ Never dispatch a subagent and never explore the codebase here.
 Create each new item with `ck-checklist new`, from the 2.1 batch alone: `--title`,
 `--stories`, `--source`, `--criterion` (the human-check line's exact text, without `- [ ]`),
 `--checks`, a one-line `--expected`, and `--recorded` for an already-ticked human check.
-It is detailed later in 3.2, when it comes up. Steps are click-and-look through the running
+It is detailed in 3.2, when it comes up. Steps are click-and-look through the running
 app. An automated test command is a valid step only for a headless surface, as `plan` 3.1
 allows.
 
@@ -118,7 +116,7 @@ allows.
 With no `CHECKLIST.md`, run `ck-checklist init _ck-code/tasks/<plan> --feature <slug> --title "<plan title>"`,
 then fill its `## Before you test` body. With one, apply the refresh merge rules. Both are in
 [checklist-format.md](references/checklist-format.md). Items come from 2.2 through `ck-checklist new`.
-Then print `ck-checklist summary` as it outputs it: counts, **Retest**, **Waiting on fix**, session.
+Then print `ck-checklist summary` as it outputs it: counts, Retest, Waiting on fix, session.
 
 ## PHASE 3: RUN THE SESSION
 
@@ -138,7 +136,7 @@ Print the index's `## Before you test` steps once. Then `ck-checklist next _ck-c
 gives the items in order: Retest, then `todo` and `blocked` (plus `pass` and `skip` with
 `--all`, a full retest after a refactor or before a release), epic by epic with journeys last,
 by `C-NN` within an epic, only epic `NN` with `--epic`. When the next item opens a new epic,
-say so in one line (`Epic 42 — <title>`) before printing it. Items **Waiting on fix** and items already answered this session never come up.
+say so in one line (`Epic 42 — <title>`) before printing it. Items Waiting on fix and items already answered this session never come up.
 Never reorder or pick items by hand.
 
 ### 3.2 Detail, then ask
@@ -150,8 +148,8 @@ stories' `files:` directly, in one parallel batch, plus a targeted `grep` for a 
 they do not show. Read nothing else, and never dispatch a subagent. A tester who has never seen
 the code must be able to run the item alone, and the item stays terse: exact, never wordy.
 
-Print the two items **in full**, every field exactly as the checklist has it. Never
-shorten, merge or paraphrase steps when printing. Then **one** `AskUserQuestion` with one
+Print the two items in full, every field exactly as the checklist has it; never
+shorten, merge or paraphrase steps. Then one `AskUserQuestion` with one
 question per item: **PASS** · **ISSUE** (describe what you saw) · **BLOCKED** (say what is
 missing) · **SKIP**. An ISSUE or BLOCKED answer with no description gets one plain follow-up
 asking for it. Never record an issue without the tester's own words.
@@ -177,8 +175,7 @@ git add _ck-code/tasks/2026-09-24_ariary-paid-games/CHECKLIST.md _ck-code/tasks/
 git commit -m "chore(tasks): record manual verification for ariary-paid-games"
 ```
 
-Committing after each batch is what makes every later hand-off safe to **Skip** and every
-session resumable.
+Committing after each batch keeps every hand-off safe to Skip and every session resumable.
 
 ### 3.4 Hand an issue to `fix`
 
@@ -216,31 +213,19 @@ the command to resume is `/ck-code:verify _ck-code/tasks/<plan>`, `--all` retest
 
 ## RULES
 
-- **Never** write the checklist anywhere but `_ck-code/tasks/<plan>/CHECKLIST.md` and
-  `_ck-code/tasks/<plan>/checklist/`, and never under any format but [checklist-format.md](references/checklist-format.md).
-- **Never** edit checklist frontmatter by hand. IDs, statuses, results, ticks and the session
-  go through `ck-checklist`; this skill writes only Markdown bodies.
-- **Never** create a checklist outside a `/ck-code:verify` run. It is optional.
-- **Never** delete, renumber or reuse a `C-NN`, or overwrite a recorded result on refresh.
-  Only a tester's answer in a session, or a `--recheck` the tester asked for, replaces a
-  result, and the previous one stays as `was`.
-- **Never** pick or reorder items by hand. The order is `ck-checklist next`'s.
-- **Never** record a result the tester did not give. The one exception is `record --auto`, under
-  `--auto`, with the output of a command or a browser test Claude really ran. Never mark an item
-  `pass` to close a session, and never loosen a browser test to make it pass.
-- **Never** edit a story beyond ticking the one human-check line a PASS covers. Status, bug
-  sections and Fix Plans are `fix`'s and `build`'s. Only `fix` sets `status: bug`.
-- **Never** diagnose or fix an issue here. Record it in the tester's words and hand it to `fix`.
-  Under `--auto`, never hand one off before every item was tested, and never push a fix.
-- **Never** hand off before the checklist and ticked stories are committed.
-- **Never** invent a screen, route, command or flow. Every step is grounded in a file read.
-- **Never** run an `--auto` step against production or any host the user did not name, and
-  never leave running what the run started.
-- **Never** print a vague step or outcome ("check it works", "displays correctly"). Every item
-  meets the detail standard before it is printed.
-- **Never** dispatch a subagent, and never read source beyond the current batch's stories'
-  `files:` plus a targeted `grep`. Detail is written just in time, two items at a time.
-- **Never** stage a generated view (`STORIES_INDEX.md`, `EPICS_INDEX.md`).
-- **Never** reference AI, Claude, or generated-by notes in a commit —
-  [full rule](../../references/no-ai-references.md).
-- **Always** output in English.
+- Never write the checklist anywhere but `_ck-code/tasks/<plan>/CHECKLIST.md` and `_ck-code/tasks/<plan>/checklist/`, nor under any format but [checklist-format.md](references/checklist-format.md).
+- Never edit checklist frontmatter by hand — IDs, statuses, results, ticks and the session go through `ck-checklist`.
+- Never create a checklist outside a `/ck-code:verify` run.
+- Never delete, renumber or reuse a `C-NN`, or overwrite a recorded result on refresh. Only a tester's answer in a session, or a `--recheck` the tester asked for, replaces a result; the previous one stays as `was`.
+- Never pick or reorder items by hand — `ck-checklist next`'s order.
+- Never record a result the tester did not give. The one exception is `record --auto`, under `--auto`, with the output of a command or browser test Claude really ran. Never mark an item `pass` to close a session, nor loosen a browser test to make it pass.
+- Never edit a story beyond ticking the one human-check line a PASS covers. Status, bug sections and Fix Plans are `fix`'s and `build`'s; only `fix` sets `status: bug`.
+- Never diagnose or fix an issue here — record it in the tester's words and hand it to `fix`. Under `--auto`, never hand one off before every item was tested, and never push a fix.
+- Never hand off before the checklist and ticked stories are committed.
+- Never invent a screen, route, command or flow — every step is grounded in a file read.
+- Never run an `--auto` step against production or any host the user did not name, nor leave running what the run started.
+- Never print a vague step or outcome ("check it works", "displays correctly") — every item meets the detail standard first.
+- Never dispatch a subagent, nor read source beyond the current batch's stories' `files:` plus a targeted `grep`; detail is written just in time, two items at a time.
+- Never stage a generated view (`STORIES_INDEX.md`, `EPICS_INDEX.md`).
+- Never reference AI, Claude, or generated-by notes in a commit — [full rule](../../references/no-ai-references.md).
+- Always output in English.

@@ -17,7 +17,7 @@ hooks:
 Implements stories from `_ck-code/tasks/` using Test-Driven Development, SOLID principles, and
 automated QA that runs in the background. Cycle: plan → test-drive one behaviour at a time (RED → GREEN, repeated) → refactor + prune tests → QA → complete.
 
-**Every story is implemented by a sub-agent — never in this context.** **One story** —
+Every story is implemented by a sub-agent — never in this context. **One story** —
 an explicit path, a single menu pick, or a hand-off from `/ck-code:fix` or
 `/ck-code:plan --quick` — runs Phase 1 here, then SINGLE-STORY DISPATCH ([single-story.md](references/single-story.md))
 hands the [story cycle](#the-story-cycle-phases-1786) to one solo agent on its own branch;
@@ -41,7 +41,7 @@ References for this context, each read only at the step that needs it, never up 
 ## ROUTING CHECK (do first)
 
 This skill **TDD-implements stories** from `_ck-code/tasks/`. If the request is actually
-something else, STOP and hand off per
+something else, stop and hand off per
 [`skill-invocation.md`](../../references/skill-invocation.md) — one question, arguments
 already filled, never a command the user must retype:
 
@@ -90,12 +90,7 @@ and the QUICK ROUTE); **two or more stories, or `--epic NN`** → `Read`
 
 ## PROGRESS TRACKING
 
-Open a task list as the **first action of Phase 0** — one task per phase (`TaskCreate`;
-`TodoWrite` only where the session has no `TaskCreate`) this run will
-actually execute — then flip each to `in_progress` when it starts and `completed` when its
-gate passes. Drop a phase that mode routing skips; never leave it pending. A long run's only
-view into where it is comes from this list, so update it as you go and never batch the
-updates to the end.
+Open a task list as the first action of Phase 0 — one task per phase this run will execute (`TaskCreate`, or `TodoWrite` where there is none). Mark each `in_progress` when it starts and `completed` when its gate passes, as you go; drop any phase mode routing skips.
 
 ## TOOL-CALL DISCIPLINE
 
@@ -110,18 +105,18 @@ run-once `ck-qa` logs, story versus area scope) lives in
 
 ## PHASE 0: VERSION GATE (hard, before any project read/write)
 
-The stamp is injected at skill-load time — **do not spend a `Read` on it**:
+The stamp is injected at skill-load time — do not `Read` it:
 
 Layout stamp: !`ck-stamp`
 
 Reads `layout: v8` → **PASS**, proceed. Anything else (including `ABSENT`) → run the
-shared [version gate](../../references/version-gate.md) (HARD GATE) — it detects an older
+shared [version gate](../../references/version-gate.md) — it detects an older
 or newer layout, offers `/ck-code:migrate` (older only), and stamps a greenfield project. Never read or write project state before
 this PASSes.
 
 `LITE — …PLAN.md` → a ck-code-lite project, so the wrong plugin, not an old layout:
 [redirect to ck-code-lite](../../references/version-gate.md#lite--redirect-to-ck-code-lite) —
-print its `↪` line, run `ck-code-lite:build` with only the `T-NN`, `--waves`, `--auto`, `--quick` and `--full` arguments, and **stop**. Never offer to run `/ck-code:migrate` for it.
+print its `↪` line, run `ck-code-lite:build` with only the `T-NN`, `--waves`, `--auto`, `--quick` and `--full` arguments, and stop. Never offer to run `/ck-code:migrate` for it.
 
 ---
 
@@ -157,8 +152,7 @@ Explicit **story IDs** or `--epic NN` instead of a path skip to
 
 **1.2.0 Epic gate (read `_ck-code/tasks/EPICS_INDEX.md` FIRST).** Before any story index, run
 the epic-selection gate in [`epics-index.md`](../../references/epics-index.md) — it
-owns the regenerate condition, the unfinished-set rule, and the 0/1/2/>2 branches; do not
-restate them here. The chosen epic's `Plan` + `NN` scope the story index read below.
+owns the regenerate condition, the unfinished-set rule, and the 0/1/2/>2 branches. The chosen epic's `Plan` + `NN` scope the story index read below.
 Interactive mode only — explicit `$ARGUMENTS` skips this.
 
 1. Read the chosen epic's `_ck-code/tasks/<Plan>/STORIES_INDEX.md` and filter to its epic `NN`.
@@ -209,13 +203,13 @@ Technical Notes reference it explicitly.
   **Fix Plan** (not the acceptance criteria) is the work; the failing reproduction test `fix`
   left is the RED target; completion fills the Bug Report **Resolution** and restores
   `prior_status` instead of writing an Implementation Summary. If `status: bug` but there is
-  no `DIAGNOSED` Bug Report, STOP — tell the user to run `/ck-code:fix <story>` (the tree
+  no `DIAGNOSED` Bug Report, stop — tell the user to run `/ck-code:fix <story>` (the tree
   drifted from diagnosis). Skip the epic-wave hint (1.4).
 - **Story Mode** — normal fresh-story implementation. Continue below.
 
 ### 1.4 Epic-Wave Hint (explicit-path only, no question)
 
-Runs ONLY for an explicit `$ARGUMENTS` story path — **skip** when the 1.2 menu ran, in
+Runs only for an explicit `$ARGUMENTS` story path — skip when the 1.2 menu ran, in
 Bug-Fix Mode, under `--auto`, or non-interactively. Never ask and never auto-pull
 parallel-safe peers: an explicit single-story request is respected, and batch routing
 belongs to the 1.2 menu.
@@ -238,8 +232,7 @@ for the account running the build:
 gh issue edit <n> --add-assignee @me
 ```
 
-`--add-assignee` is additive — an assignee already on the issue is never removed, so a
-teammate's claim survives. The call is never fatal: no `gh` auth, no GitHub remote, or an
+`--add-assignee` is additive — an existing assignee is never removed. The call is never fatal: no `gh` auth, no GitHub remote, or an
 account GitHub refuses to assign (assignees need repo access) is one reported line, then
 carry on building.
 
@@ -253,7 +246,7 @@ builder never repeats it.
 ### 1.6 Set Status → in-progress (frontmatter + regenerate)
 
 **Bug-Fix Mode:** skip this phase — the story stays `bug` through the fix and is restored
-to `prior_status` at 8.6 by the builder. Do NOT flip `bug → in-progress`.
+to `prior_status` at 8.6 by the builder. Never flip `bug → in-progress`.
 
 One call flips the frontmatter and regenerates both views:
 
@@ -262,10 +255,9 @@ ck-story set <story-path> status=in-progress
 ```
 
 `ck-story` validates the value against the `status` enum, writes the `status:` line, then
-runs `ck-index` and `ck-project sync` for that story's plan — the three steps that must
-never be half-done. That is the whole mutation: the generator recomputes every view from
-frontmatter, so there is no index cell, `EPIC.md`, or rollup to touch, and the views are
-never staged (they are gitignored). The board is one more generated view
+runs `ck-index` and `ck-project sync` for that story's plan — never half-done. That is the
+whole mutation: every view is regenerated from frontmatter, so there is no index cell,
+`EPIC.md`, or rollup to touch, and the views are never staged. The board is one more generated view
 ([`github-projects.md`](../../references/github-projects.md)): `ck-project` is a no-op when
 the project has no `_ck-code/tasks/SETTINGS.md` or `github_issues` is off, and a board failure never
 blocks the build — report it and continue. Because this flip happens before dispatch (here, or
@@ -289,7 +281,7 @@ and 8.7 (the ship hand-off), below.
 
 ## 3.5 BASE BRANCH — Confirm Plan + Base Branch (single gate)
 
-**Never start on whatever branch this run was launched from.** Resolve the base first, in one
+Never start on whatever branch this run was launched from. Resolve the base first, in one
 batched call. The integration level is the **plan's**, read from its record — this skill never
 asks for it (`plan` sets it once; `/ck-code:config integration` changes it):
 
@@ -308,7 +300,7 @@ The level derives the base: `story` → `<trunk>`; `epic` → `epic/<NN>-<slug>`
 ([`branch-topology.md`](../../references/branch-topology.md#start-point--the-base-a-new-story-branch-is-cut-from))
 returns the suggested base; that section also owns the four signals that change it — an open
 epic PR the story would silently join, a base behind its remote, another story's branch
-checked out, and "I don't want this on `<trunk>`". Do not restate them here; run them.
+checked out, and "I don't want this on `<trunk>`". Run them.
 
 Present the plan **and** `Base: <branch> — <reason>` (template in
 [output-blocks.md](references/output-blocks.md)), then ask **one** `AskUserQuestion` that
@@ -325,12 +317,11 @@ this project, and always keep **Adjust plan** last (the user can type any other 
 | **Current branch `<name>`** | `<name>` is a legal base (`resolve_base` step 3) | ship commits here. **Never** offered for `main`/`develop`/`<trunk>`, nor for another story's branch |
 | **Adjust plan** | always | revise the plan, then re-ask |
 
-**The base follows the level; build never changes the level.** An objection to the derived base
+The base follows the level; build never changes the level. An objection to the derived base
 — wanting this work off `<trunk>` under a `story`-level plan, or straight onto `<trunk>` under an
 `epic`/`plan`-level plan — is a level change, not a base pick: name
 `/ck-code:config integration _ck-code/tasks/<Plan> <epic|plan>` (or `story`), and stop. When build is
-re-run, 3.5 re-resolves the base from the new level. A hand-picked base with a stale level leaves
-`ship` opening the PR against the wrong target.
+re-run, 3.5 re-resolves the base from the new level.
 
 Record the chosen branch — the ship phase reuses it (no second branch prompt). Nothing is
 touched in Phase 4 until this gate returns a branch. **SINGLE-STORY DISPATCH runs this base
@@ -353,15 +344,14 @@ ship choice is already known here, so asking it separately costs a needless roun
 1. "Manual test result?" → `PASS` / `ISSUES`.
 2. "If it passes, ship now?" → `SHIP` / `SKIP`.
 
-Q2's answer is **used only when Q1 is `PASS`** — on `ISSUES` discard it and go to 8.5.3
-(re-ask both after the fix loop). This is the only place the two gates merge; never
-pre-ask a gate whose outcome could change the work in between.
+Q2's answer is used only when Q1 is `PASS` — on `ISSUES` discard it and go to 8.5.3
+(re-ask both after the fix loop). Never pre-ask a gate whose outcome could change the work in between.
 
 **8.5.2** On `PASS` → proceed to 8.6, then apply the Q2 answer at 8.7 without re-asking.
 
 **8.5.3** On `ISSUES` → enter the Bug-Fix Sub-Loop (eight ordered steps in
 [completion.md](references/completion.md) § 8.5.3): regression test (red) → minimum fix
-(green) → **mandatory** re-run of Phase 6, its own check, and S5 → mark the `## Manual-Test Bugs` entry
+(green) → re-run of Phase 6 (mandatory), its own check, and S5 → mark the `## Manual-Test Bugs` entry
 `FIXED` → re-prompt at 8.5.1. **Cap = 3 cycles**; on the 3rd, escalate `FIX MANUALLY / ACCEPT
 AS-IS / ABORT` (template in [examples.md](references/examples.md)). Never continue past 3.
 
@@ -371,7 +361,7 @@ AS-IS / ABORT` (template in [examples.md](references/examples.md)). Never contin
 `ck-sub guide` and follow it first: it lands their branches here, and
 archives each one once nothing of it can be lost.
 
-Apply the ship answer already collected at 8.5.1 Q2 — **do not ask again**: **SHIP** —
+Apply the ship answer already collected at 8.5.1 Q2 — do not ask again: **SHIP** —
 hand off to `/ck-code:ship` with the story file path per
 [`skill-invocation.md`](../../references/skill-invocation.md) (handles branch, staging,
 commit, PR, and GitHub Issue updates); **SKIP** — don't commit yet; remind the user they can run
@@ -390,10 +380,10 @@ lines in the report. "A run is still going" → run it when that run's notificat
 
 ## PARALLEL MODE
 
-Two or more stories, or `--epic NN`: **first action, mandatory — `Read`
-[parallel-mode.md](references/parallel-mode.md)**. It owns the dispatch shapes (fan-out, solo), the
-P1–P9 steps with each step's non-negotiable, the `--auto` table, its hard gates and rules. Nothing here
-substitutes for it. This context decides, verifies and merges; it never builds, tests or reads source.
+Two or more stories, or `--epic NN`: first action — `Read`
+[parallel-mode.md](references/parallel-mode.md). It owns the dispatch shapes (fan-out, solo), the
+P1–P9 steps with each step's non-negotiable, the `--auto` table, its hard gates and rules. This
+context decides, verifies and merges; it never builds, tests or reads source.
 
 ---
 
@@ -418,35 +408,29 @@ Each gate's full text sits in the section it names.
 - **Heavy / background tests / background run** — [heavy-tests.md](../../references/heavy-tests.md), [background-tests.md](../../references/background-tests.md), [qa-lane.md](../../references/qa-lane.md): a declared suite never runs in a build; `ck-headless` before dispatch; every test through `ck-qa`; nothing leaves the machine without `ck-qa gate` GREEN or NONE.
 - **3.5** — plan and base confirmed in one gate before any code (single-story: base only, at S2); the base derives from the plan's `integration:`, never from the launch branch, never `main`/`develop`; the level is never asked here.
 - **8.5** — manual-test gate; bug-fix loop cap = 3; deferred, never dropped, under `--auto`.
-- **1.3.5 (Bug-Fix Mode)** — only the recorded Fix Plan; the repro test is the RED target; restore `prior_status`. `status: bug` without a `DIAGNOSED` Bug Report → STOP, run `/ck-code:fix`.
+- **1.3.5 (Bug-Fix Mode)** — only the recorded Fix Plan; the repro test is the RED target; restore `prior_status`. `status: bug` without a `DIAGNOSED` Bug Report → stop, run `/ck-code:fix`.
 
 ## RULES
 
-- **Never skip 1.0 because `ck-epic` is not found** — re-run it as `"${CLAUDE_PLUGIN_ROOT}"/bin/ck-epic resolve`; a skipped resolve builds on an epic number another plan already owns.
-- **Never store status anywhere but story frontmatter**, and never hand-edit `STORIES_INDEX.md`
-  or `EPICS_INDEX.md` — run `ck-story set <story-path> status=<value>`, which writes the field and regenerates
-  in the same phase ([`github-projects.md`](../../references/github-projects.md)).
-- **Never stage or commit a generated view** — both indexes are gitignored and disposable. Commits carry story
-  files (and `OVERVIEW.md` when the level changed), never views.
-- **Never edit `EPIC.md` or `OVERVIEW.md` by hand** — the plan's level changes only through
-  `ck-plan set _ck-code/tasks/<Plan> integration=<level>` (build writes it only at the PARALLEL MODE P3
-  switch; 3.5 names `/ck-code:config integration` instead), followed by `ck-project sync _ck-code/tasks/<Plan>` in the **same phase**; `pr:`/`delivery:`
-  belong to `ship`.
-- **Always relay `ck-index: WARN` lines** — a skipped story is invisible in every generated view while its file still exists ([stories-index.md](../../references/stories-index.md)).
-- **Never write a delta/journal doc** — commits are the history.
-- **Never reference AI, Claude, or generated-by notes** in a commit, branch name, or any git artefact — [full rule](../../references/no-ai-references.md).
-- **Never derive "done" from an agent's self-report** — derive it from git, the review and the background run.
-- **Never end a run without `ck-qa tidy`** (8.8; P9 in parallel), and never remove a container, volume or image with `docker` by hand — what is not provably the tests' belongs to the user.
-- **Never wait on a suite, a build or a lint while there is other work** — start it, move on, act on its notification ([qa-lane.md](../../references/qa-lane.md)). Never end a run calling it finished while one is pending.
-- **Never let an issue claim block the build, and never remove an existing assignee** — 1.5 (and P4 for a wave) is best-effort `--add-assignee`; a `gh` failure is one reported line.
-- **Never treat the checked-out branch as the base**, and never keep work off `<trunk>` by picking a different base — resolve it (3.5); an objection is a level change: name `/ck-code:config integration _ck-code/tasks/<Plan> <level>` and stop, or `ship` targets `<trunk>` from the stored level regardless ([`branch-topology.md`](../../references/branch-topology.md#start-point--the-base-a-new-story-branch-is-cut-from)).
-- **Never run a story-scope check without an area-scope run after it** — P8 once per wave, the single-story run on the story that completes its epic and on every story at level `story`. Never narrow P8 below area scope, and never scope lint, typecheck or build. Scope comes from `ck-affected`, never from reading imports; it prints FULL for repo-root config, migrations, fixtures, env files or a bare lockfile ([§ Affected tests](references/qa-scope.md#affected-tests--the-story-level-test-command)).
-- **Never `find /` or search outside the repo.**
-- **Never run a heavy suite in a build or a QA pass** ([heavy-tests.md](../../references/heavy-tests.md)) — only the file the story wrote or edited, and never mark a story done on a spec no run has passed.
-- **Never let a test open a window in front of the user** — convert every `ck-headless` hit before story code, never ask whether to, and never run an e2e command outside `ck-qa` ([background-tests.md](../../references/background-tests.md)).
-- **Never ask under `--auto`, and never ship, promote or push under it** — every question takes its recommended answer, announced; the manual test is deferred to the final checklist and `/ck-code:verify`, never dropped. Hard stops still stop the run; they are reported, not asked ([parallel-mode.md § Auto mode](references/parallel-mode.md#auto-mode----auto)).
-- **Never hand a builder this skill** — every dispatch names [story-cycle.md](references/story-cycle.md) by absolute path.
-- **Never implement a story in an orchestrating context** — one story goes to SINGLE-STORY DISPATCH, several to PARALLEL MODE; the only inline path is a context with no `Agent` tool.
+- Never skip 1.0 because `ck-epic` is not found — re-run it as `"${CLAUDE_PLUGIN_ROOT}"/bin/ck-epic resolve`; a skipped resolve builds on an epic number another plan already owns.
+- Never store status outside story frontmatter, and never hand-edit `STORIES_INDEX.md` or `EPICS_INDEX.md` — `ck-story set <story-path> status=<value>` writes and regenerates in the same phase ([`github-projects.md`](../../references/github-projects.md)).
+- Never stage or commit a generated view (gitignored) — commits carry story files (and `OVERVIEW.md` when the level changed).
+- Never edit `EPIC.md` or `OVERVIEW.md` by hand — the level changes only through `ck-plan set _ck-code/tasks/<Plan> integration=<level>` (build writes it only at the PARALLEL MODE P3 switch; 3.5 names `/ck-code:config integration` instead), followed by `ck-project sync _ck-code/tasks/<Plan>` in the same phase; `pr:`/`delivery:` belong to `ship`.
+- Always relay `ck-index: WARN` lines — a skipped story is invisible in every generated view ([stories-index.md](../../references/stories-index.md)).
+- Never write a delta/journal doc — commits are the history.
+- Never reference AI, Claude, or generated-by notes in a commit, branch name, or any git artefact — [full rule](../../references/no-ai-references.md).
+- Never derive "done" from an agent's self-report — derive it from git, the review and the background run.
+- Never end a run without `ck-qa tidy` (8.8; P9 in parallel), and never remove a container, volume or image with `docker` by hand — what is not provably the tests' belongs to the user.
+- Never wait on a suite, a build or a lint while there is other work — start it, move on, act on its notification ([qa-lane.md](../../references/qa-lane.md)); never end a run calling it finished while one is pending.
+- Never let an issue claim block the build, and never remove an existing assignee — 1.5 (P4 for a wave) is best-effort `--add-assignee`; a `gh` failure is one reported line.
+- Never treat the checked-out branch as the base, and never keep work off `<trunk>` by picking a different base — resolve it (3.5); an objection is a level change: name `/ck-code:config integration _ck-code/tasks/<Plan> <level>` and stop ([`branch-topology.md`](../../references/branch-topology.md#start-point--the-base-a-new-story-branch-is-cut-from)).
+- Never run a story-scope check without an area-scope run after it — P8 once per wave, the single-story run on the story that completes its epic and on every story at level `story`. Never narrow P8 below area scope, and never scope lint, typecheck or build. Scope comes from `ck-affected`, never from reading imports; it prints FULL for repo-root config, migrations, fixtures, env files or a bare lockfile ([§ Affected tests](references/qa-scope.md#affected-tests--the-story-level-test-command)).
+- Never `find /` or search outside the repo.
+- Never run a heavy suite in a build or a QA pass ([heavy-tests.md](../../references/heavy-tests.md)) — only the file the story wrote or edited, and never mark a story done on a spec no run has passed.
+- Never let a test open a window in front of the user — convert every `ck-headless` hit before story code, never ask whether to, and never run an e2e command outside `ck-qa` ([background-tests.md](../../references/background-tests.md)).
+- Never ask under `--auto`, and never ship, promote or push under it — every question takes its recommended answer, announced; the manual test is deferred to the final checklist and `/ck-code:verify`; hard stops still stop the run and are reported, not asked ([parallel-mode.md § Auto mode](references/parallel-mode.md#auto-mode----auto)).
+- Never hand a builder this skill — every dispatch names [story-cycle.md](references/story-cycle.md) by absolute path.
+- Never implement a story in an orchestrating context — one story goes to SINGLE-STORY DISPATCH, several to PARALLEL MODE; the only inline path is a context with no `Agent` tool.
 - Story frontmatter is the source of truth. All output is English regardless of story language.
 
 ## NEXT
