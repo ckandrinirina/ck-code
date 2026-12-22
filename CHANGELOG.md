@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.7.1] — 2026-12-22
+
+### Fixed
+- **build, design, fix, init, migrate, plan, release, ship, spec, team**: on Claude 5 models (Opus/Sonnet 5.6 included) there is no `TaskCreate` or `TodoWrite` unless `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` is set; each skill now skips its task list then, instead of searching for a tool that is not there.
+- **native-commands**: refreshed for Claude Code 2.1.354 and Opus/Sonnet 5.6 — `/fast` on Opus 5.6, effort starting at medium on the 5.6 models (Shift+Up/Down), `/goal` up to 8,000 characters, `/code-review`'s `--stack`, `--include-nits`/`--include-pre-existing` and finding labels, and the task-tools setting.
+- **README**: the task board names the `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` setting it needs on Claude 5 models.
+
 ## [8.7.0] — 2026-12-17 (LTS)
 
 Long-term-support release: the skills rewritten for current Claude models. No behaviour change.
