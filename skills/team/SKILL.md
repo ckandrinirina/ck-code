@@ -42,7 +42,7 @@ not show. Both are **merge-safe** (see
 
 ## PROGRESS TRACKING
 
-Open a task list as the first action of Phase 0 — one task per phase this run will execute (`TaskCreate`, or `TodoWrite` where there is none). Mark each `in_progress` when it starts and `completed` when its gate passes, as you go; drop any phase mode routing skips.
+Open a task list as the first action of Phase 0 — one task per phase this run will execute (`TaskCreate`, or `TodoWrite` where there is none; with neither, the default on Claude 5 models, skip it and never search for them). Mark each `in_progress` when it starts and `completed` when its gate passes, as you go; drop any phase mode routing skips.
 
 ## PHASE 0: VERSION GATE
 

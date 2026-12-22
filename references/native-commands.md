@@ -17,12 +17,15 @@ until a fast/cheap verifier model confirms it holds — no manual re-prompting. 
 | `build` PARALLEL MODE wave | `/goal "every story in epic NN reaches done with green tests"` |
 
 Token note: the verifier runs on a cheap model, so `/goal` is *cheaper* than re-prompting
-each turn yourself. One goal per session; run `/goal` with no argument to see turns/tokens spent.
+each turn yourself. One goal per session, up to 8,000 characters (CC ≥ 2.1.354); run `/goal` with
+no argument to see turns/tokens spent.
 
 ## `/fast` — faster Opus output (user toggle only)
 
 `/fast` (or `"fastMode": true` in `~/.claude/settings.json`) routes through a faster
-serving path — same Opus model (available on Opus 5 and 4.x), quicker output. **A plugin
+serving path — same Opus model, quicker output. Opus 5.6 runs fast only where your provider serves it fast:
+elsewhere a new session with fast mode on stays on Opus 5.5 until you pick Opus 5.6 in `/model`
+(CC ≥ 2.1.354). **A plugin
 cannot enable it for you.** Use it intelligently:
 
 | Situation | `/fast`? |
@@ -43,6 +46,10 @@ of your session model. Neither lever can reach `/fast`, which is a serving path,
 **effort level**: `low`/`medium` return fewer high-confidence findings, `high`/`max` widen
 coverage, and `ultra` runs a deep multi-agent review in the cloud. With no level it reuses the
 last one you typed, so you set it once per session.
+Below `max`, on Opus 5.5 and later and on Fable, it looks for missed bugs and hides minor and
+pre-existing findings: `--include-nits` and `--include-pre-existing` bring them back. A finding is
+labelled when it is about security or your `REVIEW.md`; any finding with no label is important.
+`--stack` reviews a stacked branch and the branches under it in one run (CC ≥ 2.1.352).
 
 | ck-code phase | Suggested call |
 |---|---|
@@ -108,8 +115,9 @@ each scheduled run (Claude Code ≥ 2.1.325). To let one run unattended, add it 
 - **`/rewind`** — roll code+conversation back to a checkpoint; useful before a risky refactor in `build` Phase 6.
 - **`/compact`** — compress history with a focus hint. The mod already runs it at good moments
   ([README](../README.md#the-ck-code-mod)) and adds what a ck-code session must keep to every compaction.
-- **`/effort`** — your baseline level. It is now saved **per model**, so switching models keeps
-  each one's setting. A skill's own `effort:` frontmatter still overrides it for that turn.
+- **`/effort`** — your baseline level, saved **per model**, so switching models keeps each one's
+  setting. Opus 5.6 and Sonnet 5.6 start at `medium`: a level saved for 5.5 does not carry over
+  (CC ≥ 2.1.354). Shift+Up/Down sets it from the prompt. A skill's own `effort:` frontmatter still overrides it for that turn.
 - **`/config` → Output style "Concise"** — built-in style that leads with results and skips
   narration. Pairs well with `track`, `guide`, and `explain`, which are already terse by design.
 - **`/plugin`** — where ck-code's own settings live (model-tier overrides; see `userConfig` in
@@ -133,6 +141,6 @@ reason a skill must **never** hardcode an `rtk` prefix: [`rtk.md`](rtk.md).
 | Approving each `git`/`gh` call during `build`/`ship` | `allowed-tools` pre-approves them for the invoking turn |
 | `cat _ck-code/tasks/VERSION.md` before a skill runs | injected into the skill at load time via `` !`…` `` — Phase 0 costs no turn |
 | `git commit` without an AI trailer | a skill-scoped `PreToolUse` hook blocks the commit if one is present |
-| Tracking which build phase you are in | `TodoWrite` — one todo per phase, updated as it runs |
+| Tracking which build phase you are in | a task list (`TaskCreate`) — one task per phase, updated as it runs. Claude 5 models have no task tools unless `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` is set in `settings.json` `env`; without it the skills skip the list |
 | Setting a subagent's effort or cache TTL | ck-code's registered agents pin `effort:` and `experimental.cacheTtl:` in their own frontmatter — `story-implementer` and `qa-validator` hold a 1-hour prompt cache so a repeated wave dispatch does not re-cache; `conflict-analyzer` also sets `omitClaudeMd: true`, since a git-only dry-run needs no CLAUDE.md |
 | Re-running a slow suite to see more of its output | `ck-qa` logs each suite, lint, typecheck or e2e run once and reuses a pass on an unchanged tree; agents read slices of the log ([`rtk.md`](rtk.md#qa-runs-go-through-ck-qa)) |
