@@ -15,6 +15,8 @@
 //   cost guard         caps effort at high, gates Fable on the user, cheap default subagent model
 //   ui.notify          a desktop notification when a build run finishes or needs the person
 //   session.compact    compacts at a good moment, and says what any compaction keeps (compact.ts)
+//   chat title         names the chat after its story, epic or task (title.ts, chat.ts)
+//   Summary            a button and /ck-summary: what this chat builds, in a panel (summary.tsx)
 //   agent.*            an agents-pane row opens that agent's transcript
 //   Placeholder, Ask   the next command in the empty prompt; what a git or gh command does
 //   look               flat-glyph tool rows and groups, workflow words (look.tsx, theme.ts)
@@ -28,6 +30,10 @@ import type { EngineInterface, Register } from "claude-code";
 import type { CkAgentRow, CkBand, CkBoard, CkVerify } from "../../types";
 import { registerUpdateCheck, startUpdateCheck } from "./update";
 import { askNote } from "./ask";
+import { projectKind, projectRoot, script } from "./project";
+import { pressSummary, registerSummary } from "./summary";
+import type { SummaryConfig } from "./summary";
+import { registerTitle } from "./title";
 import {
   armIdle,
   compactIfDue,
@@ -61,7 +67,6 @@ import {
   handoffText,
   hideCommand,
   isLive,
-  isLiteLayout,
   isWaveRunOver,
   isRoutable,
   openStoryIds,
@@ -122,6 +127,7 @@ let compactAt = parseCompactAt(undefined);
 let notifyOn = true;
 let costGuardOn = true;
 let themeOn = true;
+let titlesOn = true;
 let lookRoot = "";
 let quietTimer: { cancel: () => void } | undefined;
 // A builder's label on the task board, by agent id: its Agent call's description.
@@ -153,6 +159,8 @@ let progressOf = new Map<string, string>();
 let progressPolls = 0;
 let isProbing = false;
 
+const summary: SummaryConfig = { pane: "ck-summary", command: "ck-summary" };
+
 type Turn = {
   at: number;
   skill: string;
@@ -173,88 +181,7 @@ const compaction: CompactConfig = {
   },
 };
 
-// ---- project probes ------------------------------------------------------------------
-
-// Kept word for word in both plugins' mods. The project is the nearest folder, from the
-// session's cwd up, holding _ck-code-lite/, _ck-code/ or a pre-v8 tasks/ (see preV8Marker) — never past the repository's top (.git) — so a
-// shell cd into a subfolder keeps the band, the routing and the guards.
-async function projectRoot($: EngineInterface): Promise<string> {
-  const cwd = await $.session.cwd();
-  for (let dir = cwd; ;) {
-    if (
-      (await $.fs.exists(`${dir}/_ck-code-lite`)) ||
-      (await $.fs.exists(`${dir}/_ck-code`)) ||
-      (await preV8Marker($, dir))
-    )
-      return dir;
-    const up = dir.replace(/\/[^/]+$/, "");
-    if ((await $.fs.exists(`${dir}/.git`)) || up === dir || up === "")
-      return cwd;
-    dir = up;
-  }
-}
-
-// A pre-v8 project keeps tasks/ and docs/ at its root. A bare tasks/ or docs/ folder is
-// every monorepo package's own, so it counts only with a stamp, a lite plan or a plan's
-// epics folder beside it.
-async function preV8Marker($: EngineInterface, dir: string): Promise<boolean> {
-  if (
-    (await $.fs.exists(`${dir}/tasks/VERSION.md`)) ||
-    (await $.fs.exists(`${dir}/tasks/PLAN.md`))
-  )
-    return true;
-  if (!(await $.fs.exists(`${dir}/tasks`))) return false;
-  for (const entry of await $.fs.list(`${dir}/tasks`)) {
-    if (entry.kind === "dir" && (await $.fs.exists(`${dir}/tasks/${entry.name}/epics`)))
-      return true;
-  }
-  return false;
-}
-
-// A lite layout (isLiteLayout, shared with ck-code-lite's mod and the skills' plugin guards)
-// is ck-code-lite's, and that plugin owns it. Otherwise a ck-code project has a stamp,
-// _ck-code/docs/architecture, _ck-code/docs/specs or a _ck-code/tasks/<plan>/epics. Each
-// marker is its current path or the pre-v8 root one, so a project not yet moved keeps its
-// owner until /ck-code:migrate moves it.
-async function projectKind($: EngineInterface): Promise<ProjectKind> {
-  const root = await projectRoot($);
-  const preV8 = await preV8Marker($, root);
-  const either = async (now: string, before: string) =>
-    (await $.fs.exists(`${root}/${now}`)) ||
-    (preV8 && (await $.fs.exists(`${root}/${before}`)));
-  const stamp = await either("_ck-code/tasks/VERSION.md", "tasks/VERSION.md");
-  const architectureDir = await either("_ck-code/docs/architecture", "docs/architecture");
-  const lite = isLiteLayout({
-    stamp,
-    plan: await either("_ck-code-lite/tasks/PLAN.md", "tasks/PLAN.md"),
-    architectureDir,
-    // a root docs/ARCHITECTURE.md is the project's own: a pre-1.28 lite project is caught by its plan
-    architectureDoc: await $.fs.exists(`${root}/_ck-code-lite/docs/ARCHITECTURE.md`),
-  });
-  if (lite) return "lite";
-  if (stamp || architectureDir) return "code";
-  if (await either("_ck-code/docs/specs", "docs/specs")) return "code";
-  for (const tasks of ["_ck-code/tasks", "tasks"]) {
-    if (!(await $.fs.exists(`${root}/${tasks}`))) continue;
-    for (const entry of await $.fs.list(`${root}/${tasks}`)) {
-      if (entry.kind === "dir" && (await $.fs.exists(`${root}/${tasks}/${entry.name}/epics`)))
-        return "code";
-    }
-  }
-  return "none";
-}
-
-async function script(
-  $: EngineInterface,
-  name: string,
-  args: readonly string[],
-  timeoutMs = 60_000,
-) {
-  return $.process.run([`${$.plugin.root}/scripts/${name}`, ...args], {
-    cwd: await projectRoot($),
-    timeoutMs,
-  });
-}
+// ---- project probes (project.ts) -----------------------------------------------------
 
 // Every plan's STORIES_INDEX.md, read after ck-view has regenerated the views.
 async function loadStories($: EngineInterface): Promise<StoryRow[]> {
@@ -745,12 +672,16 @@ export const register: Register = (on, options) => {
   costGuardOn = options.cost_guard !== false;
   themeOn = options.theme !== false;
   updateOn = options.update_check !== false;
+  titlesOn = options.chat_titles !== false;
   registerUpdateCheck(on);
 
   registerLook(on, {
     isOurs: () => themeOn && lastKind === "code",
     root: () => lookRoot,
   });
+
+  registerTitle(on, { plugin: "ck-code", isOn: () => titlesOn });
+  registerSummary(on, summary);
 
   on("session.start", async ($, e, next) => {
     await startUpdateCheck($, updateOn);
@@ -778,6 +709,12 @@ export const register: Register = (on, options) => {
       description:
         "Walk the ck-code manual-test checklist in a pane with buttons",
       argumentHint: "[_ck-code/tasks/<plan>]",
+    });
+    await $.command.register({
+      name: "ck-summary",
+      description: "What this chat builds: goal, criteria, steps and files, in a panel",
+      argumentHint: "[EE-SS | NN]",
+      immediate: true,
     });
     await $.command.register({
       name: "ck-band",
@@ -1208,9 +1145,14 @@ export const register: Register = (on, options) => {
       const lines = [
         ...(data.story
           ? [
-              <Text key="story" dimColor wrap="truncate-end">
-                ▸ ck-code · {data.story} · {score}
-              </Text>,
+              <Box key="story" gap={1}>
+                <Text dimColor wrap="truncate-end">
+                  ▸ ck-code · {data.story} · {score}
+                </Text>
+                {e.surface !== "terminal" && (
+                  <Button key="summary" label="Summary" onPress={() => pressSummary($, summary)} />
+                )}
+              </Box>,
             ]
           : []),
         ...boardRows(e.props.maxRows - (data.story ? 1 : 0)),
@@ -1243,6 +1185,15 @@ export const register: Register = (on, options) => {
           </Text>
         )}
         {isComplete && <Text color="success">★ every story done</Text>}
+        {!isComplete && (
+          <Button
+            key="summary"
+            label="Summary"
+            hotkey="s"
+            plain={keys}
+            onPress={() => pressSummary($, summary)}
+          />
+        )}
       </Box>
     );
     // Folded: the action row has had its seconds; the progress line and the board stay.
