@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Vers
 
 ## [Unreleased]
 
+## [8.7.2] — 2026-12-23
+
+### Added
+- **chat names**: a chat is named after what it works on, in the desktop sidebar and the terminal — `E02-S03 · Login form`, `Epic 02 · Payments`, `Fix · Cart total is wrong`, `Verify · Billing`, `Plan · …` — instead of a guess from its first words. No tokens; a name you typed is kept. A bare `/ck-code:build` is named once its story has a branch. The `chat_titles` setting turns it off.
+- **Summary panel**: a **Summary** button on the band, and `/ck-summary [EE-SS | NN]`, show what the chat builds (description, acceptance criteria, steps, files, the bug to fix, or an epic's stories) in a panel, read from the plan files with no model turn. Where no panel can open, the command prints it.
+
 ## [8.7.1] — 2026-12-22
 
 ### Fixed
