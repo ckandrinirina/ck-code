@@ -3,7 +3,7 @@
   "name": "ck-code",
   "displayName": "CK Code",
   "description": "Spec-driven workflow plugin: design -> plan -> build -> ship. Transforms specs into architecture docs, epics/stories, and auto-generated expert and language-guide skills tailored to your tech stack. Story state lives in frontmatter; indexes are generated.",
-  "version": "8.7.1",
+  "version": "8.7.2",
   "author": {
     "name": "ckandrinirina",
     "email": "ckandrinirina@gmail.com"
@@ -104,6 +104,12 @@
       "type": "boolean",
       "title": "Cost guard",
       "description": "Cap every request and subagent at high effort, ask before any Fable dispatch, and give built-in subagents a cheap model when none is named.",
+      "default": true
+    },
+    "chat_titles": {
+      "type": "boolean",
+      "title": "Chat names",
+      "description": "Name the chat after the story, epic, fix or plan it works on. A name you typed yourself is kept.",
       "default": true
     },
     "update_check": {
