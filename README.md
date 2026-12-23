@@ -453,6 +453,8 @@ or `disableAllHooks`, or on an older Claude Code, every skill still does the who
 | What | Where it shows | Notes |
 |---|---|---|
 | **Band above the prompt** | terminal, Desktop | `◆ ck-code ▰▰▰▰▰▰▰▱▱▱ 42/60 70% ▸ <story>`, the counts `4 ready · 13 blocked · 42 done`, then `→ /ck-code:track next` with **Run** (runs it), **Use** (fills the prompt, never sends it) and **Hide**; that action row folds away 8 s after a turn ends, leaving the progress line until the next turn. Refreshed after every turn from `ck-view.sh state` and `statusline.sh`; while Claude works, only the story and the task board. `/ck-band` toggles it, and the choice is kept. Outside the fullscreen layout (`/tui default`, tmux) no click reaches it: **ctrl+x tab** focuses it, then **r** (Run), **u** (Use) or **h** (Hide) |
+| **Chat names** | Desktop, terminal | Names the chat after what it works on: `E02-S03 · Login form`, `Epic 02 · Payments`, `Fix · Cart total is wrong`, `Verify · Billing`, `Plan · …`. It follows the last `build`, `fix`, `verify`, `plan`, `design` or `spec` run; a bare `build` is named once its story has a branch. A name you typed is kept. No tokens. The `chat_titles` setting turns it off |
+| **Summary panel** | terminal, Desktop | **Summary** on the band, or `/ck-summary [EE-SS \| NN]`: what this chat builds — status, description, acceptance criteria, steps and files of a story (its bug report first when it is a `bug`), or an epic's goals and stories — read from the plan files with no model turn. Esc or **Close** leaves it. With no panel to open, the command prints it |
 | **Cheers** | toast | A toast when a story is done (`✦ 02-05 done — 43/60 (71%)`), and a bigger one when every story is (`★ Plan complete — 60/60 stories done!`) |
 | **The ck look** | terminal | In a ck-code project, flat one-cell glyphs replace the default tool rows: `⌕` searches (Grep, Glob, WebSearch), `≡` reads, `✎` writes, `±` edits, `❯` shell, `⇣` fetches, `◈` agents, `✦` skills, `☐`/`▣` tasks, `⌁` MCP, each with what it is about and its state (`◌` running, `✓` done, `✗` failed). A folded run of reads and searches is one line (`✓ ≡ 3 · ⌕ 2 (ctrl+o)`); ctrl+o and `--verbose` still unfold it. The spinner and the turn's last line use workflow words (*Test-driving…*, *Shipped for 12s*). Desktop keeps its own rows. The `theme` setting turns it off |
 | **Task board** | band | A story builder's own `TaskCreate`/`TaskUpdate` list lives in its sub-agent and never reached the session's task list. The mod mirrors it: one band line per running builder, `◈ Build 03-02 ▰▰▱▱ 2/4 ▸ Running the failing test`, gone once the builder ends. Claude 5 models offer the task tools only with `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` in your `settings.json` `env`; without it the board stays empty |
@@ -473,8 +475,8 @@ or `disableAllHooks`, or on an older Claude Code, every skill still does the who
 | **Next command in the empty prompt** | terminal | A new session's dim example line is the recommended next command |
 | **What a push or a PR does** | terminal | One line above the permission prompt of a plain `git push` or `gh` write: `◆ ck-code · Opens a pull request on GitHub; it merges nothing.` A chained or piped command gets none |
 
-Nine settings (in `/plugin` → ck-code → configure, or `pluginConfigs` in settings) turn
-parts off or tune them: `guards`, `band`, `pr_watch`, `compact_after_waves`, `notify`, `cost_guard`, `theme`, `update_check`, all on by default, and `compact_at` (`500`, thousands of tokens). The rest costs nothing until
+Ten settings (in `/plugin` → ck-code → configure, or `pluginConfigs` in settings) turn
+parts off or tune them: `guards`, `band`, `pr_watch`, `compact_after_waves`, `notify`, `cost_guard`, `theme`, `chat_titles`, `update_check`, all on by default, and `compact_at` (`500`, thousands of tokens). The rest costs nothing until
 you use it. `--safe-mode` starts a session with no mod at all (and none of your other
 customizations).
 
